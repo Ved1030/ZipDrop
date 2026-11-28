@@ -19,7 +19,7 @@ interface ConversionResult {
   filename: string;
 }
 
-const TOOL_NAME = "SVG to PNG";
+const TOOL_NAME = "SVG to PNG Converter";
 const TOOL_DESCRIPTION = "Rasterize vector SVG to high-quality PNG with transparency";
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".svg";

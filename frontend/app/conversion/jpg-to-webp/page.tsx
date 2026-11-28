@@ -19,7 +19,7 @@ interface ConversionResult {
   filename: string;
 }
 
-const TOOL_NAME = "JPG to WEBP";
+const TOOL_NAME = "JPG to WEBP Converter";
 const TOOL_DESCRIPTION = "Convert JPG to modern WEBP format for smaller file sizes";
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".jpg,.jpeg";

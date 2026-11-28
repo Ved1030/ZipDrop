@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Compress JPG, PNG & WEBP Images to Exact KB Size Free";
+const TITLE = "Compress Image Online – JPG, PNG & WEBP";
 const DESCRIPTION =
   "Compress JPG, PNG and WEBP images to a target KB size online free. Use 100 KB, 200 KB and 500 KB presets or quality levels, then download without watermark or login.";
 
@@ -24,3 +24,4 @@ export default function CompressImageLayout({
 }) {
   return children;
 }
+

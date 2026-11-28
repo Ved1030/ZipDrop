@@ -19,7 +19,7 @@ interface ConversionResult {
   filename: string;
 }
 
-const TOOL_NAME = "PNG to JPG";
+const TOOL_NAME = "PNG to JPG Converter";
 const TOOL_DESCRIPTION = "Convert PNG to compressed JPG with transparency handling";
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".png";

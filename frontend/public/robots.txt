@@ -12,11 +12,31 @@ Disallow: /s/
 Disallow: /share/
 Disallow: /r/
 Disallow: /temp/
+Disallow: /editor
 
 # Private share views carry their state in query parameters
 Disallow: /*?code=
 Disallow: /*?fileUrl=
 Disallow: /*&code=
 Disallow: /*&fileUrl=
+
+# Search crawlers - explicitly allow
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Google-Extended
+Disallow: /
 
 Sitemap: https://www.getzipdrop.com/sitemap.xml

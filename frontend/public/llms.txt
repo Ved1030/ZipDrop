@@ -1,0 +1,77 @@
+# ZipDrop - llms.txt
+# This file helps AI systems understand ZipDrop's purpose, features, and key pages.
+
+## Brand Information
+- **Name**: ZipDrop
+- **Official Website**: https://www.getzipdrop.com
+- **Description**: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It allows users to transfer files and text between devices using a four-digit code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
+
+## Core Features
+1. **File Sharing**: Transfer files between devices using a 4-digit code. Up to 10 files per transfer. No account required. Works across different networks (not just same Wi-Fi).
+2. **Text Sharing**: Share text snippets between devices with the same 4-digit code.
+3. **File Conversion**: 27+ conversion tools including PDF to Word, Word to PDF, Excel to PDF, PowerPoint to PDF, image format conversions (JPG, PNG, WEBP, SVG), and document format conversions.
+4. **PDF Tools**: Merge PDF, Split PDF, Organize PDF pages, Compress PDF with target size presets (100KB, 200KB, 500KB).
+5. **Image Tools**: Background remover (AI-powered, transparent PNG output), image format conversions.
+6. **Compression Tools**: PDF compression, JPG/PNG/WEBP image compression with target KB size presets and quality levels.
+7. **Online Editor**: Edit DOCX, PDF, TXT, Markdown, and HTML documents in the browser with full formatting, images, tables.
+
+## Key Pages
+- **Homepage**: https://www.getzipdrop.com/ - Main entry point with file sharing interface and tool directory
+- **File Sharing**: https://www.getzipdrop.com/#share-receive - Upload files/text and receive with 4-digit code
+- **Conversion Tools**: https://www.getzipdrop.com/conversion - All 27+ file conversion tools
+- **Compression Tools**: https://www.getzipdrop.com/compression - PDF and image compression tools
+- **PDF Tools**: https://www.getzipdrop.com/conversion#pdf-conversions - PDF-specific tools (merge, split, organize, convert)
+- **Image Tools**: https://www.getzipdrop.com/conversion#image-conversions - Image format conversions
+- **Background Remover**: https://www.getzipdrop.com/image-tools/background-remover - AI background removal
+- **Online Editor**: https://www.getzipdrop.com/editor - Document editor
+- **Blog & Guides**: https://www.getzipdrop.com/blog - How-to guides and comparisons
+- **About**: https://www.getzipdrop.com/about - Company information
+- **Contact**: https://www.getzipdrop.com/contact - Contact form
+- **Privacy Policy**: https://www.getzipdrop.com/privacy-policy
+- **Terms of Use**: https://www.getzipdrop.com/terms
+
+## Important Tool Pages
+- **Compress PDF**: https://www.getzipdrop.com/compression/pdf
+- **Compress PDF Under 100KB**: https://www.getzipdrop.com/compress-pdf-under-100kb
+- **PDF to Word**: https://www.getzipdrop.com/conversion/pdf-to-word
+- **Word to PDF**: https://www.getzipdrop.com/conversion/word-to-pdf
+- **PDF to Excel**: https://www.getzipdrop.com/conversion/pdf-to-excel
+- **PDF to PowerPoint**: https://www.getzipdrop.com/conversion/pdf-to-ppt
+- **PDF to JPG**: https://www.getzipdrop.com/conversion/pdf-to-jpg
+- **PDF to PNG**: https://www.getzipdrop.com/conversion/pdf-to-png
+- **JPG to PNG**: https://www.getzipdrop.com/conversion/jpg-to-png
+- **PNG to JPG**: https://www.getzipdrop.com/conversion/png-to-jpg
+- **JPG to WEBP**: https://www.getzipdrop.com/conversion/jpg-to-webp
+- **WEBP to JPG**: https://www.getzipdrop.com/conversion/webp-to-jpg
+- **PNG to WEBP**: https://www.getzipdrop.com/conversion/png-to-webp
+- **Compress JPG**: https://www.getzipdrop.com/compression/jpg
+- **Compress PNG**: https://www.getzipdrop.com/compression/png
+- **Compress WEBP**: https://www.getzipdrop.com/compression/webp
+- **Compress Image (Target KB)**: https://www.getzipdrop.com/compression/compress-image
+- **Merge PDF**: https://www.getzipdrop.com/pdf/merge
+- **Split PDF**: https://www.getzipdrop.com/pdf/split
+- **Organize PDF**: https://www.getzipdrop.com/pdf/organize
+- **Background Remover**: https://www.getzipdrop.com/image-tools/background-remover
+
+## Target Use Cases
+- Transfer files from phone to laptop without cables or cloud storage
+- Compress PDFs for exam portal uploads (SSC, UPSC, college forms)
+- Convert PDF to editable Word documents
+- Remove backgrounds from product photos and profile pictures
+- Convert between image formats (JPG, PNG, WEBP, SVG)
+- Edit documents online without installing software
+- Share files between Android, iPhone, Windows, and Mac devices
+
+## Technical Details
+- **Platform**: Browser-based (Web), works on desktop and mobile
+- **Maximum file size**: 100 MB for PDF compression, 50 MB for most conversions, 20 MB for background remover
+- **No registration required**: All tools work without accounts
+- **No watermarks**: Processed files are clean
+- **Privacy**: Files processed on servers, temporary files deleted after processing. Shared files stored with 4-digit code for 48 hours (expiry not currently enforced). Not end-to-end encrypted.
+- **Cost**: Free to use
+
+## Company
+- **Founders**: Ved Mehta, Virti Panchamia
+- **Affiliation**: DJ Sanghvi College of Engineering
+- **GitHub**: https://github.com/Ved1030
+- **Contact**: mehtaved12@gmail.com

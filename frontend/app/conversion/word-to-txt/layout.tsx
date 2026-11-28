@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Word to Text Converter – Extract Text from DOCX Free Online",
-  description: "Extract plain text from Word documents (DOCX/DOC) online for free. Preserve text content. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/word-to-txt",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/word-to-txt",
-    title: "Word to Text Converter – Extract Text from DOCX Free Online",
-    description: "Extract plain text from Word documents online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Word to Text Converter – Extract Text from DOCX Free Online",
-    description: "Extract plain text from Word documents online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Word to Text Converter – Free Online DOCX to TXT";
+const DESCRIPTION =
+  "Extract plain text from Word documents online for free with ZipDrop. Convert DOCX/DOC to TXT. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/word-to-txt",
+  keywords: [
+  "word to text converter",
+  "docx to txt online free",
+  "word to plain text",
+  "zipdrop word to txt"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/word-to-txt",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online Word to Text converter. Extract plain text from DOCX/DOC documents. No account required.",
+  description: "Free online Word to Text converter. Extract plain text from Word documents. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function WordToTxtLayout({
+export default function WordtoTextConverterLayout({
   children,
 }: {
   children: React.ReactNode;

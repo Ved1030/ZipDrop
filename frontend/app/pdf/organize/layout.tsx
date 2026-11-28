@@ -1,33 +1,64 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Organize PDF Pages – Reorder, Rotate and Delete Pages Online Free",
-  description:
-    "Organize PDF pages online for free with ZipDrop. Reorder pages visually, rotate pages, delete unwanted pages, and download the organized PDF. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/pdf/organize",
+const TITLE = "Organize PDF Pages – Reorder, Rotate and Delete Pages Online Free";
+const DESCRIPTION =
+  "Organize PDF pages online for free with ZipDrop. Reorder pages visually, rotate pages, delete unwanted pages, and download the organized PDF. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/pdf/organize",
+  keywords: [
+  "organize pdf pages",
+  "reorder pdf pages online",
+  "rotate delete pdf pages",
+  "zipdrop organize pdf"
+],
+});
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Organize PDF",
+  url: "https://www.getzipdrop.com/pdf/organize",
+  applicationCategory: "FileConverter",
+  operatingSystem: "Web",
+  description: "Free online PDF organize tool. Reorder, rotate, and delete PDF pages visually. No account required.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+    availability: "https://schema.org/InStock",
   },
-  openGraph: {
-    url: "https://www.getzipdrop.com/pdf/organize",
-    title: "Organize PDF Pages – Reorder, Rotate and Delete Pages Online Free",
-    description:
-      "Reorder, rotate and delete PDF pages visually, then download the organized PDF. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
+  creator: {
+    "@type": "Organization",
+    name: "ZipDrop",
+    url: "https://www.getzipdrop.com",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Organize PDF Pages – Reorder, Rotate and Delete Pages Online Free",
-    description:
-      "Reorder, rotate and delete PDF pages visually, then download the organized PDF. No account required.",
-    images: ["/og-image.png"],
+  breadcrumb: {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://www.getzipdrop.com" },
+      { "@type": "ListItem", position: 2, name: "PDF Tools", item: "https://www.getzipdrop.com/conversion#pdf-conversions" },
+      { "@type": "ListItem", position: 3, name: "Organize PDF", item: "https://www.getzipdrop.com/pdf/organize" },
+    ],
   },
 };
 
-export default function PdfOrganizeLayout({
+export default function OrganizePDFLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+      {children}
+    </>
+  );
 }

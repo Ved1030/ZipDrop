@@ -1,10 +1,10 @@
 export const SITE_URL = "https://www.getzipdrop.com";
 export const SITE_NAME = "ZipDrop";
-export const SITE_TITLE = "ZipDrop – Free Online PDF, Image & File Tools";
+export const SITE_TITLE = "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools";
 export const SITE_DESCRIPTION =
-  "Convert, compress, resize and edit PDFs and images, remove backgrounds, and share files with a 4-digit code. Free, no login, no watermark.";
+  "Share files with a 4-digit code, convert documents, compress PDFs and images, remove image backgrounds, and edit files online with ZipDrop. No sign-up required.";
 export const BRAND_DESCRIPTION =
-  "ZipDrop is the free browser-based platform for sharing files and text between devices with a four-digit code, with online file conversion, compression, and other file tools.";
+  "ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It allows users to transfer files and text between devices using a four-digit code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.";
 export const OG_IMAGE = "/og-image.png";
 export const CONTACT_EMAIL = "mehtaved12@gmail.com";
 export const GITHUB_URL = "https://github.com/Ved1030";

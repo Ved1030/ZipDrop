@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Compress JPG Online – Reduce JPG File Size Free",
-  description: "Compress JPG images online for free with ZipDrop. Adjustable quality presets (High, Balanced, Smaller, Custom). Progressive JPG option. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/compression/jpg",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/compression/jpg",
-    title: "Compress JPG Online – Reduce JPG File Size Free",
-    description: "Compress JPG images online for free. Quality presets, progressive option. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Compress JPG Online – Reduce JPG File Size Free",
-    description: "Compress JPG images online for free. Quality presets. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Compress JPG Online Free – Reduce JPG File Size with Quality Presets";
+const DESCRIPTION =
+  "Compress JPG images online for free with ZipDrop. Adjustable quality presets (High, Balanced, Smaller, Custom). Progressive JPG option. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/compression/jpg",
+  keywords: [
+    "compress jpg online free",
+    "reduce jpg file size",
+    "jpg compressor quality presets",
+    "progressive jpg online",
+    "zipdrop jpg compression",
+  ],
+});
 
 const structuredData = {
   "@context": "https://schema.org",

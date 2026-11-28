@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "JPG to PDF Converter – Convert Images to PDF Free Online",
-  description: "Convert JPG images to PDF documents online for free. Combine multiple images into a single PDF. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/jpg-to-pdf",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/jpg-to-pdf",
-    title: "JPG to PDF Converter – Convert Images to PDF Free Online",
-    description: "Convert JPG images to PDF online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "JPG to PDF Converter – Convert Images to PDF Free Online",
-    description: "Convert JPG images to PDF online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "JPG to PDF Converter – Free Online Image to PDF";
+const DESCRIPTION =
+  "Convert JPG images to PDF documents online for free with ZipDrop. High-quality image to PDF conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/jpg-to-pdf",
+  keywords: [
+  "jpg to pdf converter",
+  "jpg to pdf online free",
+  "image to pdf converter",
+  "zipdrop jpg to pdf"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/jpg-to-pdf",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online JPG to PDF converter. Convert images to PDF documents. No account required.",
+  description: "Free online JPG to PDF converter. Convert JPG images to PDF documents. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function JpgToPdfLayout({
+export default function JPGtoPDFConverterLayout({
   children,
 }: {
   children: React.ReactNode;

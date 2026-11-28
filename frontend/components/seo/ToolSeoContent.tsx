@@ -4,6 +4,7 @@ import {
   faqPageJsonLd,
   howToJsonLd,
   softwareApplicationJsonLd,
+  webPageJsonLd,
 } from "@/lib/seo";
 
 export interface ToolSeoContentProps {
@@ -11,10 +12,16 @@ export interface ToolSeoContentProps {
 }
 
 export default function ToolSeoContent({ content }: ToolSeoContentProps) {
-  const { name, path, howTo, features, faqs } = content;
+  const { name, path, howTo, features, faqs, category } = content;
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      webPageJsonLd({
+        name,
+        description: content.intro,
+        path,
+        image: "/og-image.png",
+      }),
       softwareApplicationJsonLd({
         name,
         path,
@@ -24,7 +31,7 @@ export default function ToolSeoContent({ content }: ToolSeoContentProps) {
       }),
       faqPageJsonLd(faqs),
       howToJsonLd(name, path, howTo),
-      breadcrumbJsonLd(path, [content.category, name]),
+      breadcrumbJsonLd(path, [category, name]),
     ],
   };
 

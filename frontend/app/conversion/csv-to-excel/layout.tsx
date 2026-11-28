@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "CSV to Excel Converter – Convert CSV to XLSX Free Online",
-  description: "Convert CSV data to Excel spreadsheets (XLSX) online for free. Preserve data structure. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/csv-to-excel",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/csv-to-excel",
-    title: "CSV to Excel Converter – Convert CSV to XLSX Free Online",
-    description: "Convert CSV data to Excel spreadsheets online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "CSV to Excel Converter – Convert CSV to XLSX Free Online",
-    description: "Convert CSV data to Excel spreadsheets online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "CSV to Excel Converter – Free Online CSV to XLSX";
+const DESCRIPTION =
+  "Convert CSV data to Excel spreadsheets online for free with ZipDrop. CSV to XLSX conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/csv-to-excel",
+  keywords: [
+  "csv to excel converter",
+  "csv to xlsx online free",
+  "csv to spreadsheet",
+  "zipdrop csv to excel"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function CsvToExcelLayout({
+export default function CSVtoExcelConverterLayout({
   children,
 }: {
   children: React.ReactNode;

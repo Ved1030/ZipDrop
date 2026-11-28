@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PDF to Text Converter – Extract Text from PDF Free Online",
-  description: "Extract plain text from PDF documents online for free. Preserve text content and structure. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/pdf-to-txt",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/pdf-to-txt",
-    title: "PDF to Text Converter – Extract Text from PDF Free Online",
-    description: "Extract plain text from PDF documents online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PDF to Text Converter – Extract Text from PDF Free Online",
-    description: "Extract plain text from PDF documents online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PDF to Text Converter – Extract Text from PDF Free Online";
+const DESCRIPTION =
+  "Extract plain text from PDF documents online for free with ZipDrop. Preserve text content and structure. No account required, max 50MB.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/pdf-to-txt",
+  keywords: [
+  "pdf to text converter",
+  "extract text from pdf",
+  "pdf to txt online free",
+  "zipdrop pdf to text"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PdfToTxtLayout({
+export default function PDFtoTextConverterLayout({
   children,
 }: {
   children: React.ReactNode;

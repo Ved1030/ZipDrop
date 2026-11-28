@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PDF to PDF/A Converter – Convert to Archival PDF/A Free Online",
-  description: "Convert PDF to archival PDF/A standard online for free. Ensure long-term document preservation. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/pdf-to-pdfa",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/pdf-to-pdfa",
-    title: "PDF to PDF/A Converter – Convert to Archival PDF/A Free Online",
-    description: "Convert PDF to archival PDF/A standard online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PDF to PDF/A Converter – Convert to Archival PDF/A Free Online",
-    description: "Convert PDF to archival PDF/A standard online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PDF to PDF/A Converter – Free Online Archival Format";
+const DESCRIPTION =
+  "Convert PDF to PDF/A archival standard online for free with ZipDrop. Ensure long-term document preservation. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/pdf-to-pdfa",
+  keywords: [
+  "pdf to pdfa converter",
+  "pdf to pdf/a online free",
+  "archival pdf format",
+  "zipdrop pdf to pdfa"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/pdf-to-pdfa",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online PDF to PDF/A converter. Convert to archival PDF/A standard for long-term preservation. No account required.",
+  description: "Free online PDF to PDF/A converter. Convert PDF to archival PDF/A standard. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PdfToPdfaLayout({
+export default function PDFtoPDFAConverterLayout({
   children,
 }: {
   children: React.ReactNode;

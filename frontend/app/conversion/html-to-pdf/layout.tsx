@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "HTML to PDF Converter – Convert Web Pages to PDF Free Online",
-  description: "Convert HTML pages to PDF documents online for free. Preserve layout and styling. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/html-to-pdf",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/html-to-pdf",
-    title: "HTML to PDF Converter – Convert Web Pages to PDF Free Online",
-    description: "Convert HTML pages to PDF online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "HTML to PDF Converter – Convert Web Pages to PDF Free Online",
-    description: "Convert HTML pages to PDF online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "HTML to PDF Converter – Free Online Web Page to PDF";
+const DESCRIPTION =
+  "Convert HTML pages to PDF documents online for free with ZipDrop. Web page to PDF conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/html-to-pdf",
+  keywords: [
+  "html to pdf converter",
+  "html to pdf online free",
+  "web page to pdf",
+  "zipdrop html to pdf"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/html-to-pdf",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online HTML to PDF converter. Convert HTML pages to PDF preserving layout. No account required.",
+  description: "Free online HTML to PDF converter. Convert HTML pages to PDF documents. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function HtmlToPdfLayout({
+export default function HTMLtoPDFConverterLayout({
   children,
 }: {
   children: React.ReactNode;

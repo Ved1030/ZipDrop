@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PDF to JPG Converter – Free Online Image Conversion",
-  description: "Convert PDF pages to high-quality JPG images online for free. Rasterize each page as a separate JPG. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/pdf-to-jpg",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/pdf-to-jpg",
-    title: "PDF to JPG Converter – Free Online Image Conversion",
-    description: "Convert PDF pages to high-quality JPG images online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PDF to JPG Converter – Free Online Image Conversion",
-    description: "Convert PDF pages to high-quality JPG images online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PDF to JPG Converter – Free Online, High-Quality Images";
+const DESCRIPTION =
+  "Convert PDF pages to high-quality JPG images online for free with ZipDrop. Adjustable DPI, quality, and grayscale options. Rasterize each page as a separate JPG. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/pdf-to-jpg",
+  keywords: [
+    "pdf to jpg converter",
+    "pdf to jpg online free",
+    "pdf pages to jpg",
+    "rasterize pdf to images",
+    "zipdrop pdf to jpg",
+  ],
+});
 
 const structuredData = {
   "@context": "https://schema.org",

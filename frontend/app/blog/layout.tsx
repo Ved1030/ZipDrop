@@ -1,29 +1,20 @@
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import { SITE_URL } from "@/lib/site";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = toolMetadata({
   title: "ZipDrop Blog – File Sharing Guides, Tool Comparisons & Tips",
   description: "Guides, comparisons, and tips for sharing files, converting documents, compressing images, and managing your files online with ZipDrop.",
-  alternates: {
-    canonical: `${SITE_URL}/blog`,
-  },
-  openGraph: {
-    title: "ZipDrop Blog – File Sharing Guides, Tool Comparisons & Tips",
-    description: "Guides, comparisons, and tips for sharing files, converting documents, and managing your files online.",
-    url: `${SITE_URL}/blog`,
-    siteName: "ZipDrop",
-    images: ["/og-image.png"],
-    locale: "en_US",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "ZipDrop Blog – File Sharing Guides, Tool Comparisons & Tips",
-    description: "Guides, comparisons, and tips for sharing files, converting documents, and managing your files online.",
-    images: ["/og-image.png"],
-  },
-};
+  path: "/blog",
+  keywords: [
+    "zipdrop blog",
+    "file sharing guides",
+    "file conversion guides",
+    "pdf compression guide",
+    "file transfer tips",
+  ],
+});
 
 const structuredData = {
   "@context": "https://schema.org",

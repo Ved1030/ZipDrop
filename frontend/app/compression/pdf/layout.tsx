@@ -1,39 +1,26 @@
 import type { Metadata } from "next";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { toolMetadata } from "@/lib/seo";
 
 const PAGE_PATH = "/compression/pdf";
-const TITLE = "Compress PDF Under 100KB & 200KB Online Free (No Watermark)";
+const TITLE = "Compress PDF Online Free – Reduce to 100KB, 200KB, 500KB (No Watermark)";
 const DESCRIPTION =
-  "Compress PDF files online free with target size presets for 100 KB, 200 KB and 500 KB, or Low, Recommended and High levels. No login, no watermark, max 100 MB.";
+  "Compress PDF files online for free with ZipDrop. Target size presets for 100 KB, 200 KB, 500 KB, or Low/Recommended/High compression levels. No login, no watermark, max 100 MB.";
 const URL = `${SITE_URL}${PAGE_PATH}`;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = toolMetadata({
   title: TITLE,
   description: DESCRIPTION,
+  path: PAGE_PATH,
   keywords: [
+    "compress pdf online free",
     "compress pdf under 100kb",
     "compress pdf to 200kb",
-    "compress pdf online free",
+    "compress pdf to 500kb",
     "reduce pdf size no watermark",
-    "ZipDrop PDF compressor",
+    "pdf compressor zipdrop",
   ],
-  alternates: { canonical: URL },
-  openGraph: {
-    url: URL,
-    title: TITLE,
-    description: DESCRIPTION,
-    siteName: SITE_NAME,
-    type: "website",
-    locale: "en_US",
-    images: [{ url: OG_IMAGE, width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [OG_IMAGE],
-  },
-};
+});
 
 export default function CompressPdfLayout({
   children,

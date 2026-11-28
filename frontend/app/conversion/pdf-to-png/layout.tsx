@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PDF to PNG Converter – Free Online Image Conversion",
-  description: "Convert PDF pages to PNG images with transparency support online for free. High-quality rasterization. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/pdf-to-png",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/pdf-to-png",
-    title: "PDF to PNG Converter – Free Online Image Conversion",
-    description: "Convert PDF pages to PNG images with transparency online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PDF to PNG Converter – Free Online Image Conversion",
-    description: "Convert PDF pages to PNG images with transparency online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PDF to PNG Converter – Free Online, Transparency Support";
+const DESCRIPTION =
+  "Convert PDF pages to PNG images with transparency support online for free with ZipDrop. High-quality rasterization. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/pdf-to-png",
+  keywords: [
+  "pdf to png converter",
+  "pdf to png online free",
+  "pdf pages to png transparency",
+  "zipdrop pdf to png"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PdfToPngLayout({
+export default function PDFtoPNGConverterLayout({
   children,
 }: {
   children: React.ReactNode;

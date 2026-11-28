@@ -11,7 +11,7 @@ export interface HomeFaqItem {
 export const HOME_FAQS: HomeFaqItem[] = [
   {
     id: "what-is-zipdrop",
-    question: "What is ZipDrop, and what can I do with it?",
+    question: "What is ZipDrop?",
     answer: [
       { type: "text", text: "ZipDrop is a free browser-based " },
       { type: "link", text: "online file converter", href: "/conversion" },
@@ -22,8 +22,18 @@ export const HOME_FAQS: HomeFaqItem[] = [
     ],
   },
   {
+    id: "is-zipdrop-free",
+    question: "Is ZipDrop free to use?",
+    answer: [
+      {
+        type: "text",
+        text: "Yes. All ZipDrop tools are free to use without payment or an account. You can convert, compress, merge, split and share files without signing up.",
+      },
+    ],
+  },
+  {
     id: "account-or-app",
-    question: "Do I need an account or app to use these free online file tools?",
+    question: "Do I need to create an account?",
     answer: [
       {
         type: "text",
@@ -35,7 +45,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
   },
   {
     id: "transfer-phone-to-laptop",
-    question: "How do I transfer files from phone to laptop without login?",
+    question: "How does four-digit code file sharing work?",
     answer: [
       {
         type: "text",
@@ -44,48 +54,20 @@ export const HOME_FAQS: HomeFaqItem[] = [
     ],
   },
   {
-    id: "files-per-transfer",
-    question: "How many files can I share in one ZipDrop transfer?",
+    id: "can-i-transfer-files-between-phone-and-laptop",
+    question: "Can I transfer files between my phone and laptop?",
     answer: [
       {
         type: "text",
-        text: "Each ZipDrop transfer accepts up to 10 files in a single upload. If you need to send several large documents, use ",
+        text: "Yes. Open ZipDrop on your phone, upload the files and note the 4-digit code. On your laptop, open the same site, choose Receive, enter the code and download the files. Works across mobile data and different Wi-Fi networks.",
       },
-      { type: "link", text: "online file compression", href: "/compression" },
-      { type: "text", text: " first to reduce their size." },
-    ],
-  },
-  {
-    id: "is-zipdrop-free",
-    question: "Is ZipDrop really free?",
-    answer: [
-      {
-        type: "text",
-        text: "Yes. The available tools are free to use and do not require payment or an account. You can convert, compress, merge, split and share files without signing up.",
-      },
-    ],
-  },
-  {
-    id: "available-tools",
-    question: "What free online file tools does ZipDrop include?",
-    answer: [
-      {
-        type: "text",
-        text: "ZipDrop includes online file conversion, PDF merge, split and organize tools, PDF and image compression, background removal and a document editor. Start with ",
-      },
-      { type: "link", text: "file sharing", href: "/#share-receive" },
-      { type: "text", text: ", browse " },
-      { type: "link", text: "all conversion tools", href: "/conversion" },
-      { type: "text", text: " or open the " },
-      { type: "link", text: "document editor", href: "/editor" },
-      { type: "text", text: "." },
     ],
   },
   {
     id: "pdf-to-word",
-    question: "How do I convert PDF to Word online?",
+    question: "Can I convert PDF to Word using ZipDrop?",
     answer: [
-      { type: "text", text: "Open the " },
+      { type: "text", text: "Yes. Open the " },
       { type: "link", text: "PDF to Word converter", href: "/conversion/pdf-to-word" },
       {
         type: "text",
@@ -94,54 +76,10 @@ export const HOME_FAQS: HomeFaqItem[] = [
     ],
   },
   {
-    id: "word-to-pdf",
-    question: "How do I convert Word to PDF?",
-    answer: [
-      { type: "text", text: "Open the " },
-      { type: "link", text: "Word to PDF converter", href: "/conversion/word-to-pdf" },
-      {
-        type: "text",
-        text: ", upload a DOC or DOCX file, convert it, and download the PDF. It is a simple way to prepare a Word document for sharing and viewing in a browser.",
-      },
-    ],
-  },
-  {
-    id: "pdf-to-images",
-    question: "Can I convert PDF pages to JPG or PNG images?",
-    answer: [
-      { type: "text", text: "Yes. Use " },
-      { type: "link", text: "PDF to JPG", href: "/conversion/pdf-to-jpg" },
-      { type: "text", text: " or " },
-      { type: "link", text: "PDF to PNG", href: "/conversion/pdf-to-png" },
-      {
-        type: "text",
-        text: " to turn PDF pages into images. The PDF to JPG tool includes page, DPI, quality and grayscale options, so you can balance image quality and file size before downloading.",
-      },
-    ],
-  },
-  {
-    id: "online-pdf-tools",
-    question: "Which online PDF tools does ZipDrop offer?",
-    answer: [
-      {
-        type: "text",
-        text: "ZipDrop's online PDF tools include ",
-      },
-      { type: "link", text: "merge PDFs", href: "/pdf/merge" },
-      { type: "text", text: ", " },
-      { type: "link", text: "split PDFs", href: "/pdf/split" },
-      { type: "text", text: ", " },
-      { type: "link", text: "organize PDF pages", href: "/pdf/organize" },
-      { type: "text", text: ", " },
-      { type: "link", text: "compress PDF files", href: "/compression/pdf" },
-      { type: "text", text: ", convert PDF to Word and convert PDF pages to images." },
-    ],
-  },
-  {
     id: "compress-pdf-target-size",
-    question: "How can I compress a PDF to 100 KB or another target size?",
+    question: "Can I compress PDF files under 100 KB or 200 KB?",
     answer: [
-      { type: "text", text: "Use the " },
+      { type: "text", text: "Yes. Use the " },
       { type: "link", text: "Compress PDF tool", href: "/compression/pdf" },
       { type: "text", text: " or the " },
       { type: "link", text: "Compress PDF Under 100KB page", href: "/compress-pdf-under-100kb" },
@@ -153,9 +91,9 @@ export const HOME_FAQS: HomeFaqItem[] = [
   },
   {
     id: "image-compression",
-    question: "Which image compression tools are available?",
+    question: "Can I compress JPG, PNG, and WEBP images?",
     answer: [
-      { type: "text", text: "Use ZipDrop's online file compression for JPG, PNG and WEBP images. Open the " },
+      { type: "text", text: "Yes. Use ZipDrop's online file compression for JPG, PNG and WEBP images. Open the " },
       { type: "link", text: "JPG compressor", href: "/compression/jpg" },
       { type: "text", text: ", " },
       { type: "link", text: "PNG compressor", href: "/compression/png" },
@@ -166,7 +104,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
   },
   {
     id: "background-remover",
-    question: "Can I remove an image background and download a transparent PNG?",
+    question: "Can I remove an image background online?",
     answer: [
       { type: "text", text: "Yes. Upload a JPG, PNG or WEBP image to the " },
       { type: "link", text: "background remover", href: "/image-tools/background-remover" },
@@ -177,8 +115,30 @@ export const HOME_FAQS: HomeFaqItem[] = [
     ],
   },
   {
+    id: "online-editors",
+    question: "Can I edit PDF and Word documents online?",
+    answer: [
+      { type: "text", text: "Yes. Use the " },
+      { type: "link", text: "Online Editor", href: "/editor" },
+      {
+        type: "text",
+        text: " to edit supported Word (DOCX), PDF, TXT, Markdown and HTML documents in your browser with full formatting, images, tables, and track changes. No account required.",
+      },
+    ],
+  },
+  {
+    id: "mobile-devices",
+    question: "Does ZipDrop work on mobile devices?",
+    answer: [
+      {
+        type: "text",
+        text: "Yes. ZipDrop works in any modern mobile browser on Android and iOS. You can upload, convert, compress, share files, and edit documents directly from your phone.",
+      },
+    ],
+  },
+  {
     id: "file-handling-and-retention",
-    question: "How does ZipDrop handle uploaded files, and how long are they kept?",
+    question: "How does ZipDrop handle uploaded files?",
     answer: [
       {
         type: "text",
@@ -186,26 +146,6 @@ export const HOME_FAQS: HomeFaqItem[] = [
       },
       { type: "link", text: "contact us", href: "/contact" },
       { type: "text", text: " if you need a removal request." },
-    ],
-  },
-  {
-    id: "code-privacy",
-    question: "Is a 4-digit code enough to keep my shared files private?",
-    answer: [
-      {
-        type: "text",
-        text: "No. Treat the 4-digit code as a convenient way to receive files, not as a privacy guarantee. There are only 10,000 possible codes, shared files are stored in a public storage bucket, and a direct URL can be accessed without the code. Do not use ZipDrop as a private vault for sensitive documents.",
-      },
-    ],
-  },
-  {
-    id: "supported-formats",
-    question: "Which file formats does ZipDrop support?",
-    answer: [
-      {
-        type: "text",
-        text: "ZipDrop supports PDF; Word DOC and DOCX; Excel XLS, XLSX and CSV; PowerPoint PPT and PPTX; RTF, TXT and HTML; and JPG/JPEG, PNG, WEBP and SVG images. Support varies by tool, so check the upload area on each converter or compressor for its exact accepted file types.",
-      },
     ],
   },
 ];

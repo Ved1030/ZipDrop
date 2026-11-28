@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PDF to HTML Converter – Convert PDF to HTML Free Online",
-  description: "Convert PDF to structured HTML with layout preservation online for free. High-quality conversion. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/pdf-to-html",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/pdf-to-html",
-    title: "PDF to HTML Converter – Convert PDF to HTML Free Online",
-    description: "Convert PDF to structured HTML with layout preservation online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PDF to HTML Converter – Convert PDF to HTML Free Online",
-    description: "Convert PDF to structured HTML online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PDF to HTML Converter – Free Online, Layout Preserved";
+const DESCRIPTION =
+  "Convert PDF to structured HTML with layout preservation online for free with ZipDrop. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/pdf-to-html",
+  keywords: [
+  "pdf to html converter",
+  "pdf to html online free",
+  "pdf to structured html",
+  "zipdrop pdf to html"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PdfToHtmlLayout({
+export default function PDFtoHTMLConverterLayout({
   children,
 }: {
   children: React.ReactNode;

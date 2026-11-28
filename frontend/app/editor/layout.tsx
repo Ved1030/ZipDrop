@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Online Document Editor – Edit Word, PDF & Text Files Free",
-  description: "Edit DOCX, PDF, TXT, Markdown and HTML documents in your browser with ZipDrop's free online editor. Full formatting, images, tables, and collaboration. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/editor",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/editor",
-    title: "Online Document Editor – Edit Word, PDF & Text Files Free",
-    description: "Edit DOCX, PDF, TXT, Markdown and HTML documents in your browser with ZipDrop's free online editor. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Online Document Editor – Edit Word, PDF & Text Files Free",
-    description: "Edit DOCX, PDF, TXT, Markdown and HTML documents in your browser. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Online Document Editor – Edit Word, PDF & Text Files Free";
+const DESCRIPTION =
+  "Edit DOCX, PDF, TXT, Markdown and HTML documents in your browser with ZipDrop's free online editor. Full formatting, images, tables, and collaboration. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/editor",
+  keywords: [
+    "online document editor",
+    "edit docx online free",
+    "edit pdf online free",
+    "markdown editor online",
+    "zipdrop document editor",
+  ],
+});
 
 const structuredData = {
   "@context": "https://schema.org",

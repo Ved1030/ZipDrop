@@ -1,36 +1,21 @@
 import type { Metadata } from "next";
-import { OG_IMAGE, SITE_NAME } from "@/lib/site";
+import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "PNG to JPG — Free Online Image Conversion";
+const TITLE = "PNG to JPG Converter – Free Online, Adjustable Quality";
 const DESCRIPTION =
-  "Convert PNG images to compressed JPG online for free at getzipdrop.com with ZipDrop. Adjustable quality, no account and no software to install.";
+  "Convert PNG images to compressed JPG online for free with ZipDrop. Adjustable quality settings, no account and no software to install.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = toolMetadata({
   title: TITLE,
   description: DESCRIPTION,
+  path: "/conversion/png-to-jpg",
   keywords: [
-    "png to jpg getzipdrop",
-    "file conversion getzipdrop",
-    "ZipDrop PNG to JPG converter",
+    "png to jpg converter",
+    "png to jpg online free",
+    "convert png to jpg quality",
+    "zipdrop png to jpg",
   ],
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/png-to-jpg",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/png-to-jpg",
-    title: TITLE,
-    description: DESCRIPTION,
-    siteName: SITE_NAME,
-    type: "website",
-    images: [OG_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [OG_IMAGE],
-  },
-};
+});
 
 const structuredData = {
   "@context": "https://schema.org",

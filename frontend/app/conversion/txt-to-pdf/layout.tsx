@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Text to PDF Converter – Convert TXT to PDF Free Online",
-  description: "Convert plain text files to PDF documents online for free. Preserve formatting and structure. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/txt-to-pdf",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/txt-to-pdf",
-    title: "Text to PDF Converter – Convert TXT to PDF Free Online",
-    description: "Convert plain text files to PDF online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Text to PDF Converter – Convert TXT to PDF Free Online",
-    description: "Convert plain text files to PDF online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Text to PDF Converter – Free Online TXT to PDF";
+const DESCRIPTION =
+  "Convert plain text files to PDF documents online for free with ZipDrop. TXT to PDF conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/txt-to-pdf",
+  keywords: [
+  "text to pdf converter",
+  "txt to pdf online free",
+  "plain text to pdf",
+  "zipdrop txt to pdf"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/txt-to-pdf",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online Text to PDF converter. Convert TXT to PDF documents. No account required.",
+  description: "Free online Text to PDF converter. Convert plain text files to PDF documents. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function TxtToPdfLayout({
+export default function TexttoPDFConverterLayout({
   children,
 }: {
   children: React.ReactNode;

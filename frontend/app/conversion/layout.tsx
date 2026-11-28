@@ -1,41 +1,25 @@
 import type { Metadata } from "next";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { toolMetadata, breadcrumbJsonLd } from "@/lib/seo";
 
-const TITLE = "Free Online File Converter — PDF, Word, Excel & Image Conversion";
+const TITLE = "Free Online File Converter – PDF, Word, Excel, PowerPoint & Image Conversion";
 const DESCRIPTION =
-  "Use the ZipDrop file converter at www.getzipdrop.com/conversion to convert PDF, Word, Excel, PowerPoint, images and text online. 27 tools, no account or software install.";
+  "Use the ZipDrop file converter at www.getzipdrop.com/conversion to convert PDF, Word, Excel, PowerPoint, images and text online. 27+ tools, no account or software install.";
 
-export const metadata: Metadata = {
-  title: {
-    default: TITLE,
-    template: "%s | ZipDrop",
-  },
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
   description: DESCRIPTION,
+  path: "/conversion",
   keywords: [
     "file converter getzipdrop",
     "file conversion getzipdrop",
     "png to jpg getzipdrop",
     "pdf to word getzipdrop",
-    "ZipDrop file converter",
+    "zipdrop file converter",
+    "online file converter free",
+    "convert pdf to word online",
   ],
-  alternates: {
-    canonical: `${SITE_URL}/conversion`,
-  },
-  openGraph: {
-    url: `${SITE_URL}/conversion`,
-    title: TITLE,
-    description: DESCRIPTION,
-    siteName: SITE_NAME,
-    type: "website",
-    images: [OG_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [OG_IMAGE],
-  },
-};
+});
 
 const tools = [
   { name: "PDF to Word", slug: "pdf-to-word" },
@@ -69,32 +53,29 @@ const tools = [
 
 const structuredData = {
   "@context": "https://schema.org",
-  "@type": "WebPage",
-  "@id": `${SITE_URL}/conversion#webpage`,
-  name: "ZipDrop File Converter",
-  description: DESCRIPTION,
-  url: `${SITE_URL}/conversion`,
-  inLanguage: "en",
-  isPartOf: { "@id": `${SITE_URL}/#website` },
-  publisher: { "@id": `${SITE_URL}/#organization` },
-  mainEntity: {
-    "@type": "ItemList",
-    numberOfItems: tools.length,
-    itemListElement: tools.map((tool, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: tool.name,
-      url: `${SITE_URL}/conversion/${tool.slug}`,
-    })),
-  },
-};
-
-const breadcrumbData = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
-    { "@type": "ListItem", position: 2, name: "Conversion Tools", item: `${SITE_URL}/conversion` },
+  "@graph": [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": `${SITE_URL}/conversion#webpage`,
+      name: "ZipDrop File Converter",
+      description: DESCRIPTION,
+      url: `${SITE_URL}/conversion`,
+      inLanguage: "en",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: tools.length,
+        itemListElement: tools.map((tool, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: tool.name,
+          url: `${SITE_URL}/conversion/${tool.slug}`,
+        })),
+      },
+    },
+    breadcrumbJsonLd("/conversion", ["Conversion Tools"]),
   ],
 };
 
@@ -108,10 +89,6 @@ export default function ConversionLayout({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData) }}
       />
       {children}
     </>

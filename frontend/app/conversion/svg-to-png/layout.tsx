@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "SVG to PNG Converter – Rasterize Vector SVG to PNG Free Online",
-  description: "Convert SVG vector graphics to PNG raster images online for free. Preserve transparency and quality. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/svg-to-png",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/svg-to-png",
-    title: "SVG to PNG Converter – Rasterize Vector SVG to PNG Free Online",
-    description: "Convert SVG to PNG with transparency support online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "SVG to PNG Converter – Rasterize Vector SVG to PNG Free Online",
-    description: "Convert SVG to PNG online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "SVG to PNG Converter – Free Online Vector to Raster";
+const DESCRIPTION =
+  "Rasterize vector SVG to PNG images online for free with ZipDrop. SVG to PNG conversion preserving quality. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/svg-to-png",
+  keywords: [
+  "svg to png converter",
+  "svg to png online free",
+  "vector to raster",
+  "zipdrop svg to png"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/svg-to-png",
   applicationCategory: "ImageConverter",
   operatingSystem: "Web",
-  description: "Free online SVG to PNG converter. Rasterize vector SVG to PNG with transparency. No account required.",
+  description: "Free online SVG to PNG converter. Rasterize vector SVG to PNG. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function SvgToPngLayout({
+export default function SVGtoPNGConverterLayout({
   children,
 }: {
   children: React.ReactNode;

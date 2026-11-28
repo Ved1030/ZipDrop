@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Compress WEBP Online – Reduce WEBP File Size Free",
-  description: "Compress WEBP images online for free with ZipDrop. Lossy and lossless compression modes. Preserve transparency and animation. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/compression/webp",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/compression/webp",
-    title: "Compress WEBP Online – Reduce WEBP File Size Free",
-    description: "Compress WEBP images online for free. Lossy and lossless modes. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Compress WEBP Online – Reduce WEBP File Size Free",
-    description: "Compress WEBP images online for free. Lossy and lossless modes. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Compress WEBP Online Free – Lossy & Lossless Modes";
+const DESCRIPTION =
+  "Compress WEBP images online for free with ZipDrop. Lossy and lossless compression modes. Preserve transparency and animation. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/compression/webp",
+  keywords: [
+    "compress webp online free",
+    "reduce webp file size",
+    "webp lossy compression",
+    "webp lossless compression",
+    "zipdrop webp compressor",
+  ],
+});
 
 const structuredData = {
   "@context": "https://schema.org",

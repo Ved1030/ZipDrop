@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PNG to WEBP Converter – Convert PNG to WEBP Free Online",
-  description: "Convert PNG images to WEBP format with transparency support online for free. Smaller file sizes. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/png-to-webp",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/png-to-webp",
-    title: "PNG to WEBP Converter – Convert PNG to WEBP Free Online",
-    description: "Convert PNG images to WEBP online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PNG to WEBP Converter – Convert PNG to WEBP Free Online",
-    description: "Convert PNG to WEBP online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PNG to WEBP Converter – Free Online, Transparency Preserved";
+const DESCRIPTION =
+  "Convert PNG images to modern WEBP format online for free with ZipDrop. Transparency preserved. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/png-to-webp",
+  keywords: [
+  "png to webp converter",
+  "png to webp online free",
+  "png to webp transparency",
+  "zipdrop png to webp"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/png-to-webp",
   applicationCategory: "ImageConverter",
   operatingSystem: "Web",
-  description: "Free online PNG to WEBP converter. Convert PNG to WEBP with transparency support. No account required.",
+  description: "Free online PNG to WEBP converter. Convert PNG to WEBP with transparency. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PngToWebpLayout({
+export default function PNGtoWEBPConverterLayout({
   children,
 }: {
   children: React.ReactNode;

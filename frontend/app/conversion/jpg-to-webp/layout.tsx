@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "JPG to WEBP Converter – Convert JPG to WEBP Free Online",
-  description: "Convert JPG images to modern WEBP format online for free. Smaller file sizes with quality. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/jpg-to-webp",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/jpg-to-webp",
-    title: "JPG to WEBP Converter – Convert JPG to WEBP Free Online",
-    description: "Convert JPG images to WEBP online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "JPG to WEBP Converter – Convert JPG to WEBP Free Online",
-    description: "Convert JPG to WEBP online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "JPG to WEBP Converter – Free Online, Modern Format";
+const DESCRIPTION =
+  "Convert JPG images to modern WEBP format online for free with ZipDrop. JPG to WEBP conversion for web optimization. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/jpg-to-webp",
+  keywords: [
+  "jpg to webp converter",
+  "jpg to webp online free",
+  "convert jpg to webp",
+  "zipdrop jpg to webp"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function JpgToWebpLayout({
+export default function JPGtoWEBPConverterLayout({
   children,
 }: {
   children: React.ReactNode;

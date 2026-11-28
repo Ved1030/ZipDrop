@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Word to PDF Converter – Free Online DOCX to PDF",
-  description: "Convert Word documents to PDF online for free, with your layout intact. No watermark and no sign-up.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/word-to-pdf",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/word-to-pdf",
-    title: "Word to PDF Converter – Free Online DOCX to PDF",
-    description: "Convert Word documents to PDF online for free, with your layout intact. No watermark and no sign-up.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Word to PDF Converter – Free Online DOCX to PDF",
-    description: "Convert Word documents to PDF online for free, with your layout intact. No watermark and no sign-up.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Word to PDF Converter – Free Online DOCX/DOC to PDF";
+const DESCRIPTION =
+  "Convert Word documents to PDF online for free with ZipDrop. High-fidelity conversion preserving layout, fonts, and formatting. No watermark, no sign-up.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/word-to-pdf",
+  keywords: [
+    "word to pdf converter",
+    "docx to pdf online free",
+    "doc to pdf converter",
+    "word to pdf layout intact",
+    "zipdrop word to pdf",
+  ],
+});
 
 const structuredData = {
   "@context": "https://schema.org",

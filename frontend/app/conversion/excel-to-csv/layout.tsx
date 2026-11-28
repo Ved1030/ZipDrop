@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Excel to CSV Converter – Convert XLSX to CSV Free Online",
-  description: "Convert Excel spreadsheets (XLSX/XLS) to CSV format online for free. Preserve data integrity. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/excel-to-csv",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/excel-to-csv",
-    title: "Excel to CSV Converter – Convert XLSX to CSV Free Online",
-    description: "Convert Excel spreadsheets to CSV online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Excel to CSV Converter – Convert XLSX to CSV Free Online",
-    description: "Convert Excel spreadsheets to CSV online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Excel to CSV Converter – Free Online XLSX to CSV";
+const DESCRIPTION =
+  "Convert Excel spreadsheets to CSV format online for free with ZipDrop. XLSX/XLS to CSV conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/excel-to-csv",
+  keywords: [
+  "excel to csv converter",
+  "xlsx to csv online free",
+  "spreadsheet to csv",
+  "zipdrop excel to csv"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/excel-to-csv",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online Excel to CSV converter. Convert XLSX/XLS to CSV format. No account required.",
+  description: "Free online Excel to CSV converter. Convert spreadsheets to CSV format. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function ExcelToCsvLayout({
+export default function ExceltoCSVConverterLayout({
   children,
 }: {
   children: React.ReactNode;

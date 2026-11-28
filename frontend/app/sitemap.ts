@@ -1,7 +1,37 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
+import fs from "fs";
+import path from "path";
 
-const LAST_MODIFIED = new Date("2026-11-26T00:00:00.000Z");
+function getLastModified(filePath: string): Date {
+  try {
+    const stats = fs.statSync(filePath);
+    return stats.mtime;
+  } catch {
+    return new Date();
+  }
+}
+
+function getPagePath(pagePath: string): string {
+  return `${SITE_URL}${pagePath}`;
+}
+
+function entry(
+  pagePath: string,
+  priority: number,
+  changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] = "monthly",
+  customLastModified?: Date
+): MetadataRoute.Sitemap[number] {
+  const fullPath = path.join(__dirname, "..", "app", pagePath.replace(/^\//, ""), "page.tsx");
+  const lastModified = customLastModified || getLastModified(fullPath);
+  
+  return {
+    url: getPagePath(pagePath),
+    lastModified,
+    changeFrequency,
+    priority,
+  };
+}
 
 const BLOG_SLUGS = [
   "airdrop-alternative",
@@ -72,53 +102,66 @@ const CONVERSION_SLUGS = [
   "word-to-txt",
 ];
 
-const GENERIC_TOOL_PATHS = [
-  "/compression/jpg",
-  "/compression/pdf",
-  "/compression/png",
-  "/compression/webp",
-  "/pdf/merge",
-  "/pdf/organize",
-  "/pdf/split",
+const COMPRESSION_SLUGS = [
+  "pdf",
+  "jpg",
+  "png",
+  "webp",
+  "compress-image",
+  "compress-pdf",
 ];
 
-function entry(
-  path: string,
-  priority: number,
-  changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] = "monthly"
-): MetadataRoute.Sitemap[number] {
-  return {
-    url: `${SITE_URL}${path}`,
-    lastModified: LAST_MODIFIED,
-    changeFrequency,
-    priority,
-  };
-}
+const PDF_TOOL_SLUGS = [
+  "merge",
+  "split",
+  "organize",
+];
+
+const IMAGE_TOOL_SLUGS = [
+  "background-remover",
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    entry("/", 1, "weekly"),
+  const now = new Date();
+  const staticPages = [
+    entry("/", 1.0, "weekly"),
     entry("/blog", 0.8, "weekly"),
     entry("/conversion", 0.8, "weekly"),
     entry("/compression", 0.8, "weekly"),
     entry("/editor", 0.7, "monthly"),
-
     entry("/compress-pdf-under-100kb", 0.9, "weekly"),
-    entry("/compression/compress-pdf", 0.9, "weekly"),
-    entry("/compression/compress-image", 0.9, "weekly"),
-    entry("/conversion/pdf-to-word", 0.9, "weekly"),
-    entry("/image-tools/background-remover", 0.9, "weekly"),
-
-    ...CONVERSION_SLUGS.map((slug) =>
-      entry(`/conversion/${slug}`, slug === "pdf-to-word" ? 0.9 : 0.7)
-    ),
-    ...GENERIC_TOOL_PATHS.map((path) => entry(path, 0.7)),
-
-    ...BLOG_SLUGS.map((slug) => entry(`/blog/${slug}`, 0.6, "monthly")),
-
     entry("/about", 0.4, "yearly"),
     entry("/contact", 0.4, "yearly"),
     entry("/privacy-policy", 0.3, "yearly"),
     entry("/terms", 0.3, "yearly"),
   ];
+
+  const conversionPages = CONVERSION_SLUGS.map((slug) =>
+    entry(`/conversion/${slug}`, slug === "pdf-to-word" ? 0.9 : 0.7)
+  );
+
+  const compressionPages = COMPRESSION_SLUGS.map((slug) =>
+    entry(`/compression/${slug}`, slug === "compress-pdf" || slug === "compress-image" ? 0.9 : 0.7)
+  );
+
+  const pdfToolPages = PDF_TOOL_SLUGS.map((slug) =>
+    entry(`/pdf/${slug}`, 0.8)
+  );
+
+  const imageToolPages = IMAGE_TOOL_SLUGS.map((slug) =>
+    entry(`/image-tools/${slug}`, 0.9)
+  );
+
+  const blogPages = BLOG_SLUGS.map((slug) =>
+    entry(`/blog/${slug}`, 0.6, "monthly")
+  );
+
+  return [
+    ...staticPages,
+    ...conversionPages,
+    ...compressionPages,
+    ...pdfToolPages,
+    ...imageToolPages,
+    ...blogPages,
+  ].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 }

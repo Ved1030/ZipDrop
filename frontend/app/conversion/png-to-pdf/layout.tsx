@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PNG to PDF Converter – Convert PNG Images to PDF Free Online",
-  description: "Convert PNG images to PDF documents online for free. Combine multiple PNGs into a single PDF. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/png-to-pdf",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/png-to-pdf",
-    title: "PNG to PDF Converter – Convert PNG Images to PDF Free Online",
-    description: "Convert PNG images to PDF online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PNG to PDF Converter – Convert PNG Images to PDF Free Online",
-    description: "Convert PNG images to PDF online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PNG to PDF Converter – Free Online Image to PDF";
+const DESCRIPTION =
+  "Convert PNG images to PDF documents online for free with ZipDrop. High-quality image to PDF conversion with transparency. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/png-to-pdf",
+  keywords: [
+  "png to pdf converter",
+  "png to pdf online free",
+  "image to pdf converter",
+  "zipdrop png to pdf"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/png-to-pdf",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online PNG to PDF converter. Convert PNG images to PDF documents. No account required.",
+  description: "Free online PNG to PDF converter. Convert PNG images to PDF documents with transparency. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PngToPdfLayout({
+export default function PNGtoPDFConverterLayout({
   children,
 }: {
   children: React.ReactNode;

@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "WEBP to JPG Converter – Convert WEBP to JPG Free Online",
-  description: "Convert WEBP images to widely compatible JPG format online for free. High-quality conversion. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/webp-to-jpg",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/webp-to-jpg",
-    title: "WEBP to JPG Converter – Convert WEBP to JPG Free Online",
-    description: "Convert WEBP images to JPG online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "WEBP to JPG Converter – Convert WEBP to JPG Free Online",
-    description: "Convert WEBP to JPG online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "WEBP to JPG Converter – Free Online, Wide Compatibility";
+const DESCRIPTION =
+  "Convert WEBP images to widely compatible JPG format online for free with ZipDrop. WEBP to JPG conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/webp-to-jpg",
+  keywords: [
+  "webp to jpg converter",
+  "webp to jpg online free",
+  "convert webp to jpg",
+  "zipdrop webp to jpg"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/webp-to-jpg",
   applicationCategory: "ImageConverter",
   operatingSystem: "Web",
-  description: "Free online WEBP to JPG converter. Convert WEBP to widely compatible JPG format. No account required.",
+  description: "Free online WEBP to JPG converter. Convert WEBP to widely compatible JPG. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function WebpToJpgLayout({
+export default function WEBPtoJPGConverterLayout({
   children,
 }: {
   children: React.ReactNode;

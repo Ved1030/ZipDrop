@@ -70,7 +70,7 @@ function Hero() {
           maxWidth: "640px",
         }}
       >
-        Free file tools. Convert, compress, edit &amp; share.
+        Free Online File Sharing, PDF, Image & Document Tools
       </h1>
 
       {/* Description */}
@@ -84,7 +84,7 @@ function Hero() {
           fontWeight: 400,
         }}
       >
-        PDF, image and document tools that work right in your browser. Fast on phone and PC, with nothing to install.
+        Share files with a 4-digit code, convert documents, compress PDFs and images, remove image backgrounds, and edit files online with ZipDrop. No sign-up required.
       </p>
 
       {/* Supporting text */}
@@ -452,14 +452,25 @@ export default function Home() {
     screenshot: `${SITE_URL}${OG_IMAGE}`,
     featureList: [
       "File sharing with a 4-digit code",
-      "Text sharing",
+      "Text sharing between devices",
+      "Phone to computer file transfer",
       "Up to 10 files per transfer",
-      "27 file conversion tools",
       "PDF to Word conversion",
-      "PDF compression",
-      "JPG, PNG and WEBP image compression",
-      "Image background removal",
-      "Online document editor",
+      "PDF to Excel conversion",
+      "PDF to PowerPoint conversion",
+      "PDF to JPG conversion",
+      "PDF to PNG conversion",
+      "PDF to Text conversion",
+      "PDF to HTML conversion",
+      "Word to PDF conversion",
+      "Excel to PDF conversion",
+      "PowerPoint to PDF conversion",
+      "Image format conversion (JPG, PNG, WEBP, SVG)",
+      "PDF compression with target size presets",
+      "JPG, PNG, WEBP image compression",
+      "AI-powered image background removal",
+      "Online PDF editor",
+      "Online Word editor",
       "No account required",
     ],
   };

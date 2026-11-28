@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Images to PDF Converter – Combine Images to PDF Free Online",
-  description: "Combine multiple images (JPG, PNG, WEBP) into a single PDF online for free. Reorder, rotate, and adjust pages. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/images-to-pdf",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/images-to-pdf",
-    title: "Images to PDF Converter – Combine Images to PDF Free Online",
-    description: "Combine multiple images into a single PDF online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Images to PDF Converter – Combine Images to PDF Free Online",
-    description: "Combine images to PDF online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Images to PDF Converter – Free Online, Combine Multiple Images";
+const DESCRIPTION =
+  "Combine multiple images into a single PDF document online for free with ZipDrop. JPG, PNG, WEBP to PDF. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/images-to-pdf",
+  keywords: [
+  "images to pdf converter",
+  "combine images to pdf",
+  "jpg png to pdf online",
+  "zipdrop images to pdf"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/images-to-pdf",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online Images to PDF converter. Combine multiple JPG, PNG, WEBP images into a single PDF. Reorder and rotate pages. No account required.",
+  description: "Free online Images to PDF converter. Combine multiple images into a single PDF. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function ImagesToPdfLayout({
+export default function ImagestoPDFConverterLayout({
   children,
 }: {
   children: React.ReactNode;

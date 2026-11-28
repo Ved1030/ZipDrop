@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "RTF to Word Converter – Convert RTF to DOCX Free Online",
-  description: "Convert Rich Text Format (RTF) to Word documents (DOCX) online for free. Preserve formatting. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/rtf-to-word",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/rtf-to-word",
-    title: "RTF to Word Converter – Convert RTF to DOCX Free Online",
-    description: "Convert RTF to Word documents online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "RTF to Word Converter – Convert RTF to DOCX Free Online",
-    description: "Convert RTF to DOCX online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "RTF to Word Converter – Free Online RTF to DOCX";
+const DESCRIPTION =
+  "Convert Rich Text Format files to Word documents online for free with ZipDrop. RTF to DOCX conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/rtf-to-word",
+  keywords: [
+  "rtf to word converter",
+  "rtf to docx online free",
+  "rich text to word",
+  "zipdrop rtf to word"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/rtf-to-word",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online RTF to Word converter. Convert RTF to DOCX preserving formatting. No account required.",
+  description: "Free online RTF to Word converter. Convert RTF to DOCX format. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function RtfToWordLayout({
+export default function RTFtoWordConverterLayout({
   children,
 }: {
   children: React.ReactNode;

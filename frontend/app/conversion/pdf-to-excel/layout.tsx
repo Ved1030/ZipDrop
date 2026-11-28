@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PDF to Excel Converter – Free Online XLSX Conversion",
-  description: "Convert PDF tables to Excel (XLSX) spreadsheets online for free. Extract data from PDF to editable Excel format. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/pdf-to-excel",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/pdf-to-excel",
-    title: "PDF to Excel Converter – Free Online XLSX Conversion",
-    description: "Convert PDF tables to Excel (XLSX) spreadsheets online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PDF to Excel Converter – Free Online XLSX Conversion",
-    description: "Convert PDF tables to Excel spreadsheets online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PDF to Excel Converter – Free Online XLSX Conversion";
+const DESCRIPTION =
+  "Convert PDF tables to Excel (XLSX) spreadsheets online for free with ZipDrop. Extract data from PDF to editable Excel format. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/pdf-to-excel",
+  keywords: [
+  "pdf to excel converter",
+  "pdf to xlsx online free",
+  "pdf tables to excel",
+  "zipdrop pdf to excel"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PdfToExcelLayout({
+export default function PDFtoExcelConverterLayout({
   children,
 }: {
   children: React.ReactNode;

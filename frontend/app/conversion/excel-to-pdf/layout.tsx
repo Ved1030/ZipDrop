@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Excel to PDF Converter – Convert XLSX to PDF Free Online",
-  description: "Convert Excel spreadsheets (XLSX/XLS) to PDF online for free. Preserve sheet fidelity and formatting. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/excel-to-pdf",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/excel-to-pdf",
-    title: "Excel to PDF Converter – Convert XLSX to PDF Free Online",
-    description: "Convert Excel spreadsheets to PDF online for free. Preserve formatting. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Excel to PDF Converter – Convert XLSX to PDF Free Online",
-    description: "Convert Excel spreadsheets to PDF online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Excel to PDF Converter – Free Online XLSX to PDF";
+const DESCRIPTION =
+  "Convert Excel spreadsheets to PDF online for free with ZipDrop. High-fidelity conversion preserving sheets and formatting. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/excel-to-pdf",
+  keywords: [
+  "excel to pdf converter",
+  "xlsx to pdf online free",
+  "spreadsheet to pdf",
+  "zipdrop excel to pdf"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/excel-to-pdf",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online Excel to PDF converter. Convert XLSX/XLS to PDF preserving sheet fidelity. No account required.",
+  description: "Free online Excel to PDF converter. Convert XLSX/XLS to PDF with sheet fidelity. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function ExcelToPdfLayout({
+export default function ExceltoPDFConverterLayout({
   children,
 }: {
   children: React.ReactNode;

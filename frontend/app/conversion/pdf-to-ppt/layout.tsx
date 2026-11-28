@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "PDF to PowerPoint Converter – Free Online PPTX Conversion",
-  description: "Convert PDF pages to editable PowerPoint (PPTX) slides online for free. Preserve layout and formatting. No account required.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/pdf-to-ppt",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/pdf-to-ppt",
-    title: "PDF to PowerPoint Converter – Free Online PPTX Conversion",
-    description: "Convert PDF pages to editable PowerPoint slides online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PDF to PowerPoint Converter – Free Online PPTX Conversion",
-    description: "Convert PDF pages to editable PowerPoint slides online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "PDF to PowerPoint Converter – Free Online PPTX Conversion";
+const DESCRIPTION =
+  "Convert PDF pages to editable PowerPoint (PPTX) slides online for free with ZipDrop. Preserve layout and formatting. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/pdf-to-ppt",
+  keywords: [
+  "pdf to powerpoint converter",
+  "pdf to pptx online free",
+  "pdf to editable slides",
+  "zipdrop pdf to ppt"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function PdfToPptLayout({
+export default function PDFtoPowerPointConverterLayout({
   children,
 }: {
   children: React.ReactNode;

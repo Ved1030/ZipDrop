@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { toolMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Word to HTML Converter – Convert DOCX to HTML Free Online",
-  description: "Convert Word documents (DOCX/DOC) to clean HTML online for free. Preserve formatting and structure. No account required, max 50MB.",
-  alternates: {
-    canonical: "https://www.getzipdrop.com/conversion/word-to-html",
-  },
-  openGraph: {
-    url: "https://www.getzipdrop.com/conversion/word-to-html",
-    title: "Word to HTML Converter – Convert DOCX to HTML Free Online",
-    description: "Convert Word documents to clean HTML online for free. No account required.",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Word to HTML Converter – Convert DOCX to HTML Free Online",
-    description: "Convert Word documents to HTML online for free. No account required.",
-    images: ["/og-image.png"],
-  },
-};
+const TITLE = "Word to HTML Converter – Free Online DOCX to Clean HTML";
+const DESCRIPTION =
+  "Convert Word documents to clean HTML online for free with ZipDrop. DOCX to HTML conversion. No account required.";
+
+export const metadata: Metadata = toolMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/conversion/word-to-html",
+  keywords: [
+  "word to html converter",
+  "docx to html online free",
+  "word document to html",
+  "zipdrop word to html"
+],
+});
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/word-to-html",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online Word to HTML converter. Convert DOCX/DOC to clean HTML. No account required.",
+  description: "Free online Word to HTML converter. Convert DOCX to clean HTML. No account required.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -51,7 +47,7 @@ const structuredData = {
   },
 };
 
-export default function WordToHtmlLayout({
+export default function WordtoHTMLConverterLayout({
   children,
 }: {
   children: React.ReactNode;

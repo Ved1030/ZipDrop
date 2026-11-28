@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
 
   title: {
-    default: "ZipDrop – Free Online PDF, Image & File Tools (No Sign-up)",
+    default: "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools",
     template: "%s | ZipDrop",
   },
 
@@ -75,7 +75,7 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "ZipDrop – Free Online PDF, Image & File Tools (No Sign-up)",
+    title: "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools",
     description: SITE_DESCRIPTION,
     url: `${SITE_URL}/`,
     siteName: SITE_NAME,
@@ -93,7 +93,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "ZipDrop – Free Online PDF, Image & File Tools (No Sign-up)",
+    title: "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools",
     description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
   },

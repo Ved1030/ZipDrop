@@ -20,6 +20,27 @@ const encryptedFileSchema = new mongoose.Schema({
   encryption_version: {
     type: Number,
     default: 1
+  },
+  aad_version: {
+    type: Number,
+    default: 1
+  },
+  metadata_format: {
+    type: String
+  },
+  e2ee: {
+    type: Boolean,
+    default: false
+  },
+  streaming: {
+    type: Boolean,
+    default: false
+  },
+  chunk_count: {
+    type: Number
+  },
+  storage_key_hash: {
+    type: String
   }
 }, { _id: false });
 
@@ -36,12 +57,33 @@ const fileSchema = new mongoose.Schema({
   file_url: {
     type: String
   },
+  enc_file_url: {
+    type: String
+  },
   file_size: {
     type: Number
   },
   is_encrypted: {
     type: Boolean,
     default: true
+  },
+  aad_version: {
+    type: Number,
+    default: 1
+  },
+  metadata_format: {
+    type: String
+  },
+  e2ee: {
+    type: Boolean,
+    default: false
+  },
+  streaming: {
+    type: Boolean,
+    default: false
+  },
+  storage_key_hash: {
+    type: String
   },
   encryption_version: {
     type: Number,

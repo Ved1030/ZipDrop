@@ -16,6 +16,7 @@ const {
 } = require("./localStorage");
 
 const { getMasterKey, wrapDataKey, generateSecureRandomBytes } = require("./encryption");
+const { fileContentAad, FILE_AAD_VERSION } = require("./aad");
 
 const UPLOAD_FIELD_NAME = "files";
 const MAX_FILES_PER_UPLOAD = 10;
@@ -121,7 +122,7 @@ class StreamingUploadHandler {
     const originalName = sanitizeFilename(info.filename);
     const mimeType = info.mimeType || "application/octet-stream";
     const storageKey = generateStorageKey();
-    const associatedData = `file:${shareCode}:url`;
+    const associatedData = fileContentAad(shareCode, FILE_AAD_VERSION);
     const reservations = [];
 
     const dataKey = await generateSecureRandomBytes(KEY_SIZE);
@@ -197,6 +198,7 @@ class StreamingUploadHandler {
         ciphertextLength,
         keyId,
         associatedData,
+        aadVersion: FILE_AAD_VERSION,
       };
     } catch (error) {
       for (const reservationId of reservations) releaseReservation(reservationId);

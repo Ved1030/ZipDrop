@@ -34,6 +34,17 @@ const {
 } = require("./services/encryption");
 const { secureTempManager } = require("./services/secureTemp");
 const {
+  FILE_AAD_VERSION,
+  FILE_METADATA_FORMAT,
+  fileMetadataNameAad,
+  fileMetadataUrlAad,
+  fileMetadataAadCandidates,
+  fileContentAad,
+  fileContentAadCandidates,
+  textAad,
+} = require("./services/aad");
+const {
+  STORAGE_ROOT,
   generateStorageKey,
   writePartial,
   finalizeUpload,
@@ -144,6 +155,68 @@ function mongoWrapper(model) {
       }
     },
   };
+}
+
+function hashStorageKey(storageKey) {
+  return crypto.createHmac("sha256", getMasterKey()).update(storageKey).digest("hex");
+}
+
+function isE2EERecord(file) {
+  if (!file) return false;
+  if (file.e2ee === true) return true;
+  return file.encryption_version === 2 &&
+    Array.isArray(file.files) &&
+    file.files.some((entry) => entry && entry.encryption_version === 2);
+}
+
+async function decryptFileMetadata(file, entry) {
+  const candidates = fileMetadataAadCandidates(file.file_id, entry.enc_file_url, file);
+  let lastError;
+
+  for (const candidate of candidates) {
+    try {
+      const fileName = (await decrypt(Buffer.from(entry.enc_file_name, "base64"), candidate.name)).toString("utf8");
+      const storageKey = (await decrypt(Buffer.from(entry.enc_file_url, "base64"), candidate.url)).toString("utf8");
+      validateStorageKey(storageKey);
+      return { fileName, storageKey, candidate };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError || new EncryptionError("File metadata authentication failed", "DECRYPT_AUTH_FAILED");
+}
+
+async function prepareVerifiedDownload(storageKey, fileId, hints = {}) {
+  const candidates = fileContentAadCandidates(fileId, storageKey, hints);
+  let lastError;
+
+  for (const candidate of candidates) {
+    let tempPath;
+    let output;
+    try {
+      tempPath = path.join(STORAGE_ROOT, "partial", `verified-${crypto.randomBytes(16).toString("hex")}.tmp`);
+      const { stream } = await createDecryptedDownloadStream(storageKey, candidate.aad);
+      output = fs.createWriteStream(tempPath, { flags: "wx", mode: 0o600 });
+      await pipeline(stream, output);
+      const stat = await fs.promises.stat(tempPath);
+      return { tempPath, size: stat.size, candidate };
+    } catch (error) {
+      if (output) output.destroy();
+      if (tempPath) await fs.promises.rm(tempPath, { force: true }).catch(() => {});
+      lastError = error;
+      if (error.code !== "DECRYPT_AUTH_FAILED" && error.code !== "UNWRAP_AUTH_FAILED" && error.code !== "FORMAT_INVALID") {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError || new EncryptionError("File content authentication failed", "DECRYPT_AUTH_FAILED");
+}
+
+function removeVerifiedDownload(tempPath) {
+  if (!tempPath) return;
+  fs.promises.rm(tempPath, { force: true }).catch(() => {});
 }
 
 /* --------------------------------
@@ -334,11 +407,8 @@ async function cleanupExpiredFiles() {
       if (file.files && Array.isArray(file.files)) {
         for (const f of file.files) {
           let storageKey;
-          if (f.enc_file_url) {
-            const associatedData = file.e2ee || file.streaming
-              ? `file:${file.file_id}:url`
-              : `file:${file.file_id}:${f.enc_file_url}`;
-            storageKey = (await decrypt(Buffer.from(f.enc_file_url, "base64"), associatedData)).toString("utf8");
+          if (f.enc_file_url && f.enc_file_name) {
+            ({ storageKey } = await decryptFileMetadata(file, f));
           } else if (f.file_url) {
             storageKey = f.file_url;
           }
@@ -350,7 +420,7 @@ async function cleanupExpiredFiles() {
         }
       } else if (file.file_name === "text" && file.enc_file_url) {
         const encUrlBuffer = Buffer.from(file.enc_file_url, "base64");
-        const decUrlBuffer = await decrypt(encUrlBuffer, `text:${file.file_id}:url`);
+        const decUrlBuffer = await decrypt(encUrlBuffer, textAad(file.file_id, "url"));
         const storageKey = decUrlBuffer.toString("utf8");
         
         if (storageKey) {
@@ -384,11 +454,12 @@ async function cleanupOrphanedLocalFiles() {
     
     for (const storageKey of localFiles) {
       // Check if this key exists in any file record
+      const storageKeyHash = hashStorageKey(storageKey);
       const fileRecord = await FileModel.findOne({
         $or: [
-          { "files.enc_file_url": { $regex: storageKey } },
+          { "files.storage_key_hash": storageKeyHash },
+          { storage_key_hash: storageKeyHash },
           { "files.file_url": storageKey },
-          { enc_file_url: { $regex: storageKey } },
           { file_url: storageKey },
         ]
       }).lean();
@@ -532,9 +603,9 @@ app.post("/upload", async (req, res) => {
     const uploadedFiles = [];
 
     for (const fileInfo of fileInfos) {
-      const { storageKey, originalName, mimeType, fileSize } = fileInfo;
-      const encFileName = await encrypt(Buffer.from(originalName, "utf8"), `file:${fileId}:name`);
-      const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), `file:${fileId}:url`);
+      const { storageKey, originalName, mimeType, fileSize, aadVersion = FILE_AAD_VERSION } = fileInfo;
+      const encFileName = await encrypt(Buffer.from(originalName, "utf8"), fileMetadataNameAad(fileId, aadVersion));
+      const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), fileMetadataUrlAad(fileId, aadVersion));
 
       uploadedFiles.push({
         enc_file_name: encFileName.toString("base64"),
@@ -542,6 +613,10 @@ app.post("/upload", async (req, res) => {
         file_size: fileSize,
         mime_type: mimeType,
         encryption_version: 1,
+        aad_version: aadVersion,
+        metadata_format: FILE_METADATA_FORMAT,
+        streaming: true,
+        storage_key_hash: hashStorageKey(storageKey),
       });
     }
 
@@ -556,7 +631,10 @@ app.post("/upload", async (req, res) => {
       expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 1,
+      aad_version: FILE_AAD_VERSION,
+      metadata_format: FILE_METADATA_FORMAT,
       streaming: true,
+      e2ee: false,
     };
 
     await store.save(newFile);
@@ -647,17 +725,20 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
       await fs.promises.writeFile(getPartialPath(storageKey), combinedBuffer, { flag: "w", mode: 0o600 });
       await finalizeUpload(storageKey, combinedBuffer.length);
       
-      const encFileName = Buffer.from(fileName, 'utf8').toString('base64');
-      const encFileUrl = Buffer.from(storageKey, 'utf8').toString('base64');
-      
+      const encFileName = await encrypt(Buffer.from(fileName, "utf8"), fileMetadataNameAad(fileId, FILE_AAD_VERSION));
+      const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), fileMetadataUrlAad(fileId, FILE_AAD_VERSION));
+
       uploadedFiles.push({
-        enc_file_name: encFileName,
-        enc_file_url: encFileUrl,
+        enc_file_name: encFileName.toString("base64"),
+        enc_file_url: encFileUrl.toString("base64"),
         file_size: fileSize,
         mime_type: mimeType,
         encryption_version: 1,
+        aad_version: FILE_AAD_VERSION,
+        metadata_format: FILE_METADATA_FORMAT,
         e2ee: true,
         chunk_count: chunkCount,
+        storage_key_hash: hashStorageKey(storageKey),
       });
     }
 
@@ -668,6 +749,8 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
       expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 1,
+      aad_version: FILE_AAD_VERSION,
+      metadata_format: FILE_METADATA_FORMAT,
       e2ee: true,
     };
 
@@ -733,7 +816,7 @@ app.get("/download-e2ee/:code/:index", async (req, res) => {
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
     
-    if (!file.e2ee) {
+    if (!isE2EERecord(file)) {
       return res.status(400).json({ error: "Not an E2EE file", code: "NOT_E2EE" });
     }
     
@@ -749,12 +832,9 @@ app.get("/download-e2ee/:code/:index", async (req, res) => {
     let mimeType;
     
     if (fileEntry.enc_file_url && fileEntry.enc_file_name) {
-      const encUrlBuffer = Buffer.from(fileEntry.enc_file_url, "base64");
-      const encNameBuffer = Buffer.from(fileEntry.enc_file_name, "base64");
-      const decUrlBuffer = await decrypt(encUrlBuffer, `file:${file.file_id}:url`);
-      const decNameBuffer = await decrypt(encNameBuffer, `file:${file.file_id}:name`);
-      fileName = decNameBuffer.toString("utf8");
-      storageKey = decUrlBuffer.toString("utf8");
+      const metadata = await decryptFileMetadata(file, fileEntry);
+      fileName = metadata.fileName;
+      storageKey = metadata.storageKey;
       mimeType = fileEntry.mime_type || "application/octet-stream";
     } else {
       return res.status(400).json({ error: "Invalid E2EE file metadata" });
@@ -1098,24 +1178,29 @@ app.post('/api/upload-finalize/:sessionId', express.json(), async (req, res) => 
     await finalizeUpload(session.storageKey, session.totalBytes);
     finalized = true;
 
-    const encFileName = await encrypt(Buffer.from(session.fileName, 'utf8'), `file:${session.fileId}:name`);
-    const encFileUrl = await encrypt(Buffer.from(session.storageKey, 'utf8'), `file:${session.fileId}:url`);
+    const encFileName = await encrypt(Buffer.from(session.fileName, "utf8"), fileMetadataNameAad(session.fileId, FILE_AAD_VERSION));
+    const encFileUrl = await encrypt(Buffer.from(session.storageKey, "utf8"), fileMetadataUrlAad(session.fileId, FILE_AAD_VERSION));
 
     const fileRecord = {
       file_id: session.fileId,
       files: [{
-        enc_file_name: encFileName.toString('base64'),
-        enc_file_url: encFileUrl.toString('base64'),
+        enc_file_name: encFileName.toString("base64"),
+        enc_file_url: encFileUrl.toString("base64"),
         file_size: session.fileSize,
         mime_type: session.mimeType,
         encryption_version: 2,
+        aad_version: FILE_AAD_VERSION,
+        metadata_format: FILE_METADATA_FORMAT,
         e2ee: true,
         chunk_count: session.chunkCount,
+        storage_key_hash: hashStorageKey(session.storageKey),
       }],
       download_count: 0,
       expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 2,
+      aad_version: FILE_AAD_VERSION,
+      metadata_format: FILE_METADATA_FORMAT,
       e2ee: true,
     };
 
@@ -1176,7 +1261,7 @@ app.post("/share-text-e2ee", express.json({ limit: "2mb" }), async (req, res) =>
     await fs.promises.writeFile(getPartialPath(storageKey), envelope, { flag: "w", mode: 0o600 });
     await finalizeUpload(storageKey, envelope.length);
 
-    const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), `text:${textId}:url`);
+    const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), textAad(textId, "url"));
     const newText = {
       file_id: textId,
       file_name: "text",
@@ -1186,7 +1271,10 @@ app.post("/share-text-e2ee", express.json({ limit: "2mb" }), async (req, res) =>
       expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 2,
+      aad_version: FILE_AAD_VERSION,
+      metadata_format: FILE_METADATA_FORMAT,
       e2ee: true,
+      storage_key_hash: hashStorageKey(storageKey),
     };
 
     await store.save(newText);
@@ -1237,14 +1325,14 @@ app.get("/receive-text-e2ee/:code", async (req, res) => {
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
-    if (!file.e2ee || file.file_name !== "text" || file.encryption_version !== 2) {
+    if (!isE2EERecord(file) || file.file_name !== "text" || file.encryption_version !== 2) {
       return res.status(400).json({ error: "Not an E2EE text share", code: "NOT_E2EE_TEXT" });
     }
 
     let storageKey;
     if (file.enc_file_url) {
       const encUrlBuffer = Buffer.from(file.enc_file_url, "base64");
-      storageKey = (await decrypt(encUrlBuffer, `text:${file.file_id}:url`)).toString("utf8");
+      storageKey = (await decrypt(encUrlBuffer, textAad(file.file_id, "url"))).toString("utf8");
     } else {
       return res.status(400).json({ error: "Invalid E2EE text metadata" });
     }
@@ -1308,15 +1396,15 @@ app.post("/resend", upload.single("file"), async (req, res) => {
     await checkQuota(req.file.size);
     
     const storageKey = generateStorageKey();
-    const associatedData = `file:${fileId}:${storageKey}`;
+    const associatedData = fileContentAad(fileId, FILE_AAD_VERSION);
 
     const encryptedBuffer = await encrypt(req.file.buffer, associatedData);
 
     await fs.promises.writeFile(getPartialPath(storageKey), encryptedBuffer, { flag: "w", mode: 0o600 });
     await finalizeUpload(storageKey, encryptedBuffer.length);
 
-    const encFileName = await encrypt(Buffer.from(req.file.originalname, "utf8"), associatedData);
-    const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), associatedData);
+    const encFileName = await encrypt(Buffer.from(req.file.originalname, "utf8"), fileMetadataNameAad(fileId, FILE_AAD_VERSION));
+    const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), fileMetadataUrlAad(fileId, FILE_AAD_VERSION));
 
     const newFile = {
       file_id: fileId,
@@ -1326,11 +1414,18 @@ app.post("/resend", upload.single("file"), async (req, res) => {
         file_size: req.file.size,
         mime_type: req.file.mimetype,
         encryption_version: 1,
+        aad_version: FILE_AAD_VERSION,
+        metadata_format: FILE_METADATA_FORMAT,
+        storage_key_hash: hashStorageKey(storageKey),
       }],
       download_count: 0,
       expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 1,
+      aad_version: FILE_AAD_VERSION,
+      metadata_format: FILE_METADATA_FORMAT,
+      streaming: false,
+      e2ee: false,
     };
 
     await store.save(newFile);
@@ -1370,7 +1465,7 @@ app.post("/share-text", async (req, res) => {
     }
 
     const textId = await generateUniqueCode();
-    const associatedData = `text:${textId}`;
+    const associatedData = textAad(textId);
 
     const encryptedText = await encrypt(Buffer.from(req.body.text, "utf8"), associatedData);
 
@@ -3008,8 +3103,8 @@ app.get("/receive/:code", async (req, res) => {
     await store.save(file);
 
     if (file.file_name === "text") {
-      if (file.e2ee && file.encryption_version === 2 && file.enc_file_url) {
-        const storageKey = (await decrypt(Buffer.from(file.enc_file_url, "base64"), `text:${file.file_id}:url`)).toString("utf8");
+      if (isE2EERecord(file) && file.encryption_version === 2 && file.enc_file_url) {
+        const storageKey = (await decrypt(Buffer.from(file.enc_file_url, "base64"), textAad(file.file_id, "url"))).toString("utf8");
         const raw = await fs.promises.readFile(getStoragePath(storageKey));
         const encrypted = JSON.parse(raw.toString("utf8"));
         return res.json({
@@ -3035,9 +3130,9 @@ app.get("/receive/:code", async (req, res) => {
             for await (const chunk of stream) {
               chunks.push(chunk);
             }
-            text = (await decrypt(Buffer.concat(chunks), `text:${file.file_id}`)).toString("utf8");
+            text = (await decrypt(Buffer.concat(chunks), textAad(file.file_id))).toString("utf8");
           } else {
-            text = (await decrypt(Buffer.from(file.file_url, "base64"), `text:${file.file_id}`)).toString("utf8");
+            text = (await decrypt(Buffer.from(file.file_url, "base64"), textAad(file.file_id))).toString("utf8");
           }
         } catch (error) {
           console.error("[Receive] Text decryption failed:", error.message);
@@ -3058,16 +3153,9 @@ app.get("/receive/:code", async (req, res) => {
 
       if (file.is_encrypted && f.enc_file_name && f.enc_file_url) {
         try {
-          const isClientEncrypted = file.e2ee && (file.encryption_version === 2 || f.encryption_version === 2);
-          const isServerStreaming = file.streaming === true && !file.e2ee;
-          if (isClientEncrypted || isServerStreaming) {
-            fileName = (await decrypt(Buffer.from(f.enc_file_name, "base64"), `file:${file.file_id}:name`)).toString("utf8");
-            fileUrl = (await decrypt(Buffer.from(f.enc_file_url, "base64"), `file:${file.file_id}:url`)).toString("utf8");
-          } else {
-            const associatedData = `file:${file.file_id}:${f.enc_file_url}`;
-            fileName = (await decrypt(Buffer.from(f.enc_file_name, "base64"), associatedData)).toString("utf8");
-            fileUrl = (await decrypt(Buffer.from(f.enc_file_url, "base64"), associatedData)).toString("utf8");
-          }
+          const metadata = await decryptFileMetadata(file, f);
+          fileName = metadata.fileName;
+          fileUrl = metadata.storageKey;
         } catch (error) {
           console.error("[Receive] File metadata decryption failed:", error.message);
           return res.status(500).json({ error: "Failed to decrypt file metadata", code: "DECRYPTION_FAILED" });
@@ -3084,7 +3172,7 @@ app.get("/receive/:code", async (req, res) => {
 
     return res.json({
       type: "files",
-      e2ee: Boolean(file.e2ee),
+      e2ee: isE2EERecord(file),
       files: decryptedFiles,
     });
   } catch (error) {
@@ -3255,19 +3343,14 @@ app.get("/download/:code/:index", async (req, res) => {
     let fileName;
     let mimeType;
 
-    if (file.e2ee && (file.encryption_version === 2 || fileEntry.encryption_version === 2)) {
+    if (isE2EERecord(file) && file.file_name !== "text") {
       return res.status(400).json({ error: "Use /download-e2ee for client-encrypted files", code: "E2EE_DOWNLOAD_REQUIRED" });
     }
 
     if (file.is_encrypted && fileEntry.enc_file_url && fileEntry.enc_file_name) {
-      if (file.e2ee && (file.encryption_version === 2 || fileEntry.encryption_version === 2) || file.streaming === true) {
-        fileName = (await decrypt(Buffer.from(fileEntry.enc_file_name, "base64"), `file:${file.file_id}:name`)).toString("utf8");
-        storageKey = (await decrypt(Buffer.from(fileEntry.enc_file_url, "base64"), `file:${file.file_id}:url`)).toString("utf8");
-      } else {
-        const associatedData = `file:${file.file_id}:${fileEntry.enc_file_url}`;
-        fileName = (await decrypt(Buffer.from(fileEntry.enc_file_name, "base64"), associatedData)).toString("utf8");
-        storageKey = (await decrypt(Buffer.from(fileEntry.enc_file_url, "base64"), associatedData)).toString("utf8");
-      }
+      const metadata = await decryptFileMetadata(file, fileEntry);
+      fileName = metadata.fileName;
+      storageKey = metadata.storageKey;
       mimeType = fileEntry.mime_type || "application/octet-stream";
     } else {
       fileName = fileEntry.file_name;
@@ -3282,13 +3365,14 @@ app.get("/download/:code/:index", async (req, res) => {
     
     let responseStream;
     let contentLength;
+    let verifiedTempPath = null;
 
     if (file.is_encrypted) {
       try {
-        const contentAad = file.streaming === true ? `file:${file.file_id}:url` : `file:${file.file_id}:${storageKey}`;
-        const result = await createDecryptedDownloadStream(storageKey, contentAad);
-        responseStream = result.stream;
-        contentLength = result.size;
+        const verified = await prepareVerifiedDownload(storageKey, file.file_id, file);
+        verifiedTempPath = verified.tempPath;
+        responseStream = fs.createReadStream(verifiedTempPath);
+        contentLength = verified.size;
       } catch (error) {
         console.error("[Download] Decryption failed:", error.message);
         return res.status(500).json({ error: "Failed to decrypt file", code: "DECRYPTION_FAILED" });
@@ -3309,9 +3393,13 @@ app.get("/download/:code/:index", async (req, res) => {
     });
 
     responseStream.pipe(res);
-    
+
+    res.on("finish", () => removeVerifiedDownload(verifiedTempPath));
+    res.on("close", () => removeVerifiedDownload(verifiedTempPath));
+
     responseStream.on('error', (err) => {
       console.error("[Download] Stream error:", err);
+      removeVerifiedDownload(verifiedTempPath);
       if (!res.headersSent) {
         res.status(500).json({ error: "Download failed" });
       }

@@ -179,6 +179,19 @@ async function checkDiskSpace(requiredBytes) {
   }
 }
 
+async function checkQuota(bytes) {
+  await checkDiskSpace(bytes);
+
+  const currentUsage = await getCurrentStorageUsage();
+  const reservedTotal = Array.from(reservations.values()).reduce((sum, r) => sum + r.bytes, 0);
+
+  if (currentUsage + reservedTotal + bytes > STORAGE_QUOTA) {
+    throw new QuotaExceededError(
+      `Storage quota exceeded. Used: ${currentUsage}, Reserved: ${reservedTotal}, Quota: ${STORAGE_QUOTA}, Required: ${bytes}`
+    );
+  }
+}
+
 /**
  * Reserve storage quota for an upload
  * Returns a reservation ID that must be released or committed
@@ -552,10 +565,12 @@ module.exports = {
   deleteFile,
   fileExists,
   getFileInfo,
+  checkQuota,
   reserveQuota,
   releaseReservation,
   commitReservation,
   getCurrentStorageUsage,
+  listFiles,
   getStorageStats,
   initializeStorage,
   cleanupPartialUploads,

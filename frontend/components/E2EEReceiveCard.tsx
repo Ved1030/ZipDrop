@@ -1,18 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { 
-  downloadFileE2EE, 
-  receiveTextE2EE, 
-  E2EEDownloadResult,
-} from "../utils/api";
-import { 
-  decryptFile, 
+import { E2EETextEnvelope } from "../utils/api";
+import {
+  downloadAndDecryptFile,
   decryptText,
   parseE2EEReceiveUrl,
-  extractE2EESecretFromHash,
   clearE2EESecretFromUrl,
-  isE2EEAvailable,
   E2EEError
 } from "../utils/e2ee";
 import { trackEvent } from "../utils/api";
@@ -23,25 +17,6 @@ function SearchIcon() {
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
       <circle cx="11" cy="11" r="8" />
       <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
-
-function DownloadIcon({ size = 13 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-      <polyline points="7 10 12 15 17 10" />
-      <line x1="12" y1="15" x2="12" y2="3" />
-    </svg>
-  );
-}
-
-function FileIcon({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
     </svg>
   );
 }
@@ -97,21 +72,42 @@ interface ReceivedFile {
   file_url: string;
   file_size?: number;
   mime_type?: string;
+  saved_to_disk?: boolean;
 }
 
-export default function E2EEReceiveCard({
-  onFileReceived,
-  set_zd_editorOpen,
-  set_zd_currentFile
-}: {
-  onFileReceived?: (file: any) => void;
+interface EditorFilePayload {
+  name: string;
+  file_url: string;
+  type?: string;
+  size?: number;
+}
+
+interface E2EEReceiveCardProps {
+  onFileReceived?: (file: EditorFilePayload) => void;
   set_zd_editorOpen: (open: boolean) => void;
-  set_zd_currentFile: (file: any) => void;
-}) {
+  set_zd_currentFile: (file: EditorFilePayload) => void;
+}
+
+interface WritableFileSink {
+  write: (data: Uint8Array | Blob | string) => Promise<void>;
+  close: () => Promise<void>;
+  abort?: () => Promise<void>;
+}
+
+interface E2EEWindow extends Window {
+  showSaveFilePicker?: (options: {
+    suggestedName: string;
+    types?: Array<{ description: string; accept: Record<string, string[]> }>;
+  }) => Promise<{ createWritable: () => Promise<WritableFileSink> }>;
+  __ZIPDROP_DISABLE_FS_ACCESS__?: boolean;
+}
+
+export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
   const [digits, setDigits] = useState<string[]>(["", "", "", ""]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [files, setFiles] = useState<ReceivedFile[]>([]);
   const [text, setText] = useState("");
+  const [encryptedText, setEncryptedText] = useState<E2EETextEnvelope | null>(null);
   const [loading, setLoading] = useState(false);
   const [decrypting, setDecrypting] = useState(false);
   const [error, setError] = useState("");
@@ -125,14 +121,15 @@ export default function E2EEReceiveCard({
 
   const code = digits.join("");
 
-  // Check for E2EE secret in URL fragment on mount
   useEffect(() => {
-    const urlSecret = extractE2EESecretFromHash();
-    if (urlSecret) {
-      setSecret(urlSecret);
+    const parsed = parseE2EEReceiveUrl(window.location.href);
+    if (parsed.secret) {
+      setSecret(parsed.secret);
       setIsE2EE(true);
-      // Clear the secret from URL for security
       clearE2EESecretFromUrl();
+    }
+    if (parsed.code) {
+      setDigits(parsed.code.split(""));
     }
   }, []);
 
@@ -141,7 +138,7 @@ export default function E2EEReceiveCard({
   const handleDigitChange = (index: number, value: string) => {
     const char = value.replace(/[^A-Za-z0-9]/g, "").slice(-1);
     const newDigits = [...digits];
-    newDigits[index] = char.toUpperCase();
+    newDigits[index] = char;
     setDigits(newDigits);
     setError("");
     if (char && index < 3) {
@@ -157,7 +154,7 @@ export default function E2EEReceiveCard({
   };
 
   const handleDigitPaste = (e: React.ClipboardEvent) => {
-    const pasted = e.clipboardData.getData("text").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4);
+    const pasted = e.clipboardData.getData("text").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
     if (pasted.length > 0) {
       const newDigits = ["", "", "", ""];
       for (let i = 0; i < pasted.length && i < 4; i++) {
@@ -170,8 +167,6 @@ export default function E2EEReceiveCard({
     e.preventDefault();
   };
 
-  /* ── RECEIVE DATA ── */
-
   const receiveData = async () => {
     if (code.length !== 4) {
       setError("Please fill in all 4 characters.");
@@ -181,41 +176,55 @@ export default function E2EEReceiveCard({
     setError("");
     setFetched(false);
     setCopied(false);
-    setIsE2EE(false);
-    setSecret("");
+    setEncryptedText(null);
     setDecryptProgress(null);
-    
+
     try {
-      // First, check if it's an E2EE share by calling receive endpoint
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com"}/receive/${code}`);
-      
       if (!res.ok) throw new Error("Invalid code");
-      
+
       const data = await res.json();
-      
-      // Check if the response indicates E2EE
-      // For E2EE, we need the secret to decrypt
-      if (data.type === "files") {
+      const isEncryptedShare = Boolean(data.e2ee || data.isE2EE);
+
+      if (data.type === "encrypted-text") {
+        setEncryptedText(data.encrypted);
+        setText("");
+        setFiles([]);
+        setIsE2EE(true);
+      } else if (data.type === "files") {
         setFiles(data.files);
         setText("");
-        setIsE2EE(data.isE2EE || false);
+        setIsE2EE(isEncryptedShare);
       } else if (data.type === "text") {
         setText(data.text);
         setFiles([]);
-        setIsE2EE(data.isE2EE || false);
+        setIsE2EE(false);
       }
-      
+
       setFetched(true);
-      
-      // If E2EE but no secret in URL, prompt user
-      if ((data.isE2EE || data.e2ee) && !secret) {
+      if (isEncryptedShare && !secret) {
         setError("This share is end-to-end encrypted. Please use the secure share link (with #secret) to access it.");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       setError("No data found for this code. Double-check and retry.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openFileSink = async (fileName: string, mimeType: string) => {
+    const e2eeWindow = window as E2EEWindow;
+    const picker = e2eeWindow.showSaveFilePicker;
+    if (!picker || e2eeWindow.__ZIPDROP_DISABLE_FS_ACCESS__) return null;
+    try {
+      const handle = await picker({
+        suggestedName: fileName,
+        types: [{ description: mimeType, accept: { [mimeType]: [`.${fileName.split(".").pop() || "bin"}`] } }],
+      });
+      return await handle.createWritable();
+    } catch (err) {
+      if (err && (err as DOMException).name === "AbortError") throw err;
+      return null;
     }
   };
 
@@ -224,143 +233,74 @@ export default function E2EEReceiveCard({
       setError("Please provide the decryption secret from the share link.");
       return;
     }
-    
+
     setDecrypting(true);
     setError("");
-    
+
     try {
       if (files.length > 0) {
-        // Decrypt files
         const decryptedFiles: ReceivedFile[] = [];
-        
+
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
           setDecryptProgress({ file: file.file_name, value: 0 });
-          
-          try {
-            const result = await downloadFileE2EE(code, i);
-            
-            // Parse the encrypted blob to extract header and chunks
-            const arrayBuffer = await result.blob.arrayBuffer();
-            const uint8Array = new Uint8Array(arrayBuffer);
-            
-            // Parse header to get chunk count and chunk sizes
-            const headerView = new DataView(arrayBuffer.slice(0, 19));
-            const version = headerView.getUint8(0);
-            const nonceLength = headerView.getUint32(1, false);
-            const chunkCount = headerView.getUint32(5, false);
-            const fileSize = Number(headerView.getBigUint64(9, false));
-            const fileNameLength = headerView.getUint16(17, false);
-            
-            const headerStart = 19;
-            const fileNameEnd = headerStart + fileNameLength;
-            const nonceStart = fileNameEnd;
-            const nonceEnd = nonceStart + nonceLength;
-            const chunkSizesOffset = nonceEnd;
-            
-            // Parse chunk sizes
-            let chunkSizes: number[] = [];
-            let headerSize = chunkSizesOffset + 4; // +4 for chunkSizesCount
-            
-            if (arrayBuffer.byteLength >= chunkSizesOffset + 4) {
-              const chunkSizesCountView = new DataView(arrayBuffer, chunkSizesOffset);
-              const chunkSizesCount = chunkSizesCountView.getUint32(0, false);
-              
-              if (arrayBuffer.byteLength >= chunkSizesOffset + 4 + chunkSizesCount * 8) {
-                const sizesView = new DataView(arrayBuffer, chunkSizesOffset + 4);
-                for (let c = 0; c < chunkSizesCount; c++) {
-                  chunkSizes.push(Number(sizesView.getBigUint64(c * 8, false)));
-                }
-                headerSize = chunkSizesOffset + 4 + chunkSizesCount * 8;
-              }
+          const mimeType = file.mime_type || "application/octet-stream";
+          const sink = await openFileSink(file.file_name, mimeType);
+
+          if (sink) {
+            try {
+              await downloadAndDecryptFile({
+                code,
+                index: i,
+                keyRaw: secret,
+                onProgress: (p) => setDecryptProgress({ file: file.file_name, value: p }),
+                onChunk: async (chunk, final) => {
+                  await sink.write(chunk);
+                  if (final) await sink.close();
+                },
+              });
+            } catch (err) {
+              await sink.abort?.().catch(() => undefined);
+              throw err;
             }
-            
-            const headerB64 = btoa(String.fromCharCode(...uint8Array.slice(0, headerSize)));
-            
-            // Extract chunks using chunk sizes
-            const chunks: string[] = [];
-            let offset = headerSize;
-            
-            for (let c = 0; c < chunkCount; c++) {
-              const chunkSize = chunkSizes.length > c ? chunkSizes[c] : 0;
-              // Each chunk is encrypted with AES-GCM (ciphertext + 16 byte auth tag)
-              const encryptedChunkSize = chunkSize > 0 ? chunkSize + 16 : (arrayBuffer.byteLength - offset);
-              
-              if (offset + encryptedChunkSize > arrayBuffer.byteLength) {
-                throw new Error(`Chunk ${c} extends beyond file boundary`);
-              }
-              
-              const chunkData = uint8Array.slice(offset, offset + encryptedChunkSize);
-              chunks.push(btoa(String.fromCharCode(...chunkData)));
-              offset += encryptedChunkSize;
-            }
-            
-            // Verify we consumed the entire file (minus wrapped key at the end)
-            // The wrapped key is at the end of the file
-            if (offset !== arrayBuffer.byteLength) {
-              // There's a wrapped key at the end - that's expected for server-side encrypted files
-              // But for E2EE files, the wrapped key should not be there
-              // Just warn and continue
-              console.warn(`E2EE file has ${arrayBuffer.byteLength - offset} bytes remaining after chunks (likely wrapped key)`);
-            }
-            
-            const encryptedData = {
-              key: secret,
-              header: headerB64,
-              chunks,
-              fileName: result.filename,
-              fileSize,
-              mimeType: result.mimeType,
-              chunkCount,
-            };
-            
-            const decrypted = await decryptFile(
-              encryptedData,
-              secret,
-              (p) => setDecryptProgress({ file: file.file_name, value: p })
-            );
-            
             decryptedFiles.push({
-              file_name: decrypted.fileName,
-              file_url: URL.createObjectURL(decrypted.blob),
-              file_size: decrypted.fileSize,
-              mime_type: decrypted.mimeType,
+              file_name: file.file_name,
+              file_url: "",
+              file_size: file.file_size,
+              mime_type: mimeType,
+              saved_to_disk: true,
             });
-          } catch (err) {
-            console.error(`Failed to decrypt file ${i}:`, err);
-            throw new Error(`Failed to decrypt ${file.file_name}`);
+          } else {
+            const blob = await downloadAndDecryptFile({
+              code,
+              index: i,
+              keyRaw: secret,
+              onProgress: (p) => setDecryptProgress({ file: file.file_name, value: p }),
+            });
+            decryptedFiles.push({
+              file_name: file.file_name,
+              file_url: URL.createObjectURL(blob as Blob),
+              file_size: (blob as Blob).size,
+              mime_type: mimeType,
+            });
           }
         }
-        
+
         setFiles(decryptedFiles);
         setDecryptProgress(null);
-      } else if (text) {
-        // Decrypt text
+      } else if (encryptedText) {
         setDecryptProgress({ file: "Decrypting text...", value: 0.5 });
-        
-        try {
-          const encryptedBlob = await receiveTextE2EE(code);
-          const arrayBuffer = await encryptedBlob.arrayBuffer();
-          
-          // Parse the encrypted text format
-          const decoder = new TextDecoder();
-          const encryptedData = JSON.parse(decoder.decode(arrayBuffer));
-          
-          const decryptedText = await decryptText(encryptedData, secret);
-          
-          setText(decryptedText);
-          setDecryptProgress(null);
-        } catch (err) {
-          console.error("Failed to decrypt text:", err);
-          throw new Error("Failed to decrypt text");
-        }
+        const decryptedText = await decryptText(encryptedText.encrypted, secret);
+        setText(decryptedText);
+        setEncryptedText(null);
+        setDecryptProgress(null);
       }
-      
+
       setIsE2EE(true);
       trackEvent("e2ee_decrypt_success");
     } catch (err) {
-      const errorMessage = err instanceof E2EEError ? err.message : "Decryption failed. Please check the secret and try again.";
-      setError(errorMessage);
+      const message = err instanceof E2EEError ? err.message : "Decryption failed. Please check the secret and try again.";
+      setError(message);
       setDecryptProgress(null);
     } finally {
       setDecrypting(false);
@@ -687,7 +627,7 @@ export default function E2EEReceiveCard({
             </>
           )}
         </button>
-      ) : isE2EE && !secret ? (
+      ) : isE2EE && (files.length > 0 || encryptedText) ? (
         <button
           className="btn-cyan"
           onClick={handleE2EEDecrypt}
@@ -782,7 +722,16 @@ export default function E2EEReceiveCard({
           {/* File list */}
           <div>
             {files.map((file, index) => (
-              <ZDReceivedFileCard key={index} file={file} />
+              file.saved_to_disk ? (
+                <div key={index} className="file-item">
+                  <span style={{ color: "var(--green-highlight)" }}><LockIcon size={14} /></span>
+                  <span style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)" }}>
+                    {file.file_name} — saved to disk
+                  </span>
+                </div>
+              ) : (
+                <ZDReceivedFileCard key={index} file={file} />
+              )
             ))}
           </div>
 

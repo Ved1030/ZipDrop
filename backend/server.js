@@ -12,6 +12,8 @@ const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const { promisify } = require("util");
+const { Readable, Transform } = require("stream");
+const { pipeline } = require("stream/promises");
 
 const writeFileAsync = promisify(fs.writeFile);
 
@@ -21,7 +23,15 @@ const FileModel = require("./models/FileModel");
 const { PdfMerger, MAX_FILE_COUNT } = require("./pdf-merger");
 const { PdfSplitter } = require("./pdf-splitter");
 const { PdfOrganizer } = require("./pdf-organizer");
-const { encrypt, decrypt, isEncrypted, EncryptionError } = require("./services/encryption");
+const {
+  encrypt,
+  decrypt,
+  isEncrypted,
+  getMasterKey,
+  unwrapDataKey,
+  TAG_SIZE,
+  EncryptionError,
+} = require("./services/encryption");
 const { secureTempManager } = require("./services/secureTemp");
 const {
   generateStorageKey,
@@ -39,6 +49,7 @@ const {
   getStorageStats,
   initializeStorage,
   getStoragePath,
+  getPartialPath,
   listFiles,
   validateStorageKey,
   validateLegacyKey,
@@ -52,6 +63,8 @@ const {
   MAX_CONCURRENT_PROCESSING_JOBS,
 } = require("./services/localStorage");
 const { StreamingUploadHandler, StreamingUploadError } = require("./services/streamingUpload");
+
+const SHARE_EXPIRY_MS = parseInt(process.env.SHARE_EXPIRY_MS || "900000", 10);
 
 // Concurrency limiters for heavy operations
 const {
@@ -110,9 +123,9 @@ function mongoWrapper(model) {
         if (typeof doc.save === "function") return await doc.save();
         return await new model(doc).save();
       } catch (err) {
-        console.log("MongoDB save failed — switching to in-memory store");
+        console.error("MongoDB save failed — refusing to report success:", err.message);
         useFallback = true;
-        return fallback.save(doc);
+        throw err;
       }
     },
     async stats() {
@@ -322,9 +335,10 @@ async function cleanupExpiredFiles() {
         for (const f of file.files) {
           let storageKey;
           if (f.enc_file_url) {
-            const encUrlBuffer = Buffer.from(f.enc_file_url, "base64");
-            const decUrlBuffer = await decrypt(encUrlBuffer, `file:${file.file_id}:url`);
-            storageKey = decUrlBuffer.toString("utf8");
+            const associatedData = file.e2ee || file.streaming
+              ? `file:${file.file_id}:url`
+              : `file:${file.file_id}:${f.enc_file_url}`;
+            storageKey = (await decrypt(Buffer.from(f.enc_file_url, "base64"), associatedData)).toString("utf8");
           } else if (f.file_url) {
             storageKey = f.file_url;
           }
@@ -514,15 +528,14 @@ app.get("/stats", async (req, res) => {
 app.post("/upload", async (req, res) => {
   try {
     const fileId = await generateUniqueCode();
+    const fileInfos = await streamingUploadHandler.handle(req, res, fileId);
     const uploadedFiles = [];
-    
-    await streamingUploadHandler.handle(req, res, async (fileInfo) => {
-      const { storageKey, originalName, mimeType, fileSize, ciphertextLength, keyId, associatedData } = fileInfo;
-      
-      // Encrypt metadata
-      const encFileName = await encrypt(Buffer.from(originalName, "utf8"), associatedData);
-      const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), associatedData);
-      
+
+    for (const fileInfo of fileInfos) {
+      const { storageKey, originalName, mimeType, fileSize } = fileInfo;
+      const encFileName = await encrypt(Buffer.from(originalName, "utf8"), `file:${fileId}:name`);
+      const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), `file:${fileId}:url`);
+
       uploadedFiles.push({
         enc_file_name: encFileName.toString("base64"),
         enc_file_url: encFileUrl.toString("base64"),
@@ -530,22 +543,33 @@ app.post("/upload", async (req, res) => {
         mime_type: mimeType,
         encryption_version: 1,
       });
-    });
-    
-    // If we get here without error, the handler already sent response
-    // But we need to save the file record
-    if (uploadedFiles.length > 0) {
-      const newFile = {
-        file_id: fileId,
-        files: uploadedFiles,
-        download_count: 0,
-        expiry_time: new Date(Date.now() + 15 * 60 * 1000),
-        is_encrypted: true,
-        encryption_version: 1,
-      };
-      
-      await store.save(newFile);
     }
+
+    if (uploadedFiles.length === 0) {
+      return res.status(400).json({ error: "No files uploaded" });
+    }
+
+    const newFile = {
+      file_id: fileId,
+      files: uploadedFiles,
+      download_count: 0,
+      expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
+      is_encrypted: true,
+      encryption_version: 1,
+      streaming: true,
+    };
+
+    await store.save(newFile);
+
+    res.json({
+      message: "Files uploaded successfully",
+      code: fileId,
+      files: uploadedFiles.map((file) => ({
+        file_name: file.enc_file_name,
+        file_url: file.enc_file_url,
+        file_size: file.file_size,
+      })),
+    });
   } catch (error) {
     console.error("[Upload] Error:", error);
     if (error instanceof StreamingUploadError) {
@@ -570,6 +594,9 @@ app.post("/upload", async (req, res) => {
    E2EE Upload (Client-side encrypted files)
    Frontend encrypts files, sends encrypted chunks + metadata.
    Backend stores ciphertext only, never sees plaintext or keys.
+   Client generates the encryption key, uses it to encrypt locally,
+   and builds the share URL with the key in the URL fragment.
+   Backend never receives or stores the E2EE key.
 ------------------------------- */
 
 app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
@@ -589,9 +616,9 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
         return res.status(409).json({ error: "Code already in use", code: "CODE_CONFLICT" });
       }
     }
-    
+
     const uploadedFiles = [];
-    
+
     for (const fileData of files) {
       const { 
         header, 
@@ -617,8 +644,8 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
       const chunkBuffers = chunks.map(c => Buffer.from(c, 'base64url'));
       const combinedBuffer = Buffer.concat([Buffer.from(header, 'base64url'), ...chunkBuffers]);
       
+      await fs.promises.writeFile(getPartialPath(storageKey), combinedBuffer, { flag: "w", mode: 0o600 });
       await finalizeUpload(storageKey, combinedBuffer.length);
-      await writeFileAsync(getStoragePath(storageKey), combinedBuffer, { mode: 0o600 });
       
       const encFileName = Buffer.from(fileName, 'utf8').toString('base64');
       const encFileUrl = Buffer.from(storageKey, 'utf8').toString('base64');
@@ -633,26 +660,25 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
         chunk_count: chunkCount,
       });
     }
-    
+
     const newFile = {
       file_id: fileId,
       files: uploadedFiles,
       download_count: 0,
-      expiry_time: new Date(Date.now() + 15 * 60 * 1000),
+      expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 1,
       e2ee: true,
     };
-    
+
     await store.save(newFile);
-    
-    const e2eeSecret = crypto.randomBytes(32).toString('base64url');
-    
+
+    // Client generates the key and builds the share URL
+    // Backend returns only the code, client builds shareUrl
     res.json({
       message: "Files uploaded successfully (E2EE)",
       code: fileId,
-      secret: e2eeSecret,
-      shareUrl: `https://www.getzipdrop.com/receive/${fileId}#${e2eeSecret}`,
+      // secret is NOT returned - client generates it
       files: uploadedFiles.map(f => ({
         file_name: f.enc_file_name,
         file_url: f.enc_file_url,
@@ -667,7 +693,9 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
     if (error instanceof FileTooLargeError) {
       return res.status(413).json({ error: "File too large", code: error.code });
     }
-    res.status(500).json({ error: "E2EE upload failed" });
+    if (!res.headersSent) {
+      res.status(500).json({ error: "E2EE upload failed" });
+    }
   }
 });
 
@@ -771,62 +799,408 @@ app.get("/download-e2ee/:code/:index", async (req, res) => {
   }
 });
 
+
+
+
 /* --------------------------------
-   E2EE Text Share
+   E2EE Binary Chunk Upload - Session-based for 1GB+ files
 ------------------------------- */
 
-app.post("/share-text-e2ee", express.json(), async (req, res) => {
-  try {
-    const { text, code: providedCode } = req.body;
-    
-    if (!text) {
-      return res.status(400).json({ error: "Text required" });
+const uploadSessions = new Map();
+
+function hashUploadToken(token) {
+  return crypto.createHash("sha256").update(String(token || "")).digest("hex");
+}
+
+function hasUploadToken(req, session) {
+  const provided = req.get("X-Upload-Token");
+  if (!provided || !session) return false;
+  const expected = Buffer.from(session.tokenHash, "hex");
+  const actual = Buffer.from(hashUploadToken(provided), "hex");
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+function parseClientEncryptionHeader(buffer) {
+  if (!buffer || buffer.length < 19) {
+    throw new Error("Invalid client encryption header");
+  }
+  if (buffer[0] !== 2) {
+    throw new Error("Unsupported client encryption version");
+  }
+  if (buffer.readUInt32BE(1) !== 12) {
+    throw new Error("Invalid nonce length");
+  }
+
+  const chunkCount = buffer.readUInt32BE(5);
+  const fileSize = Number(buffer.readBigUInt64BE(9));
+  const nameLength = buffer.readUInt16BE(17);
+  const sizesOffset = 19 + nameLength + 12;
+  if (sizesOffset + 4 > buffer.length) {
+    throw new Error("Truncated client encryption header");
+  }
+
+  const sizesCount = buffer.readUInt32BE(sizesOffset);
+  const expectedLength = sizesOffset + 4 + sizesCount * 8;
+  if (sizesCount !== chunkCount || expectedLength !== buffer.length) {
+    throw new Error("Client encryption header length mismatch");
+  }
+
+  const fileName = buffer.subarray(19, 19 + nameLength).toString("utf8");
+  const plaintextSizes = [];
+  let totalPlaintext = 0;
+  for (let i = 0; i < sizesCount; i++) {
+    const size = Number(buffer.readBigUInt64BE(sizesOffset + 4 + i * 8));
+    plaintextSizes.push(size);
+    totalPlaintext += size;
+  }
+  if (totalPlaintext !== fileSize) {
+    throw new Error("Client header file size mismatch");
+  }
+
+  const ciphertextSizes = plaintextSizes.map((size) => size + 16);
+  const offsets = [];
+  let offset = buffer.length;
+  for (const size of ciphertextSizes) {
+    offsets.push(offset);
+    offset += size;
+  }
+
+  return {
+    fileName,
+    fileSize,
+    chunkCount,
+    ciphertextSizes,
+    offsets,
+    totalBytes: offset,
+  };
+}
+
+async function abortUploadSession(sessionId, token) {
+  const session = uploadSessions.get(sessionId);
+  if (!session || !hasUploadToken({ get: () => token }, session)) return false;
+  await abortUpload(session.storageKey).catch(() => {});
+  releaseReservation(session.reservationId);
+  uploadSessions.delete(sessionId);
+  return true;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  const maxAge = 30 * 60 * 1000;
+  for (const [sessionId, session] of uploadSessions.entries()) {
+    if (now - session.createdAt > maxAge) {
+      abortUpload(session.storageKey).catch(() => {});
+      releaseReservation(session.reservationId);
+      uploadSessions.delete(sessionId);
     }
-    
+  }
+}, 5 * 60 * 1000);
+
+app.post("/api/upload-session", express.json({ limit: "1mb" }), async (req, res) => {
+  let reservationId = null;
+  let storageKey = null;
+  try {
+    const { fileName, fileSize, mimeType, chunkCount, chunkSize, header, ciphertextSizes, code: providedCode } = req.body;
+
+    if (!fileName || typeof fileSize !== "number" || fileSize < 0 || !mimeType || typeof chunkCount !== "number" || typeof chunkSize !== "number" || !header || !Array.isArray(ciphertextSizes)) {
+      return res.status(400).json({ error: "Missing or invalid upload session fields" });
+    }
+    if (fileSize > MAX_FILE_SIZE) {
+      return res.status(413).json({ error: `File too large. Maximum size: ${MAX_FILE_SIZE} bytes` });
+    }
+    if (chunkSize < 1024 * 1024 || chunkSize > 4 * 1024 * 1024) {
+      return res.status(400).json({ error: "Chunk size must be between 1MB and 4MB" });
+    }
+
+    const headerBuffer = Buffer.from(header, "base64url");
+    const parsed = parseClientEncryptionHeader(headerBuffer);
+    if (parsed.chunkCount !== chunkCount || parsed.fileName !== fileName || parsed.fileSize !== fileSize) {
+      return res.status(400).json({ error: "Client header metadata mismatch" });
+    }
+    if (ciphertextSizes.length !== chunkCount || ciphertextSizes.some((size, i) => size !== parsed.ciphertextSizes[i])) {
+      return res.status(400).json({ error: "Ciphertext size mismatch" });
+    }
+
+    reservationId = await reserveQuota(parsed.totalBytes);
+    storageKey = generateStorageKey();
+    await fs.promises.writeFile(getPartialPath(storageKey), headerBuffer, { flag: "wx", mode: 0o600 });
+
+    let fileId = providedCode;
+    if (!fileId || !/^[A-Za-z0-9]{4}$/.test(fileId)) {
+      fileId = await generateUniqueCode();
+    } else if (await store.findOne({ file_id: fileId })) {
+      releaseReservation(reservationId);
+      await abortUpload(storageKey).catch(() => {});
+      return res.status(409).json({ error: "Code already in use", code: "CODE_CONFLICT" });
+    }
+
+    const sessionId = crypto.randomBytes(24).toString("hex");
+    const uploadToken = crypto.randomBytes(32).toString("hex");
+    const session = {
+      sessionId,
+      fileId,
+      storageKey,
+      fileName,
+      mimeType,
+      fileSize,
+      chunkCount,
+      chunkSize,
+      headerBytes: headerBuffer,
+      ciphertextSizes: parsed.ciphertextSizes,
+      offsets: parsed.offsets,
+      totalBytes: parsed.totalBytes,
+      receivedChunks: new Set(),
+      inFlight: new Set(),
+      tokenHash: hashUploadToken(uploadToken),
+      reservationId,
+      createdAt: Date.now(),
+    };
+
+    uploadSessions.set(sessionId, session);
+    res.json({
+      sessionId,
+      fileId,
+      chunkSize,
+      uploadToken,
+      ciphertextBytes: parsed.totalBytes - headerBuffer.length,
+    });
+  } catch (error) {
+    if (reservationId) releaseReservation(reservationId);
+    if (storageKey) await abortUpload(storageKey).catch(() => {});
+    console.error("[Upload Session] Error:", error.message);
+    if (error instanceof QuotaExceededError) {
+      return res.status(507).json({ error: "Storage quota exceeded", code: error.code });
+    }
+    if (error instanceof FileTooLargeError) {
+      return res.status(413).json({ error: "File too large", code: error.code });
+    }
+    res.status(500).json({ error: "Failed to create upload session" });
+  }
+});
+
+app.post('/api/upload-chunk/:sessionId/:chunkIndex', async (req, res) => {
+  let session = null;
+  let chunkIndex = -1;
+  let inFlight = false;
+
+  try {
+    chunkIndex = parseInt(req.params.chunkIndex, 10);
+    if (!Number.isInteger(chunkIndex) || chunkIndex < 0) {
+      return res.status(400).json({ error: 'Invalid chunk index' });
+    }
+
+    session = uploadSessions.get(req.params.sessionId);
+    if (!session) {
+      return res.status(404).json({ error: 'Upload session not found or expired' });
+    }
+    if (!hasUploadToken(req, session)) {
+      return res.status(401).json({ error: 'Invalid upload token' });
+    }
+    if (chunkIndex >= session.chunkCount) {
+      return res.status(400).json({ error: 'Chunk index exceeds total chunk count' });
+    }
+    if (session.receivedChunks.has(chunkIndex) || session.inFlight.has(chunkIndex)) {
+      return res.status(409).json({ error: 'Chunk already received' });
+    }
+
+    const expected = session.ciphertextSizes[chunkIndex];
+    const declared = req.get('content-length');
+    if (!declared || Number(declared) !== expected) {
+      req.resume();
+      return res.status(400).json({ error: 'Chunk content length mismatch', expected });
+    }
+
+    session.inFlight.add(chunkIndex);
+    inFlight = true;
+
+    let received = 0;
+    const limiter = new Transform({
+      transform(chunk, _encoding, callback) {
+        received += chunk.length;
+        if (received > expected) {
+          callback(new Error('CHUNK_SIZE_MISMATCH'));
+          return;
+        }
+        callback(null, chunk);
+      },
+    });
+    const writeStream = fs.createWriteStream(getPartialPath(session.storageKey), {
+      flags: 'r+',
+      start: session.offsets[chunkIndex],
+      mode: 0o600,
+    });
+
+    await pipeline(req, limiter, writeStream);
+    if (received !== expected) {
+      throw new Error('CHUNK_SIZE_MISMATCH');
+    }
+
+    session.receivedChunks.add(chunkIndex);
+    res.json({
+      success: true,
+      chunkIndex,
+      received: session.receivedChunks.size,
+      total: session.chunkCount,
+    });
+  } catch (error) {
+    console.error('[Upload Chunk] Error:', error.message);
+    if (!res.headersSent) {
+      const status = error.message === 'CHUNK_SIZE_MISMATCH' ? 400 : 500;
+      res.status(status).json({ error: status === 400 ? 'Chunk size mismatch' : 'Failed to upload chunk' });
+    }
+  } finally {
+    if (session && inFlight) session.inFlight.delete(chunkIndex);
+  }
+});
+
+app.delete('/api/upload-session/:sessionId', express.json(), async (req, res) => {
+  const { sessionId } = req.params;
+  const token = req.get('X-Upload-Token');
+  const removed = await abortUploadSession(sessionId, token);
+  if (!removed) {
+    return res.status(404).json({ error: 'Upload session not found or invalid token' });
+  }
+  res.json({ success: true });
+});
+
+app.post('/api/upload-finalize/:sessionId', express.json(), async (req, res) => {
+  let session = null;
+  let finalized = false;
+
+  try {
+    session = uploadSessions.get(req.params.sessionId);
+    if (!session) {
+      return res.status(404).json({ error: 'Upload session not found or expired' });
+    }
+    if (!hasUploadToken(req, session)) {
+      return res.status(401).json({ error: 'Invalid upload token' });
+    }
+
+    const { chunkCount } = req.body;
+    if (chunkCount !== undefined && chunkCount !== session.chunkCount) {
+      return res.status(400).json({ error: 'Chunk count mismatch' });
+    }
+
+    const missing = [];
+    for (let i = 0; i < session.chunkCount; i++) {
+      if (!session.receivedChunks.has(i)) missing.push(i);
+    }
+    if (missing.length > 0) {
+      return res.status(400).json({ error: 'Missing chunks', missing });
+    }
+
+    const partialPath = getPartialPath(session.storageKey);
+    const stat = await fs.promises.stat(partialPath);
+    if (stat.size !== session.totalBytes) {
+      return res.status(400).json({ error: 'Uploaded ciphertext size mismatch' });
+    }
+
+    await finalizeUpload(session.storageKey, session.totalBytes);
+    finalized = true;
+
+    const encFileName = await encrypt(Buffer.from(session.fileName, 'utf8'), `file:${session.fileId}:name`);
+    const encFileUrl = await encrypt(Buffer.from(session.storageKey, 'utf8'), `file:${session.fileId}:url`);
+
+    const fileRecord = {
+      file_id: session.fileId,
+      files: [{
+        enc_file_name: encFileName.toString('base64'),
+        enc_file_url: encFileUrl.toString('base64'),
+        file_size: session.fileSize,
+        mime_type: session.mimeType,
+        encryption_version: 2,
+        e2ee: true,
+        chunk_count: session.chunkCount,
+      }],
+      download_count: 0,
+      expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
+      is_encrypted: true,
+      encryption_version: 2,
+      e2ee: true,
+    };
+
+    await store.save(fileRecord);
+    commitReservation(session.reservationId);
+    uploadSessions.delete(req.params.sessionId);
+
+    res.json({
+      message: 'File uploaded successfully (E2EE)',
+      code: session.fileId,
+      files: [{
+        file_name: session.fileName,
+        file_url: session.storageKey,
+        file_size: session.fileSize,
+      }],
+    });
+  } catch (error) {
+    console.error('[Upload Finalize] Error:', error.message);
+    if (session) {
+      if (finalized) await deleteFile(session.storageKey).catch(() => {});
+      releaseReservation(session.reservationId);
+      uploadSessions.delete(req.params.sessionId);
+    }
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to finalize upload' });
+    }
+  }
+});
+
+app.post("/share-text-e2ee", express.json({ limit: "2mb" }), async (req, res) => {
+  let reservationId = null;
+  let storageKey = null;
+
+  try {
+    const { encrypted, code: providedCode } = req.body;
+    if (!encrypted || encrypted.version !== 2 || typeof encrypted.nonce !== "string" || typeof encrypted.ciphertext !== "string" || typeof encrypted.authTag !== "string" || !Number.isInteger(encrypted.originalLength) || encrypted.originalLength < 0 || encrypted.originalLength > MAX_FILE_SIZE) {
+      return res.status(400).json({ error: "Invalid encrypted text payload" });
+    }
+
     let textId = providedCode;
     if (!textId || !/^[A-Za-z0-9]{4}$/.test(textId)) {
       textId = await generateUniqueCode();
-    } else {
-      const exists = await store.findOne({ file_id: textId });
-      if (exists) {
-        return res.status(409).json({ error: "Code already in use", code: "CODE_CONFLICT" });
-      }
+    } else if (await store.findOne({ file_id: textId })) {
+      return res.status(409).json({ error: "Code already in use", code: "CODE_CONFLICT" });
     }
-    
-    await checkQuota(text.length);
-    
-    const storageKey = generateStorageKey();
-    const encryptedText = await encrypt(Buffer.from(text, "utf8"), `text:${textId}:content`);
-    
-    await finalizeUpload(storageKey, encryptedText.length);
-    await writeFileAsync(getStoragePath(storageKey), encryptedText, { mode: 0o600 });
-    
+
+    const envelope = Buffer.from(JSON.stringify({
+      version: encrypted.version,
+      nonce: encrypted.nonce,
+      ciphertext: encrypted.ciphertext,
+      authTag: encrypted.authTag,
+      originalLength: encrypted.originalLength,
+    }), "utf8");
+
+    reservationId = await reserveQuota(envelope.length);
+    storageKey = generateStorageKey();
+
+    await fs.promises.writeFile(getPartialPath(storageKey), envelope, { flag: "w", mode: 0o600 });
+    await finalizeUpload(storageKey, envelope.length);
+
     const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), `text:${textId}:url`);
-    
     const newText = {
       file_id: textId,
       file_name: "text",
       enc_file_url: encFileUrl.toString("base64"),
-      file_size: text.length,
+      file_size: encrypted.originalLength,
       download_count: 0,
-      expiry_time: new Date(Date.now() + 15 * 60 * 1000),
+      expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
-      encryption_version: 1,
+      encryption_version: 2,
       e2ee: true,
     };
-    
+
     await store.save(newText);
-    
-    const e2eeSecret = crypto.randomBytes(32).toString('base64url');
-    
+    commitReservation(reservationId);
+    reservationId = null;
+
     res.json({
       message: "Text shared successfully (E2EE)",
       code: textId,
-      secret: e2eeSecret,
-      shareUrl: `https://www.getzipdrop.com/receive/${textId}#${e2eeSecret}`,
     });
   } catch (error) {
-    console.error("[E2EE Text Share] Error:", error);
+    if (reservationId) releaseReservation(reservationId);
+    if (storageKey) await deleteFile(storageKey).catch(() => {});
+    console.error("[E2EE Text Share] Error:", error.message);
     if (error instanceof QuotaExceededError) {
       return res.status(507).json({ error: "Storage quota exceeded", code: error.code });
     }
@@ -842,71 +1216,61 @@ app.get("/receive-text-e2ee/:code", async (req, res) => {
   try {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const rateLimit = checkReceiveRateLimit(clientIp);
-    
+
     if (!rateLimit.allowed) {
-      return res.status(429).json({ 
+      return res.status(429).json({
         error: "Too many attempts. Please wait before trying again.",
         code: "RATE_LIMITED",
-        retryAfter: rateLimit.retryAfter
+        retryAfter: rateLimit.retryAfter,
       });
     }
-    
+
     const code = req.params.code;
-    
     if (!/^[A-Za-z0-9]{4}$/.test(code)) {
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
     }
-    
-    const file = await store.findOne({ file_id: code });
 
+    const file = await store.findOne({ file_id: code });
     if (!file) {
       return res.status(404).json({ message: "Invalid code" });
     }
-    
-    // Check if file has expired
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
-    
-    if (!file.e2ee || file.file_name !== "text") {
+    if (!file.e2ee || file.file_name !== "text" || file.encryption_version !== 2) {
       return res.status(400).json({ error: "Not an E2EE text share", code: "NOT_E2EE_TEXT" });
     }
-    
+
     let storageKey;
     if (file.enc_file_url) {
       const encUrlBuffer = Buffer.from(file.enc_file_url, "base64");
-      const decUrlBuffer = await decrypt(encUrlBuffer, `text:${file.file_id}:url`);
-      storageKey = decUrlBuffer.toString("utf8");
+      storageKey = (await decrypt(encUrlBuffer, `text:${file.file_id}:url`)).toString("utf8");
     } else {
       return res.status(400).json({ error: "Invalid E2EE text metadata" });
     }
-    
-    if (!(await fileExists(storageKey))) {
-      return res.status(404).json({ error: "Text not found in storage" });
+
+    const raw = await fs.promises.readFile(getStoragePath(storageKey));
+    const encrypted = JSON.parse(raw.toString("utf8"));
+    if (encrypted.version !== 2 || typeof encrypted.nonce !== "string" || typeof encrypted.ciphertext !== "string" || typeof encrypted.authTag !== "string" || !Number.isInteger(encrypted.originalLength)) {
+      return res.status(500).json({ error: "Invalid E2EE text envelope" });
     }
-    
-    const { stream, size } = await readStream(storageKey);
-    
+
     file.download_count += 1;
     await store.save(file);
-    
-    res.set({
-      "Content-Type": "application/octet-stream",
-      "Content-Disposition": `attachment; filename="shared-text.e2ee"`,
-      "Content-Length": size,
-      "X-E2EE-Text": "true",
-    });
-    
-    stream.pipe(res);
-    
-    stream.on('error', (err) => {
-      console.error("[E2EE Text Receive] Stream error:", err);
-      if (!res.headersSent) {
-        res.status(500).json({ error: "Download failed" });
-      }
+
+    res.json({
+      type: "encrypted-text",
+      e2ee: true,
+      encrypted: {
+        version: encrypted.version,
+        nonce: encrypted.nonce,
+        ciphertext: encrypted.ciphertext,
+        authTag: encrypted.authTag,
+        originalLength: encrypted.originalLength,
+      },
     });
   } catch (error) {
-    console.error("[E2EE Text Receive] Error:", error);
+    console.error("[E2EE Text Receive] Error:", error.message);
     if (error instanceof EncryptionError) {
       return res.status(500).json({ error: "Decryption failed", code: error.code });
     }
@@ -948,8 +1312,8 @@ app.post("/resend", upload.single("file"), async (req, res) => {
 
     const encryptedBuffer = await encrypt(req.file.buffer, associatedData);
 
+    await fs.promises.writeFile(getPartialPath(storageKey), encryptedBuffer, { flag: "w", mode: 0o600 });
     await finalizeUpload(storageKey, encryptedBuffer.length);
-    await writeFileAsync(getStoragePath(storageKey), encryptedBuffer, { mode: 0o600 });
 
     const encFileName = await encrypt(Buffer.from(req.file.originalname, "utf8"), associatedData);
     const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), associatedData);
@@ -964,7 +1328,7 @@ app.post("/resend", upload.single("file"), async (req, res) => {
         encryption_version: 1,
       }],
       download_count: 0,
-      expiry_time: new Date(Date.now() + 15 * 60 * 1000),
+      expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 1,
     };
@@ -1016,7 +1380,7 @@ app.post("/share-text", async (req, res) => {
       file_url: encryptedText.toString("base64"),
       file_size: req.body.text.length,
       download_count: 0,
-      expiry_time: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
       is_encrypted: true,
       encryption_version: 1,
     };
@@ -2644,27 +3008,36 @@ app.get("/receive/:code", async (req, res) => {
     await store.save(file);
 
     if (file.file_name === "text") {
+      if (file.e2ee && file.encryption_version === 2 && file.enc_file_url) {
+        const storageKey = (await decrypt(Buffer.from(file.enc_file_url, "base64"), `text:${file.file_id}:url`)).toString("utf8");
+        const raw = await fs.promises.readFile(getStoragePath(storageKey));
+        const encrypted = JSON.parse(raw.toString("utf8"));
+        return res.json({
+          type: "encrypted-text",
+          e2ee: true,
+          encrypted: {
+            version: encrypted.version,
+            nonce: encrypted.nonce,
+            ciphertext: encrypted.ciphertext,
+            authTag: encrypted.authTag,
+            originalLength: encrypted.originalLength,
+          },
+        });
+      }
+
       let text = file.file_url;
       if (file.is_encrypted && file.file_url) {
         try {
-          // Check if it's a new local storage key (hex) or old Supabase URL
           const isLocalKey = /^[a-f0-9]{64}$/.test(file.file_url);
           if (isLocalKey) {
-            const { stream, size } = await readStream(file.file_url);
+            const { stream } = await readStream(file.file_url);
             const chunks = [];
             for await (const chunk of stream) {
               chunks.push(chunk);
             }
-            const encryptedBuffer = Buffer.concat(chunks);
-            const associatedData = `text:${file.file_id}`;
-            const decryptedBuffer = await decrypt(encryptedBuffer, associatedData);
-            text = decryptedBuffer.toString("utf8");
+            text = (await decrypt(Buffer.concat(chunks), `text:${file.file_id}`)).toString("utf8");
           } else {
-            // Legacy Supabase URL
-            const encryptedBuffer = Buffer.from(file.file_url, "base64");
-            const associatedData = `text:${file.file_id}`;
-            const decryptedBuffer = await decrypt(encryptedBuffer, associatedData);
-            text = decryptedBuffer.toString("utf8");
+            text = (await decrypt(Buffer.from(file.file_url, "base64"), `text:${file.file_id}`)).toString("utf8");
           }
         } catch (error) {
           console.error("[Receive] Text decryption failed:", error.message);
@@ -2685,13 +3058,16 @@ app.get("/receive/:code", async (req, res) => {
 
       if (file.is_encrypted && f.enc_file_name && f.enc_file_url) {
         try {
-          const associatedData = `file:${file.file_id}:${f.enc_file_url}`;
-          const encNameBuffer = Buffer.from(f.enc_file_name, "base64");
-          const encUrlBuffer = Buffer.from(f.enc_file_url, "base64");
-          const decNameBuffer = await decrypt(encNameBuffer, associatedData);
-          const decUrlBuffer = await decrypt(encUrlBuffer, associatedData);
-          fileName = decNameBuffer.toString("utf8");
-          fileUrl = decUrlBuffer.toString("utf8");
+          const isClientEncrypted = file.e2ee && (file.encryption_version === 2 || f.encryption_version === 2);
+          const isServerStreaming = file.streaming === true && !file.e2ee;
+          if (isClientEncrypted || isServerStreaming) {
+            fileName = (await decrypt(Buffer.from(f.enc_file_name, "base64"), `file:${file.file_id}:name`)).toString("utf8");
+            fileUrl = (await decrypt(Buffer.from(f.enc_file_url, "base64"), `file:${file.file_id}:url`)).toString("utf8");
+          } else {
+            const associatedData = `file:${file.file_id}:${f.enc_file_url}`;
+            fileName = (await decrypt(Buffer.from(f.enc_file_name, "base64"), associatedData)).toString("utf8");
+            fileUrl = (await decrypt(Buffer.from(f.enc_file_url, "base64"), associatedData)).toString("utf8");
+          }
         } catch (error) {
           console.error("[Receive] File metadata decryption failed:", error.message);
           return res.status(500).json({ error: "Failed to decrypt file metadata", code: "DECRYPTION_FAILED" });
@@ -2708,6 +3084,7 @@ app.get("/receive/:code", async (req, res) => {
 
     return res.json({
       type: "files",
+      e2ee: Boolean(file.e2ee),
       files: decryptedFiles,
     });
   } catch (error) {
@@ -2771,6 +3148,71 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
+async function createDecryptedDownloadStream(storageKey, associatedData) {
+  const storagePath = getStoragePath(storageKey);
+  const handle = await fs.promises.open(storagePath, "r");
+
+  try {
+    const stat = await handle.stat();
+    const prefix = Buffer.alloc(15);
+    await handle.read(prefix, 0, prefix.length, 0);
+
+    if (prefix[0] !== 1) {
+      throw new EncryptionError("Unsupported encryption version", "VERSION_UNSUPPORTED");
+    }
+
+    const nonceLength = prefix.readUInt32BE(1);
+    const ciphertextLength = prefix.readUInt32BE(5);
+    const wrappedKeyLength = prefix.readUInt32BE(9);
+    const keyIdLength = prefix.readUInt16BE(13);
+    const ciphertextStart = 15 + keyIdLength + nonceLength;
+    const tailLength = wrappedKeyLength + TAG_SIZE;
+
+    if (nonceLength !== 12 || wrappedKeyLength < 32 + TAG_SIZE || ciphertextStart + ciphertextLength + tailLength !== stat.size) {
+      throw new EncryptionError("Invalid encrypted file format", "FORMAT_INVALID");
+    }
+
+    const keyIdBuffer = Buffer.alloc(keyIdLength);
+    await handle.read(keyIdBuffer, 0, keyIdLength, 15);
+    const nonce = Buffer.alloc(nonceLength);
+    await handle.read(nonce, 0, nonceLength, 15 + keyIdLength);
+    const tail = Buffer.alloc(tailLength);
+    await handle.read(tail, 0, tailLength, stat.size - tailLength);
+
+    const dataKey = await unwrapDataKey(tail.subarray(TAG_SIZE), getMasterKey(), keyIdBuffer.toString("utf8"));
+    const decipher = crypto.createDecipheriv("aes-256-gcm", dataKey, nonce);
+    decipher.setAuthTag(tail.subarray(0, TAG_SIZE));
+    if (associatedData) decipher.setAAD(Buffer.from(associatedData));
+
+    const decryptor = new Transform({
+      transform(chunk, _encoding, callback) {
+        try {
+          const plain = decipher.update(chunk);
+          callback(null, plain.length > 0 ? plain : null);
+        } catch (error) {
+          callback(error);
+        }
+      },
+      flush(callback) {
+        try {
+          const plain = decipher.final();
+          callback(null, plain.length > 0 ? plain : null);
+        } catch {
+          callback(new EncryptionError("Decryption failed - authentication tag verification failed", "DECRYPT_AUTH_FAILED"));
+        }
+      },
+    });
+
+    const source = ciphertextLength > 0
+      ? fs.createReadStream(storagePath, { start: ciphertextStart, end: ciphertextStart + ciphertextLength - 1 })
+      : Readable.from([]);
+
+    return { stream: source.pipe(decryptor), size: ciphertextLength };
+  } finally {
+    await handle.close();
+  }
+}
+
 app.get("/download/:code/:index", async (req, res) => {
   try {
     // Rate limiting for brute-force protection
@@ -2813,14 +3255,19 @@ app.get("/download/:code/:index", async (req, res) => {
     let fileName;
     let mimeType;
 
+    if (file.e2ee && (file.encryption_version === 2 || fileEntry.encryption_version === 2)) {
+      return res.status(400).json({ error: "Use /download-e2ee for client-encrypted files", code: "E2EE_DOWNLOAD_REQUIRED" });
+    }
+
     if (file.is_encrypted && fileEntry.enc_file_url && fileEntry.enc_file_name) {
-      const associatedData = `file:${file.file_id}:${fileEntry.enc_file_url}`;
-      const encUrlBuffer = Buffer.from(fileEntry.enc_file_url, "base64");
-      const encNameBuffer = Buffer.from(fileEntry.enc_file_name, "base64");
-      const decUrlBuffer = await decrypt(encUrlBuffer, associatedData);
-      const decNameBuffer = await decrypt(encNameBuffer, associatedData);
-      fileName = decNameBuffer.toString("utf8");
-      storageKey = decUrlBuffer.toString("utf8");
+      if (file.e2ee && (file.encryption_version === 2 || fileEntry.encryption_version === 2) || file.streaming === true) {
+        fileName = (await decrypt(Buffer.from(fileEntry.enc_file_name, "base64"), `file:${file.file_id}:name`)).toString("utf8");
+        storageKey = (await decrypt(Buffer.from(fileEntry.enc_file_url, "base64"), `file:${file.file_id}:url`)).toString("utf8");
+      } else {
+        const associatedData = `file:${file.file_id}:${fileEntry.enc_file_url}`;
+        fileName = (await decrypt(Buffer.from(fileEntry.enc_file_name, "base64"), associatedData)).toString("utf8");
+        storageKey = (await decrypt(Buffer.from(fileEntry.enc_file_url, "base64"), associatedData)).toString("utf8");
+      }
       mimeType = fileEntry.mime_type || "application/octet-stream";
     } else {
       fileName = fileEntry.file_name;
@@ -2833,29 +3280,23 @@ app.get("/download/:code/:index", async (req, res) => {
       return res.status(404).json({ error: "File not found in storage" });
     }
     
-    const { stream, size } = await readStream(storageKey);
-    
-    let responseStream = stream;
-    let contentLength = size;
-    
+    let responseStream;
+    let contentLength;
+
     if (file.is_encrypted) {
-      const associatedData = `file:${file.file_id}:${storageKey}`;
       try {
-        const { encrypt: _, decrypt: decryptFn } = require("./services/encryption");
-        // For streaming decryption, we need to collect the stream
-        // This is a simplified approach - in production use a streaming decrypt
-        const chunks = [];
-        for await (const chunk of stream) {
-          chunks.push(chunk);
-        }
-        const encryptedBuffer = Buffer.concat(chunks);
-        const decryptedBuffer = await decryptFn(encryptedBuffer, associatedData);
-        contentLength = decryptedBuffer.length;
-        responseStream = require('stream').Readable.from([decryptedBuffer]);
+        const contentAad = file.streaming === true ? `file:${file.file_id}:url` : `file:${file.file_id}:${storageKey}`;
+        const result = await createDecryptedDownloadStream(storageKey, contentAad);
+        responseStream = result.stream;
+        contentLength = result.size;
       } catch (error) {
         console.error("[Download] Decryption failed:", error.message);
         return res.status(500).json({ error: "Failed to decrypt file", code: "DECRYPTION_FAILED" });
       }
+    } else {
+      const { stream, size } = await readStream(storageKey);
+      responseStream = stream;
+      contentLength = size;
     }
 
     file.download_count += 1;

@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { 
-  shareTextE2EE,
-  E2EETextShareResult,
-} from "../utils/api";
+import { useState } from "react";
+import { shareTextE2EE } from "../utils/api";
 import { 
   encryptText,
+  buildE2EEReceiveUrl,
   isE2EEAvailable,
   E2EEError
 } from "../utils/e2ee";
@@ -121,17 +119,23 @@ export default function E2EETextShare() {
     setError("");
     
     try {
-      // Encrypt text client-side
       const encryptedData = await encryptText(text);
-      
+      const secret = encryptedData.key;
       setEncrypting(false);
-      
-      // Send encrypted data to backend
-      const data = await shareTextE2EE(text);
+
+      const data = await shareTextE2EE({
+        version: encryptedData.version,
+        nonce: encryptedData.nonce,
+        ciphertext: encryptedData.ciphertext,
+        authTag: encryptedData.authTag,
+        originalLength: encryptedData.originalLength,
+      });
+
+      const shareUrl = buildE2EEReceiveUrl(data.code, secret);
       
       setCode(data.code);
-      setSecret(data.secret);
-      setShareUrl(data.shareUrl);
+      setSecret(secret);
+      setShareUrl(shareUrl);
       
       trackEvent("e2ee_text_shared");
     } catch (err) {
@@ -368,7 +372,7 @@ export default function E2EETextShare() {
               <span>Generate QR Code</span>
             </button>
             <p style={{ fontSize: "11px", color: "var(--text-muted)", textAlign: "center" }}>
-              Scan with recipient's phone for easy sharing
+              Scan with the recipient&apos;s phone for easy sharing
             </p>
           </div>
 

@@ -5,9 +5,9 @@ const API =
 /* Analytics Helper */
 
 export const trackEvent = (eventName: string) => {
-  if (typeof window !== "undefined" && window.gtag) {
-    window.gtag("event", eventName);
-  }
+  if (typeof window === "undefined") return;
+  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  gtag?.("event", eventName);
 };
 
 /* Upload Files */
@@ -100,22 +100,146 @@ export const downloadFileE2EE = async (code: string, index: number): Promise<E2E
   return { blob, filename, mimeType, chunkCount };
 };
 
+/* E2EE Binary Chunk Upload Protocol */
+
+export interface UploadSessionResult {
+  sessionId: string;
+  fileId: string;
+  chunkSize: number;
+  associatedData: string;
+  uploadToken: string;
+  ciphertextBytes: number;
+}
+
+export interface UploadChunkResult {
+  success: boolean;
+  chunkIndex: number;
+}
+
+export interface UploadFinalizeResult {
+  message: string;
+  code: string;
+  files: Array<{
+    file_name: string;
+    file_url: string;
+    file_size: number;
+  }>;
+}
+
+export interface CreateUploadSessionRequest {
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  chunkCount: number;
+  chunkSize: number;
+  header: string;
+  ciphertextSizes: number[];
+  code?: string;
+}
+
+export const createUploadSession = async (
+  payload: CreateUploadSessionRequest
+): Promise<UploadSessionResult> => {
+  const res = await fetch(`${API}/api/upload-session`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Upload session creation failed: ${res.status} ${text}`);
+  }
+
+  trackEvent("upload_session_created");
+  return res.json();
+};
+
+export const uploadChunk = async (
+  sessionId: string,
+  chunkIndex: number,
+  chunk: Uint8Array,
+  uploadToken: string
+): Promise<UploadChunkResult> => {
+  const body = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer;
+  const res = await fetch(`${API}/api/upload-chunk/${sessionId}/${chunkIndex}`, {
+    method: "POST",
+    body,
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Upload-Token": uploadToken,
+    },
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Chunk upload failed: ${res.status} ${text}`);
+  }
+
+  trackEvent("chunk_uploaded");
+  return res.json();
+};
+
+export const finalizeUpload = async (
+  sessionId: string,
+  chunkCount: number,
+  uploadToken: string
+): Promise<UploadFinalizeResult> => {
+  const res = await fetch(`${API}/api/upload-finalize/${sessionId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Upload-Token": uploadToken,
+    },
+    body: JSON.stringify({ chunkCount }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Upload finalization failed: ${res.status} ${text}`);
+  }
+
+  trackEvent("upload_finalized");
+  trackEvent("code_generated");
+  return res.json();
+};
+
+export const abortUploadSession = async (sessionId: string, uploadToken: string): Promise<void> => {
+  await fetch(`${API}/api/upload-session/${sessionId}`, {
+    method: "DELETE",
+    headers: {
+      "X-Upload-Token": uploadToken,
+    },
+  }).catch(() => undefined);
+};
+
 /* E2EE Text Share */
+
+export interface EncryptedTextPayload {
+  version: number;
+  nonce: string;
+  ciphertext: string;
+  authTag: string;
+  originalLength: number;
+}
 
 export interface E2EETextShareResult {
   message: string;
   code: string;
-  secret: string;
-  shareUrl: string;
 }
 
-export const shareTextE2EE = async (text: string, code?: string): Promise<E2EETextShareResult> => {
+export const shareTextE2EE = async (
+  encrypted: EncryptedTextPayload,
+  code?: string
+): Promise<E2EETextShareResult> => {
   const res = await fetch(`${API}/share-text-e2ee`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ text, code }),
+    body: JSON.stringify({ encrypted, code }),
   });
 
   if (!res.ok) {
@@ -129,9 +253,25 @@ export const shareTextE2EE = async (text: string, code?: string): Promise<E2EETe
   return res.json();
 };
 
-/* E2EE Text Receive (Returns ciphertext) */
+export const downloadE2EECiphertext = async (code: string, index: number): Promise<Response> => {
+  const res = await fetch(`${API}/download-e2ee/${code}/${index}`);
 
-export const receiveTextE2EE = async (code: string): Promise<Blob> => {
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`E2EE download failed: ${res.status} ${text}`);
+  }
+
+  trackEvent("file_download_e2ee");
+  return res;
+};
+
+export interface E2EETextEnvelope {
+  type: "encrypted-text";
+  e2ee: true;
+  encrypted: EncryptedTextPayload;
+}
+
+export const receiveTextE2EE = async (code: string): Promise<E2EETextEnvelope> => {
   const res = await fetch(`${API}/receive-text-e2ee/${code}`);
 
   if (!res.ok) {
@@ -141,7 +281,7 @@ export const receiveTextE2EE = async (code: string): Promise<Blob> => {
 
   trackEvent("text_received_e2ee");
 
-  return res.blob();
+  return res.json();
 };
 
 /* Share Text */

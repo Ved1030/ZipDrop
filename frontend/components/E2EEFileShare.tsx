@@ -1,18 +1,8 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { 
-  uploadFileE2EE,
-  E2EEFileData,
-  E2EEUploadResult,
-} from "../utils/api";
-import { 
-  encryptFile,
-  generateSharingSecret,
-  buildE2EEReceiveUrl,
-  isE2EEAvailable,
-  E2EEError
-} from "../utils/e2ee";
+import { encryptAndUploadFile } from "../utils/e2ee";
+import { isE2EEAvailable, E2EEError } from "../utils/e2ee";
 import { trackEvent } from "../utils/api";
 
 function UploadIcon() {
@@ -39,14 +29,6 @@ function XIcon({ size = 14 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
-}
-
-function CheckIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-      <polyline points="20 6 9 17 4 12" />
     </svg>
   );
 }
@@ -89,6 +71,7 @@ function QRCodeIcon({ size = 16 }: { size?: number }) {
       <rect x="16" y="11" width="1" height="1" />
       <rect x="9" y="11" width="1" height="1" />
       <rect x="11" y="11" width="1" height="1" />
+      <rect x="14" y="14" width="1" height="1" />
       <rect x="16" y="14" width="1" height="1" />
       <rect x="18" y="14" width="1" height="1" />
     </svg>
@@ -123,10 +106,9 @@ export default function E2EEFileShare() {
   const [shareUrl, setShareUrl] = useState("");
   const [links, setLinks] = useState<E2EEUploadedFile[]>([]);
   const [loading, setLoading] = useState(false);
-  const [encrypting, setEncrypting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
-  const [progress, setProgress] = useState<{ file: string; value: number } | null>(null);
+  const [progress, setProgress] = useState<{ phase: string; value: number; file?: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const e2eeAvailable = isE2EEAvailable();
@@ -158,7 +140,6 @@ export default function E2EEFileShare() {
       await navigator.clipboard.writeText(text);
       trackEvent(`${label}_copied`);
     } catch {
-      // Fallback
       const el = document.createElement("textarea");
       el.value = text;
       document.body.appendChild(el);
@@ -178,44 +159,37 @@ export default function E2EEFileShare() {
       setError("End-to-end encryption is not supported in this browser. Please use a modern browser.");
       return;
     }
-    
+
     setLoading(true);
-    setEncrypting(true);
     setError("");
-    setProgress(null);
-    
+    setProgress({ phase: "encrypting", value: 0, file: "Initializing..." });
+
     try {
-      const e2eeFiles: E2EEFileData[] = [];
-      
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        setProgress({ file: file.name, value: 0 });
-        
-        const encryptedData = await encryptFile(file, (p) => {
-          setProgress({ file: file.name, value: p });
+        const result = await encryptAndUploadFile({
+          file,
+          chunkSize: 2 * 1024 * 1024,
+          onProgress: (phase, value, currentFile) => {
+            setProgress({ phase, value, file: currentFile || file.name });
+          },
         });
-        
-        e2eeFiles.push(encryptedData);
+
+        setCode(result.code);
+        setSecret(result.key);
+        setShareUrl(result.shareUrl);
+        setLinks((prev) => [...prev, {
+          file_name: file.name,
+          file_url: result.shareUrl,
+          file_size: file.size,
+        }]);
+        trackEvent("e2ee_share_created");
       }
-      
       setProgress(null);
-      setEncrypting(false);
-      setProgress({ file: "Uploading...", value: 0.5 });
-      
-      const data = await uploadFileE2EE(e2eeFiles);
-      
-      setCode(data.code);
-      setSecret(data.secret);
-      setShareUrl(data.shareUrl);
-      setLinks(data.files || []);
-      setProgress(null);
-      
-      trackEvent("e2ee_share_created");
     } catch (err) {
-      const errorMessage = err instanceof E2EEError ? err.message : "Upload failed. Make sure the server is running.";
-      setError(errorMessage);
+      const message = err instanceof E2EEError ? err.message : "Upload failed. Make sure the server is running.";
+      setError(message);
       setProgress(null);
-      setEncrypting(false);
     } finally {
       setLoading(false);
     }
@@ -227,12 +201,11 @@ export default function E2EEFileShare() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      
       {!e2eeAvailable && (
-        <div style={{ 
-          padding: "12px 16px", 
-          background: "var(--danger-light)", 
-          border: "1px solid rgba(214,69,69,0.30)", 
+        <div style={{
+          padding: "12px 16px",
+          background: "var(--danger-light)",
+          border: "1px solid rgba(214,69,69,0.30)",
           borderRadius: "8px",
           color: "var(--danger)",
           fontSize: "13px",
@@ -245,7 +218,6 @@ export default function E2EEFileShare() {
         </div>
       )}
 
-      {/* DRAG & DROP ZONE */}
       <div
         className={`drag-zone ${dragging ? "dragging" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -260,38 +232,38 @@ export default function E2EEFileShare() {
           multiple
           style={{ display: "none" }}
           onChange={(e) => addFiles(Array.from(e.target.files || []))}
-          disabled={loading || encrypting}
+          disabled={loading}
         />
-        <div style={{ 
-          color: dragging ? "var(--primary-teal)" : "var(--text-muted)", 
+        <div style={{
+          color: dragging ? "var(--primary-teal)" : "var(--text-muted)",
           transition: "color 0.2s ease",
-          opacity: loading || encrypting ? 0.5 : 1
+          opacity: loading ? 0.5 : 1
         }}>
           <UploadIcon />
         </div>
-        <p style={{ 
-          fontSize: "14px", 
-          fontWeight: 500, 
-          color: dragging ? "var(--primary-teal)" : "var(--text-secondary)", 
-          transition: "color 0.2s ease", 
-          textAlign: "center" 
+        <p style={{
+          fontSize: "14px",
+          fontWeight: 500,
+          color: dragging ? "var(--primary-teal)" : "var(--text-secondary)",
+          transition: "color 0.2s ease",
+          textAlign: "center"
         }}>
           {dragging ? "Release to drop files" : "Drag & drop files here"}
         </p>
         <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>or click to browse</p>
-        
-        {encrypting && progress && (
-          <div style={{ 
-            marginTop: "12px", 
-            padding: "8px 12px", 
-            background: "var(--blue-light)", 
-            border: "1px solid rgba(22,141,187,0.20)", 
+
+        {progress && (
+          <div style={{
+            marginTop: "12px",
+            padding: "8px 12px",
+            background: "var(--blue-light)",
+            border: "1px solid rgba(22,141,187,0.20)",
             borderRadius: "8px",
             fontSize: "12px",
             color: "var(--secondary-blue)"
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-              <span>Encrypting: {progress.file}</span>
+              <span>{progress.phase}: {progress.file || ""}</span>
               <span>{Math.round(progress.value * 100)}%</span>
             </div>
             <div style={{ height: "4px", background: "var(--border)", borderRadius: "2px", overflow: "hidden" }}>
@@ -307,7 +279,6 @@ export default function E2EEFileShare() {
         )}
       </div>
 
-      {/* FILE LIST */}
       {files.length > 0 && (
         <div className="animate-slideUp">
           <p className="section-label" style={{ marginBottom: "8px" }}>
@@ -329,7 +300,7 @@ export default function E2EEFileShare() {
                   onClick={(e) => { e.stopPropagation(); removeFile(index); }}
                   className="btn-ghost"
                   style={{ padding: "4px", borderRadius: "6px", flexShrink: 0 }}
-                  disabled={loading || encrypting}
+                  disabled={loading}
                 >
                   <XIcon />
                 </button>
@@ -339,30 +310,28 @@ export default function E2EEFileShare() {
         </div>
       )}
 
-      {/* ERROR */}
       {error && (
         <p style={{ fontSize: "12px", color: "var(--danger)", padding: "8px 12px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "8px" }}>
           {error}
         </p>
       )}
 
-      {/* UPLOAD BUTTON */}
       <button
         className="btn-cyan"
         onClick={handleUpload}
-        disabled={loading || encrypting || files.length === 0 || !e2eeAvailable}
+        disabled={loading || files.length === 0 || !e2eeAvailable}
         style={{
           padding: "13px 24px",
           width: "100%",
-          opacity: loading || encrypting || files.length === 0 || !e2eeAvailable ? 0.5 : 1,
-          cursor: loading || encrypting || files.length === 0 || !e2eeAvailable ? "not-allowed" : "pointer",
+          opacity: loading || files.length === 0 || !e2eeAvailable ? 0.5 : 1,
+          cursor: loading || files.length === 0 || !e2eeAvailable ? "not-allowed" : "pointer",
         }}
       >
         <span className="shimmer" />
         {loading ? (
           <>
             <div className="spinner" />
-            {encrypting ? "Encrypting..." : "Uploading..."}
+            Uploading...
           </>
         ) : (
           <>
@@ -372,19 +341,17 @@ export default function E2EEFileShare() {
         )}
       </button>
 
-      {/* GENERATED CODE & SECRET */}
       {code && secret && shareUrl && (
         <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div className="divider" />
-          
-          {/* Security Badge */}
-          <div style={{ 
-            display: "flex", 
-            alignItems: "center", 
-            gap: "8px", 
-            padding: "10px 12px", 
-            background: "var(--green-light)", 
-            border: "1px solid rgba(34,197,94,0.20)", 
+
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "10px 12px",
+            background: "var(--green-light)",
+            border: "1px solid rgba(34,197,94,0.20)",
             borderRadius: "8px",
             color: "var(--green-highlight)",
             fontSize: "12px",
@@ -394,7 +361,6 @@ export default function E2EEFileShare() {
             <span>End-to-end encrypted — Only you and the recipient can access these files</span>
           </div>
 
-          {/* Share Code */}
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <p className="section-label">Share code</p>
@@ -418,7 +384,6 @@ export default function E2EEFileShare() {
             </p>
           </div>
 
-          {/* Secret Key */}
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <p className="section-label">Decryption secret</p>
@@ -430,9 +395,9 @@ export default function E2EEFileShare() {
                 <CopyIcon size={12} /> Copy
               </button>
             </div>
-            <div style={{ 
-              fontFamily: "var(--font-mono)", 
-              fontSize: "12px", 
+            <div style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "12px",
               color: "var(--text-primary)",
               background: "var(--editor-workspace)",
               border: "1px solid var(--border)",
@@ -444,11 +409,10 @@ export default function E2EEFileShare() {
               {secret}
             </div>
             <p style={{ fontSize: "11px", color: "var(--danger)", textAlign: "center" }}>
-              ⚠ This secret is never sent to our servers. Save it now — it cannot be recovered.
+              This secret is never sent to our servers. Save it now — it cannot be recovered.
             </p>
           </div>
 
-          {/* Share URL */}
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <p className="section-label">Secure share link</p>
@@ -460,9 +424,9 @@ export default function E2EEFileShare() {
                 <ShareIcon size={12} /> Copy Link
               </button>
             </div>
-            <div style={{ 
-              fontFamily: "var(--font-mono)", 
-              fontSize: "12px", 
+            <div style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "12px",
               color: "var(--text-primary)",
               background: "var(--editor-workspace)",
               border: "1px solid var(--border)",
@@ -478,25 +442,20 @@ export default function E2EEFileShare() {
             </p>
           </div>
 
-          {/* QR Code Placeholder */}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", padding: "12px" }}>
             <button
               className="btn-ghost"
               style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px" }}
-              onClick={() => {
-                // TODO: Generate QR code for shareUrl
-                trackEvent("qr_code_requested");
-              }}
+              onClick={() => { trackEvent("qr_code_requested"); }}
             >
               <QRCodeIcon size={16} />
               <span>Generate QR Code</span>
             </button>
             <p style={{ fontSize: "11px", color: "var(--text-muted)", textAlign: "center" }}>
-              Scan with recipient's phone for easy sharing
+              Scan with the recipient&apos;s phone for easy sharing
             </p>
           </div>
 
-          {/* Uploaded file list */}
           {links.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <p className="section-label">Encrypted files uploaded</p>
@@ -509,11 +468,11 @@ export default function E2EEFileShare() {
                   <span style={{ fontSize: "11px", color: "var(--text-muted)", flexShrink: 0 }}>
                     {formatBytes(file.file_size)}
                   </span>
-                  <span style={{ 
-                    fontSize: "9px", 
-                    color: "var(--green-highlight)", 
-                    background: "var(--green-light)", 
-                    padding: "2px 6px", 
+                  <span style={{
+                    fontSize: "9px",
+                    color: "var(--green-highlight)",
+                    background: "var(--green-light)",
+                    padding: "2px 6px",
                     borderRadius: "4px",
                     fontWeight: 600,
                     flexShrink: 0

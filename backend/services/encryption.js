@@ -341,6 +341,7 @@ module.exports = {
   generateSecureRandomBytes,
   constantTimeEqual,
   isEncrypted,
+  getMasterKey,
   ENCRYPTION_VERSION,
   KEY_SIZE,
   NONCE_SIZE,

@@ -1,0 +1,65 @@
+# ZipDrop Staging Deployment
+# Isolated staging environment running alongside production on the same VPS
+# 
+# Usage:
+#   docker compose -f compose.staging.yaml up -d --build
+#   docker compose -f compose.staging.yaml down
+
+services:
+  backend-staging:
+    image: zipdrop-backend:staging
+    container_name: zipdrop-backend-staging
+
+    restart: unless-stopped
+    init: true
+
+    env_file:
+      - /etc/zipdrop/backend.staging.env
+
+    ports:
+      - "127.0.0.1:5001:5000"
+
+    volumes:
+      - /opt/zipdrop-data-staging/rembg:/home/node/.rembg
+      - /var/lib/zipdrop/storage-staging:/var/lib/zipdrop/storage
+
+    cpus: 1.5
+    mem_limit: 2g
+    memswap_limit: 3g
+    pids_limit: 256
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    stop_grace_period: 30s
+
+  # Optional: Separate staging MongoDB if not using shared instance
+  # mongodb-staging:
+  #   image: mongo:7
+  #   container_name: zipdrop-mongodb-staging
+  #   restart: unless-stopped
+  #   volumes:
+  #     - /opt/zipdrop-data-staging/mongodb:/data/db
+  #   ports:
+  #     - "127.0.0.1:27018:27017"
+  #   command: --bind_ip_all --quiet

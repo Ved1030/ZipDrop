@@ -226,11 +226,11 @@ const limiters = {
     name: 'pdf-to-image',
   }),
 
-  // Image to PDF - moderate memory usage
-  imageToPdf: new ConcurrencyLimiter({
-    maxConcurrent: 3,
-    timeout: 180000,
-    name: 'image-to-pdf',
+  // Generic processing jobs - conservative limit for all processing
+  processing: new ConcurrencyLimiter({
+    maxConcurrent: 2,
+    timeout: 600000, // 10 minutes
+    name: 'processing',
   }),
 };
 

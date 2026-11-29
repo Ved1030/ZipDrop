@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import FileUpload from "./FileUpload";
-import TextShare from "./TextShare";
+import E2EEFileShare from "./E2EEFileShare";
+import E2EETextShare from "./E2EETextShare";
 
 function UploadTabIcon() {
   return (
@@ -34,10 +34,19 @@ function ShareArrow() {
   );
 }
 
-type Tab = "file" | "text";
+function LockTabIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0110 0v4" />
+    </svg>
+  );
+}
+
+type Tab = "file" | "text" | "e2ee-file" | "e2ee-text";
 
 export default function UploadCard() {
-  const [tab, setTab] = useState<Tab>("file");
+  const [tab, setTab] = useState<Tab>("e2ee-file");
 
   return (
     <div
@@ -70,10 +79,10 @@ export default function UploadCard() {
           </div>
           <div>
             <h2 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", lineHeight: 1 }}>
-              Share
+              Share Securely
             </h2>
             <p style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>
-              Upload and generate a code
+              End-to-end encrypted file & text sharing
             </p>
           </div>
         </div>
@@ -96,28 +105,40 @@ export default function UploadCard() {
         border: "1px solid var(--border)",
       }}>
         <button
+          className={`tab-btn ${tab === "e2ee-file" ? "active" : ""}`}
+          onClick={() => setTab("e2ee-file")}
+          style={{ flex: 1 }}
+          id="tab-share-files-e2ee"
+          title="Share files with end-to-end encryption"
+        >
+          <UploadTabIcon />
+          <span style={{ marginLeft: "4px" }}>Files (E2EE)</span>
+        </button>
+        <button
+          className={`tab-btn ${tab === "e2ee-text" ? "active" : ""}`}
+          onClick={() => setTab("e2ee-text")}
+          style={{ flex: 1 }}
+          id="tab-share-text-e2ee"
+          title="Share text with end-to-end encryption"
+        >
+          <TextTabIcon />
+          <span style={{ marginLeft: "4px" }}>Text (E2EE)</span>
+        </button>
+        <button
           className={`tab-btn ${tab === "file" ? "active" : ""}`}
           onClick={() => setTab("file")}
           style={{ flex: 1 }}
-          id="tab-upload-files"
+          id="tab-upload-files-tools"
+          title="Upload files for tool processing (server-side encrypted)"
         >
           <UploadTabIcon />
-          Upload Files
-        </button>
-        <button
-          className={`tab-btn ${tab === "text" ? "active" : ""}`}
-          onClick={() => setTab("text")}
-          style={{ flex: 1 }}
-          id="tab-share-text"
-        >
-          <TextTabIcon />
-          Share Text
+          <span style={{ marginLeft: "4px" }}>For Tools</span>
         </button>
       </div>
 
       {/* TAB CONTENT */}
       <div key={tab} className="animate-fadeIn">
-        {tab === "file" ? <FileUpload /> : <TextShare />}
+        {tab === "e2ee-file" ? <E2EEFileShare /> : tab === "e2ee-text" ? <E2EETextShare /> : <div style={{ padding: "20px", textAlign: "center", color: "var(--text-muted)" }}>Legacy upload for tool processing - use E2EE tabs for secure sharing</div>}
       </div>
     </div>
   );

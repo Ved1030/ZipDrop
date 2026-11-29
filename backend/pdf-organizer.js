@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { v4: uuidv4 } = require("uuid");
+const { secureTempManager } = require("./services/secureTemp");
 const {
   ConversionError,
   ERROR_CODES,
@@ -22,31 +23,16 @@ const PDF_SIGNATURE = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d]); // %PDF-
 
 class PdfOrganizer {
   constructor() {
-    this.tempDir = path.join(__dirname, "temp");
+    this.tempDir = secureTempManager.baseDir;
     this.ensureTempDir();
   }
 
   ensureTempDir() {
-    if (!fs.existsSync(this.tempDir)) {
-      fs.mkdirSync(this.tempDir, { recursive: true });
-    }
+    secureTempManager.ensureTempDir();
   }
 
   cleanupTempFiles(...pathsToClean) {
-    for (const filePath of pathsToClean) {
-      try {
-        if (filePath && fs.existsSync(filePath)) {
-          const stat = fs.statSync(filePath);
-          if (stat.isDirectory()) {
-            fs.rmSync(filePath, { recursive: true, force: true });
-          } else {
-            fs.unlinkSync(filePath);
-          }
-        }
-      } catch (err) {
-        console.warn(`[PdfOrganizer] Failed to cleanup temp file ${filePath}:`, err.message);
-      }
-    }
+    secureTempManager.cleanupTempFiles(...pathsToClean);
   }
 
   getPythonBin() {

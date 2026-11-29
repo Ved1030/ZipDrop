@@ -4,7 +4,7 @@ const API =
 
 /* Analytics Helper */
 
-const trackEvent = (eventName: string) => {
+export const trackEvent = (eventName: string) => {
   if (typeof window !== "undefined" && window.gtag) {
     window.gtag("event", eventName);
   }
@@ -27,6 +27,121 @@ export const uploadFile = async (formData: FormData) => {
   trackEvent("code_generated");
 
   return res.json();
+};
+
+/* E2EE Upload (Client-side encrypted) */
+
+export interface E2EEFileData {
+  header: string;
+  chunks: string[];
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  chunkCount: number;
+}
+
+export interface E2EEUploadResult {
+  message: string;
+  code: string;
+  secret: string;
+  shareUrl: string;
+  files: Array<{
+    file_name: string;
+    file_url: string;
+    file_size: number;
+  }>;
+}
+
+export const uploadFileE2EE = async (files: E2EEFileData[], code?: string): Promise<E2EEUploadResult> => {
+  const res = await fetch(`${API}/upload-e2ee`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ files, code }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`E2EE upload failed: ${res.status} ${text}`);
+  }
+
+  trackEvent("file_upload_e2ee");
+  trackEvent("code_generated");
+
+  return res.json();
+};
+
+/* E2EE Download (Returns ciphertext for client-side decryption) */
+
+export interface E2EEDownloadResult {
+  blob: Blob;
+  filename: string;
+  mimeType: string;
+  chunkCount: number;
+}
+
+export const downloadFileE2EE = async (code: string, index: number): Promise<E2EEDownloadResult> => {
+  const res = await fetch(`${API}/download-e2ee/${code}/${index}`);
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`E2EE download failed: ${res.status} ${text}`);
+  }
+
+  const blob = await res.blob();
+  
+  const filename = res.headers.get("X-Original-Filename") || `file-${index}`;
+  const mimeType = res.headers.get("X-Mime-Type") || "application/octet-stream";
+  const chunkCount = parseInt(res.headers.get("X-Chunk-Count") || "1", 10);
+
+  trackEvent("file_download_e2ee");
+
+  return { blob, filename, mimeType, chunkCount };
+};
+
+/* E2EE Text Share */
+
+export interface E2EETextShareResult {
+  message: string;
+  code: string;
+  secret: string;
+  shareUrl: string;
+}
+
+export const shareTextE2EE = async (text: string, code?: string): Promise<E2EETextShareResult> => {
+  const res = await fetch(`${API}/share-text-e2ee`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ text, code }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`E2EE text share failed: ${res.status} ${text}`);
+  }
+
+  trackEvent("text_shared_e2ee");
+  trackEvent("code_generated");
+
+  return res.json();
+};
+
+/* E2EE Text Receive (Returns ciphertext) */
+
+export const receiveTextE2EE = async (code: string): Promise<Blob> => {
+  const res = await fetch(`${API}/receive-text-e2ee/${code}`);
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`E2EE text receive failed: ${res.status} ${text}`);
+  }
+
+  trackEvent("text_received_e2ee");
+
+  return res.blob();
 };
 
 /* Share Text */

@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { v4: uuidv4 } = require("uuid");
+const { secureTempManager } = require("./services/secureTemp");
 const {
   ConversionError,
   ERROR_CODES,
@@ -22,35 +23,20 @@ const PDF_SIGNATURE = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2D]); // %PDF-
 
 class PdfMerger {
   constructor() {
-    this.tempDir = path.join(__dirname, "temp");
+    this.tempDir = secureTempManager.baseDir;
     this.ensureTempDir();
   }
 
   ensureTempDir() {
-    if (!fs.existsSync(this.tempDir)) {
-      fs.mkdirSync(this.tempDir, { recursive: true });
-    }
+    secureTempManager.ensureTempDir();
   }
 
   generateTempPath(extension) {
-    return path.join(this.tempDir, `${uuidv4()}.${extension}`);
+    return secureTempManager.generateTempPath(extension);
   }
 
   cleanupTempFiles(...paths) {
-    for (const filePath of paths) {
-      try {
-        if (filePath && fs.existsSync(filePath)) {
-          const stat = fs.statSync(filePath);
-          if (stat.isDirectory()) {
-            fs.rmSync(filePath, { recursive: true, force: true });
-          } else {
-            fs.unlinkSync(filePath);
-          }
-        }
-      } catch (err) {
-        console.warn(`[PdfMerger] Failed to cleanup temp file ${filePath}:`, err.message);
-      }
-    }
+    secureTempManager.cleanupTempFiles(...paths);
   }
 
   getPythonBin() {
@@ -174,8 +160,8 @@ class PdfMerger {
           );
         }
 
-        const inputPath = path.join(this.tempDir, `${uuidv4()}.pdf`);
-        fs.writeFileSync(inputPath, buffer);
+        const inputPath = this.generateTempPath("pdf");
+        fs.writeFileSync(inputPath, buffer, { mode: 0o600 });
 
         inputPaths.push(inputPath);
         originalTotalSize += buffer.length;

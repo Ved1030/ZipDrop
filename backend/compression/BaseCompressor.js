@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { v4: uuidv4 } = require('uuid');
+const { secureTempManager } = require('../../services/secureTemp');
 const {
   CompressionError,
   COMPRESSION_ERROR_CODES,
@@ -20,44 +21,24 @@ const TOOLING_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 class BaseCompressor {
   constructor() {
-    this.tempDir = path.join(__dirname, '..', 'temp');
+    this.tempDir = secureTempManager.baseDir;
     this.ensureTempDir();
   }
 
   ensureTempDir() {
-    if (!fs.existsSync(this.tempDir)) {
-      fs.mkdirSync(this.tempDir, { recursive: true });
-    }
+    secureTempManager.ensureTempDir();
   }
 
   generateTempPath(extension) {
-    if (!extension) {
-      return path.join(this.tempDir, uuidv4());
-    }
-    return path.join(this.tempDir, `${uuidv4()}.${extension}`);
+    return secureTempManager.generateTempPath(extension);
   }
 
   generateTempWorkDir() {
-    const workDir = path.join(this.tempDir, `compress-${uuidv4()}`);
-    fs.mkdirSync(workDir, { recursive: true });
-    return workDir;
+    return secureTempManager.generateTempWorkDir();
   }
 
   cleanupTempFiles(...paths) {
-    for (const filePath of paths) {
-      try {
-        if (filePath && fs.existsSync(filePath)) {
-          const stat = fs.statSync(filePath);
-          if (stat.isDirectory()) {
-            fs.rmSync(filePath, { recursive: true, force: true });
-          } else {
-            fs.unlinkSync(filePath);
-          }
-        }
-      } catch (err) {
-        console.warn(`[Compressor] Failed to cleanup temp file ${filePath}:`, err.message);
-      }
-    }
+    secureTempManager.cleanupTempFiles(...paths);
   }
 
   getSpawnOptions(options = {}) {

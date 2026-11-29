@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, BookOpen, Code2, Gauge, Globe, Laptop, Lock, Upload, FileText, Image, Settings, ChevronRight, Archive, Type, PenTool } from "lucide-react";
 import UploadCard from "../components/UploadCard";
-import ReceiveCard from "../components/ReceiveCard";
+import E2EEReceiveCard from "../components/E2EEReceiveCard";
 import Navbar from "../components/Navbar";
 import ZipDropLogo from "../components/brand/ZipDropLogo";
 import PopularTools from "../components/PopularTools";
@@ -161,7 +161,7 @@ function ShareReceivePanels() {
       }}
     >
       <UploadCard />
-      <ReceiveCard
+      <E2EEReceiveCard
         onFileReceived={(file: any) => set_zd_currentFile(file)}
         set_zd_editorOpen={set_zd_editorOpen}
         set_zd_currentFile={set_zd_currentFile}

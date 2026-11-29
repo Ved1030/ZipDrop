@@ -11,6 +11,7 @@ const path = require("path");
 const archiver = require("archiver");
 const { spawn } = require("child_process");
 const { v4: uuidv4 } = require("uuid");
+const { secureTempManager } = require("./services/secureTemp");
 const {
   ConversionError,
   ERROR_CODES,
@@ -23,35 +24,20 @@ const PDF_SIGNATURE = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2D]); // %PDF-
 
 class PdfSplitter {
   constructor() {
-    this.tempDir = path.join(__dirname, "temp");
+    this.tempDir = secureTempManager.baseDir;
     this.ensureTempDir();
   }
 
   ensureTempDir() {
-    if (!fs.existsSync(this.tempDir)) {
-      fs.mkdirSync(this.tempDir, { recursive: true });
-    }
+    secureTempManager.ensureTempDir();
   }
 
   generateTempPath(extension) {
-    return path.join(this.tempDir, `${uuidv4()}.${extension}`);
+    return secureTempManager.generateTempPath(extension);
   }
 
   cleanupTempFiles(...paths) {
-    for (const filePath of paths) {
-      try {
-        if (filePath && fs.existsSync(filePath)) {
-          const stat = fs.statSync(filePath);
-          if (stat.isDirectory()) {
-            fs.rmSync(filePath, { recursive: true, force: true });
-          } else {
-            fs.unlinkSync(filePath);
-          }
-        }
-      } catch (err) {
-        console.warn(`[PdfSplitter] Failed to cleanup temp file ${filePath}:`, err.message);
-      }
-    }
+    secureTempManager.cleanupTempFiles(...paths);
   }
 
   getPythonBin() {
@@ -202,11 +188,10 @@ class PdfSplitter {
 
     // Unique temp directory per request so concurrent splits never collide.
     const requestId = uuidv4();
-    const workDir = path.join(this.tempDir, `split_${requestId}`);
-    fs.mkdirSync(workDir, { recursive: true });
+    const workDir = secureTempManager.generateTempWorkDir();
 
     const inputPath = path.join(workDir, `${uuidv4()}.pdf`);
-    fs.writeFileSync(inputPath, buffer);
+    fs.writeFileSync(inputPath, buffer, { mode: 0o600 });
 
     try {
       // Confirm the Python tooling is available before processing.

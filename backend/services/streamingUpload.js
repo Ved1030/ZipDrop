@@ -86,10 +86,6 @@ async function encryptStream(readable, writable, associatedData) {
   writable.write(authTag);
   writable.write(wrappedKey);
   
-  // Update ciphertext length in header (we need to rewrite the header)
-  // Since we already wrote it, we'll use a different approach:
-  // Write to a buffer first, then fix header, then pipe
-  
   return { keyId, ciphertextLength };
 }
 
@@ -132,9 +128,6 @@ class StreamingUploadHandler {
       hasError = true;
       cleanup();
       
-      // Abort any in-progress partial uploads
-      // (would need tracking of partial keys)
-      
       if (!res.headersSent) {
         res.status(error.statusCode || 400).json({
           error: error.message,
@@ -148,7 +141,8 @@ class StreamingUploadHandler {
       abortWithError(new StreamingUploadError('Upload timeout', 'UPLOAD_TIMEOUT', 408));
     }, this.timeout);
     
-    busboy.on('file', (fieldname, fileStream, info) => {
+    // Wrap the file handler in an async function to handle async operations
+    const handleFile = async (fieldname, fileStream, info) => {
       if (hasError) {
         fileStream.resume();
         return;
@@ -176,11 +170,9 @@ class StreamingUploadHandler {
       let receivedBytes = 0;
       let writeError = null;
       
-      // Reserve quota before starting
-      // We'll reserve in chunks as we receive
-      
+      const { getPartialPath } = require('./localStorage');
       const writeStream = require('fs').createWriteStream(
-        require('./localStorage').getPartialPath(partialKey),
+        getPartialPath(partialKey),
         { flags: 'w', mode: 0o600 }
       );
       
@@ -223,7 +215,14 @@ class StreamingUploadHandler {
         headerWritten = true;
       };
       
-      await initializeEncryption();
+      // Initialize encryption before processing file data
+      try {
+        await initializeEncryption();
+      } catch (e) {
+        writeError = new StreamingUploadError(`Encryption initialization failed: ${e.message}`, 'ENCRYPTION_INIT_FAILED', 500);
+        fileStream.destroy(writeError);
+        return;
+      }
       
       fileStream.on('data', async (chunk) => {
         if (hasError) return;
@@ -270,7 +269,7 @@ class StreamingUploadHandler {
           writeStream.write(encryptedChunk);
         }
         
-        // Commit reservation immediately (could also batch and commit on end)
+        // Commit reservation immediately
         if (reservationId) {
           commitReservation(reservationId);
         }
@@ -325,6 +324,15 @@ class StreamingUploadHandler {
         await abortUpload(partialKey);
         if (!writeError) {
           writeError = new StreamingUploadError(`Write error: ${err.message}`, 'WRITE_ERROR', 500);
+        }
+      });
+    };
+    
+    busboy.on('file', (fieldname, fileStream, info) => {
+      // Handle the file asynchronously
+      handleFile(fieldname, fileStream, info).catch(err => {
+        if (!hasError) {
+          abortWithError(new StreamingUploadError(`File handler error: ${err.message}`, 'FILE_HANDLER_ERROR', 500));
         }
       });
     });

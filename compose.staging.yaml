@@ -53,13 +53,19 @@ services:
 
     stop_grace_period: 30s
 
-  # Optional: Separate staging MongoDB if not using shared instance
-  # mongodb-staging:
-  #   image: mongo:7
-  #   container_name: zipdrop-mongodb-staging
-  #   restart: unless-stopped
-  #   volumes:
-  #     - /opt/zipdrop-data-staging/mongodb:/data/db
-  #   ports:
-  #     - "127.0.0.1:27018:27017"
-  #   command: --bind_ip_all --quiet
+    networks:
+      - zipdrop-staging-network
+
+  mongodb-staging:
+    image: mongo:7
+    container_name: zipdrop-mongodb-staging
+    restart: unless-stopped
+    volumes:
+      - /opt/zipdrop-data-staging/mongodb:/data/db
+    command: --bind_ip_all --quiet
+    networks:
+      - zipdrop-staging-network
+
+networks:
+  zipdrop-staging-network:
+    driver: bridge

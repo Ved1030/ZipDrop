@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { v4: uuidv4 } = require('uuid');
-const { secureTempManager } = require('../../services/secureTemp');
+const { secureTempManager } = require(path.resolve(__dirname, '../services/secureTemp'));
 const {
   CompressionError,
   COMPRESSION_ERROR_CODES,

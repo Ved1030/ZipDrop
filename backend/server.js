@@ -134,13 +134,20 @@ function mongoWrapper(model) {
 }
 
 /* --------------------------------
-   Supabase Configuration
+   Supabase Configuration (Optional - for legacy migration only)
 ------------------------------- */
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_KEY
-);
+let supabase = null;
+if (process.env.SUPABASE_URL && process.env.SUPABASE_KEY) {
+  const { createClient } = require("@supabase/supabase-js");
+  supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_KEY
+  );
+  console.log('[Supabase] Client initialized for legacy migration');
+} else {
+  console.log('[Supabase] No credentials provided — running without Supabase (local storage only)');
+}
 
 /* --------------------------------
    Middleware
@@ -395,6 +402,17 @@ initStore().then(() => {
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
+});
+
+/* --------------------------------
+   Multer Configuration
+------------------------------- */
+
+const storage = multer.memoryStorage();
+
+const upload = multer({
+  storage,
+  limits: { fileSize: MAX_FILE_SIZE },
 });
 
 /* --------------------------------

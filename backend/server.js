@@ -173,24 +173,42 @@ app.use((req, res, next) => {
 });
 
 /* --------------------------------
-   In-memory store fallback
+   In-memory store fallback (development/test only)
 ------------------------------- */
 
 class MemoryStore {
   constructor() { this._data = new Map(); }
   async findOne(query) {
     for (const v of this._data.values()) {
-      if (Object.keys(query).every(k => v[k] === query[k])) return v;
+      if (this._matchQuery(v, query)) return v;
     }
     return null;
   }
   async find(query) {
+    return Array.from(this._data.values()).filter(v => this._matchQuery(v, query));
+  }
+  _matchQuery(doc, query) {
+    if (!query) return true;
     // Support expiry_time $lt queries for cleanup
     if (query.expiry_time && query.expiry_time.$lt) {
       const now = query.expiry_time.$lt;
-      return Array.from(this._data.values()).filter(v => v.expiry_time && new Date(v.expiry_time) < now);
+      if (!doc.expiry_time || new Date(doc.expiry_time) >= now) return false;
     }
-    return [];
+    // Support $or queries for orphan cleanup
+    if (query.$or) {
+      return query.$or.some(q => this._matchQuery(doc, q));
+    }
+    // Support cleanup_retry_at queries
+    if (query.cleanup_retry_at && query.cleanup_retry_at.$gt) {
+      const cutoff = query.cleanup_retry_at.$gt;
+      if (!doc.cleanup_retry_at || new Date(doc.cleanup_retry_at) <= cutoff) return false;
+    }
+    // Standard field equality
+    for (const [key, value] of Object.entries(query)) {
+      if (key.startsWith('$')) continue; // Skip operators handled above
+      if (doc[key] !== value) return false;
+    }
+    return true;
   }
   async save(doc) {
     this._data.set(doc.file_id, doc);
@@ -206,7 +224,7 @@ class MemoryStore {
   }
   async deleteOne(query) {
     for (const [key, v] of this._data.entries()) {
-      if (Object.keys(query).every(k => v[k] === query[k])) {
+      if (this._matchQuery(v, query)) {
         this._data.delete(key);
         return { deletedCount: 1 };
       }
@@ -215,52 +233,94 @@ class MemoryStore {
   }
   async updateOne(query, update) {
     for (const [key, v] of this._data.entries()) {
-      if (Object.keys(query).every(k => v[k] === query[k])) {
+      if (this._matchQuery(v, query)) {
         Object.assign(v, update.$set || update);
         return { modifiedCount: 1 };
       }
     }
     return { modifiedCount: 0 };
   }
-  async countDocuments() {
-    return this._data.size;
+  async countDocuments(query = {}) {
+    if (Object.keys(query).length === 0) return this._data.size;
+    return Array.from(this._data.values()).filter(v => this._matchQuery(v, query)).length;
   }
 }
 
 let store;
 
 function mongoWrapper(model) {
-  const fallback = new MemoryStore();
-  let useFallback = false;
-  const isProduction = process.env.NODE_ENV === 'production';
+  const isProduction = process.env.NODE_ENV === 'production' || process.env.REQUIRE_DURABLE_STORE === 'true';
   return {
-    async findOne(query) {
-      if (useFallback) return fallback.findOne(query);
+    async find(query) {
       try {
-        return await model.findOne(query);
+        return await model.find(query).lean();
       } catch (err) {
         if (isProduction) {
-          console.error("MongoDB query failed in production — refusing to fall back to in-memory store");
+          console.error("MongoDB find failed in production:", err.message);
           throw err;
         }
-        console.log("MongoDB query failed — switching to in-memory store (non-production)");
-        useFallback = true;
-        return fallback.findOne(query);
+        console.error("MongoDB find failed (non-production):", err.message);
+        throw err;
+      }
+    },
+    async findOne(query) {
+      try {
+        return await model.findOne(query).lean();
+      } catch (err) {
+        if (isProduction) {
+          console.error("MongoDB findOne failed in production:", err.message);
+          throw err;
+        }
+        console.error("MongoDB findOne failed (non-production):", err.message);
+        throw err;
       }
     },
     async save(doc) {
-      if (useFallback) return fallback.save(doc);
       try {
         if (typeof doc.save === "function") return await doc.save();
         return await new model(doc).save();
       } catch (err) {
-        console.error("MongoDB save failed — refusing to report success:", err.message);
-        useFallback = true;
+        console.error("MongoDB save failed:", err.message);
+        throw err;
+      }
+    },
+    async deleteOne(query) {
+      try {
+        return await model.deleteOne(query);
+      } catch (err) {
+        if (isProduction) {
+          console.error("MongoDB deleteOne failed in production:", err.message);
+          throw err;
+        }
+        console.error("MongoDB deleteOne failed (non-production):", err.message);
+        throw err;
+      }
+    },
+    async updateOne(query, update) {
+      try {
+        return await model.updateOne(query, update);
+      } catch (err) {
+        if (isProduction) {
+          console.error("MongoDB updateOne failed in production:", err.message);
+          throw err;
+        }
+        console.error("MongoDB updateOne failed (non-production):", err.message);
+        throw err;
+      }
+    },
+    async countDocuments(query) {
+      try {
+        return await model.countDocuments(query);
+      } catch (err) {
+        if (isProduction) {
+          console.error("MongoDB countDocuments failed in production:", err.message);
+          throw err;
+        }
+        console.error("MongoDB countDocuments failed (non-production):", err.message);
         throw err;
       }
     },
     async stats() {
-      if (useFallback) return fallback.stats();
       try {
         const transfers = await model.countDocuments({});
         const result = await model.aggregate([
@@ -270,12 +330,11 @@ function mongoWrapper(model) {
         return { files: result[0]?.files || 0, transfers };
       } catch (err) {
         if (isProduction) {
-          console.error("MongoDB stats failed in production — refusing to fall back to in-memory store");
+          console.error("MongoDB stats failed in production:", err.message);
           throw err;
         }
-        console.log("MongoDB stats failed — switching to in-memory store (non-production)");
-        useFallback = true;
-        return fallback.stats();
+        console.error("MongoDB stats failed (non-production):", err.message);
+        throw err;
       }
     },
   };
@@ -489,17 +548,40 @@ app.use((req, res, next) => {
 });
 
 /* --------------------------------
-   MongoDB Connection (with fallback)
+   MongoDB Connection (with production safety)
 ------------------------------- */
 
 async function initStore() {
+  const isProduction = process.env.NODE_ENV === 'production' || process.env.REQUIRE_DURABLE_STORE === 'true';
+  
   try {
-    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+    await mongoose.connect(process.env.MONGO_URI, { 
+      serverSelectionTimeoutMS: 10000,
+      maxPoolSize: 10 
+    });
     console.log("MongoDB Connected");
+    
+    // Ensure indexes are created before verifying
+    await FileModel.init();
+    
+    // Verify unique file_id index exists
+    const indexes = await FileModel.collection.indexes();
+    const hasFileIdIndex = indexes.some(idx => idx.key && idx.key.file_id === 1);
+    if (!hasFileIdIndex) {
+      throw new Error("Required unique index on file_id not found in MongoDB");
+    }
+    
     store = mongoWrapper(FileModel);
+    return true;
   } catch (err) {
-    console.log("MongoDB unavailable — using in-memory store");
+    if (isProduction) {
+      console.error("FATAL: MongoDB connection failed in production mode:", err.message);
+      console.error("Server cannot start without durable storage. Set NODE_ENV=development to allow in-memory fallback.");
+      process.exit(1);
+    }
+    console.log("MongoDB unavailable — using in-memory store (non-production only)");
     store = new MemoryStore();
+    return false;
   }
 }
 
@@ -516,6 +598,52 @@ function startExpiryCleanup() {
   run().catch(() => {});
   setInterval(run, CLEANUP_INTERVAL_MS);
 
+  // Retry failed cleanups every 5 minutes
+  setInterval(async () => {
+    try {
+      console.log("[Cleanup] Running retry for previously failed cleanups...");
+      const retryCutoff = new Date(Date.now() - CLEANUP_INTERVAL_MS * 5);
+      const retryFiles = await store.find({
+        expiry_time: { $lt: new Date() },
+        cleanup_retry_at: { $lte: new Date(), $gt: retryCutoff }
+      });
+      if (retryFiles.length > 0) {
+        console.log(`[Cleanup] Found ${retryFiles.length} files to retry`);
+        for (const file of retryFiles) {
+          try {
+            const keys = await collectShareStorageKeys(file);
+            let allDeleted = true;
+            for (const key of keys) {
+              const exists = await fileExists(key);
+              if (!exists) continue;
+              const deleted = await deleteFile(key);
+              if (deleted) {} else allDeleted = false;
+            }
+            if (allDeleted) {
+              const result = await store.deleteOne({ file_id: file.file_id, expiry_time: { $lt: new Date() } });
+              if (result.deletedCount > 0) {
+                console.log(`[Cleanup] Retry successful for ${file.file_id}`);
+              }
+            } else {
+              await store.updateOne(
+                { file_id: file.file_id },
+                { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS), cleanup_last_error: "PHYSICAL_DELETE_FAILED_RETRY" } }
+              ).catch(() => {});
+            }
+          } catch (err) {
+            console.error(`[Cleanup] Retry failed for ${file.file_id}:`, err.message);
+            await store.updateOne(
+              { file_id: file.file_id },
+              { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS * 2), cleanup_last_error: err.message } }
+            ).catch(() => {});
+          }
+        }
+      }
+    } catch (err) {
+      console.error("[Cleanup] Retry cleanup failed:", err);
+    }
+  }, 5 * 60 * 1000);
+
   cron.schedule('0 * * * *', async () => {
     try {
       console.log("[Cleanup] Running deep cleanup for orphaned local files...");
@@ -531,57 +659,98 @@ async function collectShareStorageKeys(file) {
   const keys = new Set();
   if (file.files && Array.isArray(file.files)) {
     for (const f of file.files) {
-      try {
-        if (f.enc_file_url && f.enc_file_name) keys.add((await decryptFileMetadata(file, f)).storageKey);
-        else if (f.file_url) keys.add(f.file_url);
-      } catch (e) { console.error("[Cleanup] metadata read failed:", file.file_id, e.message); }
+      if (f.enc_file_url && f.enc_file_name) {
+        // Propagate metadata resolution failures - do not catch here
+        const { storageKey } = await decryptFileMetadata(file, f);
+        keys.add(storageKey);
+      } else if (f.file_url) {
+        keys.add(f.file_url);
+      }
     }
   } else if (file.file_name === "text" && file.enc_file_url) {
-    try { keys.add((await decrypt(Buffer.from(file.enc_file_url, "base64"), textAad(file.file_id, "url"))).toString("utf8")); } catch (e) { console.error("[Cleanup] text key decrypt failed:", file.file_id, e.message); }
+    // Use textAadCandidatesForIds for proper AAD compatibility
+    const ids = [file.internal_id, file.file_id].filter(Boolean);
+    const candidates = textAadCandidatesForIds(ids);
+    let decrypted = false;
+    for (const candidate of candidates) {
+      try {
+        keys.add((await decrypt(Buffer.from(file.enc_file_url, "base64"), candidate.aad)).toString("utf8"));
+        decrypted = true;
+        break;
+      } catch (e) {
+        // Try next candidate
+      }
+    }
+    if (!decrypted) {
+      throw new EncryptionError("Text storage key decryption failed", "DECRYPT_AUTH_FAILED");
+    }
   } else if (file.file_url) {
     keys.add(file.file_url);
   }
   return [...keys].filter(k => typeof k === "string" && /^[a-f0-9]{64}$/.test(k));
 }
 
+// Cleanup mutex to prevent overlapping executions
+let cleanupRunning = false;
+
 async function cleanupExpiredFiles() {
-  const now = new Date();
-  const expiredFiles = await store.find({ expiry_time: { $lt: now } });
-  let deletedCount = 0, localDeleted = 0;
-  for (const file of expiredFiles) {
-    try {
-      let metadataFailed = false;
-      const keys = await collectShareStorageKeys(file).catch((error) => {
-        metadataFailed = true;
-        console.error(`[Cleanup] metadata resolution failed for ${file.file_id}:`, error.message);
-        return [];
-      });
-      let allDeleted = !metadataFailed;
-      for (const key of keys) {
-        const exists = await fileExists(key);
-        if (!exists) continue;
-        const deleted = await deleteFile(key);
-        if (deleted) localDeleted++; else allDeleted = false;
-      }
-      if (allDeleted) {
-        await store.deleteOne({ file_id: file.file_id, expiry_time: { $lt: new Date() } });
-        deletedCount++;
-      } else {
+  // Prevent overlapping cleanup executions
+  if (cleanupRunning) {
+    console.log("[Cleanup] Skipping: previous cleanup still running");
+    return { deletedCount: 0, localDeleted: 0 };
+  }
+  cleanupRunning = true;
+  
+  try {
+    const now = new Date();
+    const expiredFiles = await store.find({ expiry_time: { $lt: now } });
+    let deletedCount = 0, localDeleted = 0;
+    
+    for (const file of expiredFiles) {
+      try {
+        // Immediately block receive/download access by checking expiry
+        // The API layer already checks expiry_time, so expired codes are already inaccessible
+        
+        const keys = await collectShareStorageKeys(file);
+        let allDeleted = true;
+        
+        for (const key of keys) {
+          const exists = await fileExists(key);
+          if (!exists) continue;
+          const deleted = await deleteFile(key);
+          if (deleted) localDeleted++; else allDeleted = false;
+        }
+        
+        if (allDeleted) {
+          // Only delete the MongoDB record if expiry_time is still in the past (race condition safety)
+          const result = await store.deleteOne({ file_id: file.file_id, expiry_time: { $lt: new Date() } });
+          if (result.deletedCount > 0) {
+            deletedCount++;
+          }
+        } else {
+          await store.updateOne(
+            { file_id: file.file_id },
+            { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS), cleanup_last_error: "PHYSICAL_DELETE_FAILED" } }
+          ).catch(err => {
+            console.error(`[Cleanup] Failed to update retry metadata for ${file.file_id}:`, err.message);
+          });
+          console.error(`[Cleanup] Deferred DB delete for ${file.file_id}: physical deletion incomplete`);
+        }
+      } catch (err) {
+        // Metadata resolution failure or other error - preserve record for retry
+        console.error(`[Cleanup] Failed to process expired file ${file.file_id}:`, err.message);
         await store.updateOne(
           { file_id: file.file_id },
-          { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS), cleanup_last_error: metadataFailed ? "METADATA_UNAVAILABLE" : "PHYSICAL_DELETE_FAILED" } }
-        ).catch(() => {});
-        console.error(`[Cleanup] Deferred DB delete for ${file.file_id}: physical deletion or metadata resolution incomplete`);
+          { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS), cleanup_last_error: err.message } }
+        ).catch(updateErr => {
+          console.error(`[Cleanup] Failed to update retry metadata for ${file.file_id}:`, updateErr.message);
+        });
       }
-    } catch (err) {
-      console.error(`[Cleanup] Failed to delete expired file ${file.file_id}:`, err.message);
-      await store.updateOne(
-        { file_id: file.file_id },
-        { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS), cleanup_last_error: err.message } }
-      ).catch(() => {});
     }
+    return { deletedCount, localDeleted };
+  } finally {
+    cleanupRunning = false;
   }
-  return { deletedCount, localDeleted };
 }
 
 async function cleanupOrphanedLocalFiles() {
@@ -590,8 +759,65 @@ async function cleanupOrphanedLocalFiles() {
     const localFiles = await listFiles();
     let deletedCount = 0;
     
+    // Get active reservations to protect files being uploaded
+    const { reservations } = require("./services/localStorage");
+    const activeReservationKeys = new Set();
+    for (const [, reservation] of reservations.entries()) {
+      if (reservation.storageKey) {
+        activeReservationKeys.add(reservation.storageKey);
+      }
+    }
+    
+    // Get active upload sessions to protect files being uploaded
+    const activeUploadSessionKeys = new Set();
+    for (const [, session] of uploadSessions.entries()) {
+      if (session.storageKey) {
+        activeUploadSessionKeys.add(session.storageKey);
+      }
+    }
+    
+    // Get files with pending cleanup (recently expired but not yet cleaned)
+    const recentCutoff = new Date(Date.now() - CLEANUP_INTERVAL_MS * 2);
+    const pendingCleanupFiles = await store.find({ 
+      expiry_time: { $lt: new Date() },
+      cleanup_retry_at: { $gt: recentCutoff }
+    });
+    const pendingKeys = new Set();
+    for (const file of pendingCleanupFiles) {
+      try {
+        const keys = await collectShareStorageKeys(file);
+        keys.forEach(k => pendingKeys.add(k));
+      } catch (e) {
+        // If we can't resolve keys, be conservative and don't delete
+      }
+    }
+    
+    // Also protect files that are referenced by non-expired records
+    const activeRecords = await store.find({ expiry_time: { $gte: new Date() } });
+    const activeRecordKeys = new Set();
+    for (const record of activeRecords) {
+      try {
+        const keys = await collectShareStorageKeys(record);
+        keys.forEach(k => activeRecordKeys.add(k));
+      } catch (e) {
+        // If we can't resolve keys, be conservative
+      }
+    }
+    
     for (const storageKey of localFiles) {
-      // Check if this key exists in any file record
+      // Skip files with active reservations
+      if (activeReservationKeys.has(storageKey)) continue;
+      
+      // Skip files with active upload sessions
+      if (activeUploadSessionKeys.has(storageKey)) continue;
+      
+      // Skip files pending cleanup
+      if (pendingKeys.has(storageKey)) continue;
+      
+      // Skip files referenced by active (non-expired) records
+      if (activeRecordKeys.has(storageKey)) continue;
+      
+      // Check if this key exists in any file record (fallback check)
       const storageKeyHash = hashStorageKey(storageKey);
       const fileRecord = await store.findOne({
         $or: [
@@ -618,14 +844,35 @@ async function cleanupOrphanedLocalFiles() {
   }
 }
 
-initStore().then(() => {
-  initializeStorage();
-  startExpiryCleanup();
-  const PORT = process.env.PORT || 5000;
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
-});
+// Application startup with proper initialization order
+async function startServer() {
+  try {
+    // 1. Connect to MongoDB and verify database readiness
+    const mongoConnected = await initStore();
+    
+    // 2. Await storage initialization
+    await initializeStorage();
+    
+    // 3. Recover persisted reservations (already done in initializeStorage)
+    
+    // 4. Start expiry cleanup
+    startExpiryCleanup();
+    
+    // 5. Start accepting HTTP requests
+    const PORT = process.env.PORT || 5000;
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      if (!mongoConnected) {
+        console.warn("WARNING: Running with in-memory store (non-production only)");
+      }
+    });
+  } catch (err) {
+    console.error("FATAL: Server startup failed:", err.message);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 /* --------------------------------
    Multer Configuration

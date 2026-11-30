@@ -103,7 +103,18 @@ const fileSchema = new mongoose.Schema({
   created_at: {
     type: Date,
     default: Date.now
+  },
+  cleanup_retry_at: {
+    type: Date
+  },
+  cleanup_last_error: {
+    type: String
   }
 });
+
+// Index for expiry cleanup queries
+fileSchema.index({ expiry_time: 1 });
+// Index for cleanup retry queries
+fileSchema.index({ cleanup_retry_at: 1 });
 
 module.exports = mongoose.model("File", fileSchema);

@@ -63,9 +63,35 @@ function useFilePreview(file: ReceivedFile) {
 
 /* ─── Forward popover ────────────────────────────────── */
 
-function ForwardPopover({ onClose }: { onClose: () => void }) {
-  const code = Math.floor(1000 + Math.random() * 9000).toString(); // temporary forward UI code
+function ForwardPopover({ file, onClose }: { file: ReceivedFile; onClose: () => void }) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const url = file.file_url.startsWith("http") ? file.file_url : `${API}${file.file_url.startsWith("/") ? "" : "/"}${file.file_url}`;
+        const source = await fetch(url);
+        if (!source.ok) throw new Error("Could not read the received file");
+        const blob = await source.blob();
+        const form = new FormData();
+        form.append("files", blob, file.file_name);
+        const response = await fetch(`${API}/api/upload`, { method: "POST", body: form });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not forward the file");
+        if (cancelled) return;
+        setCode(String(data.code || ""));
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not forward the file");
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [file.file_name, file.file_url]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(code).catch(() => {});
@@ -96,31 +122,41 @@ function ForwardPopover({ onClose }: { onClose: () => void }) {
       }}
     >
       <span>Forward code:</span>
-      <span
-        style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: "16px",
-          fontWeight: 700,
-          color: "var(--primary-teal)",
-          letterSpacing: "0.08em",
-        }}
-      >
-        {code}
-      </span>
-      <button
-        onClick={handleCopy}
-        style={{
-          fontSize: "11px",
-          color: copied ? "var(--primary-teal)" : "var(--secondary-blue)",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          textDecoration: "underline",
-          fontFamily: "var(--font-sans)",
-        }}
-      >
-        {copied ? "Copied!" : "Copy"}
-      </button>
+      {busy ? (
+        <span style={{ color: "var(--text-muted)" }}>Creating...</span>
+      ) : error ? (
+        <span style={{ color: "var(--danger)" }}>{error}</span>
+      ) : (
+        <>
+          <span
+            id="forward-code"
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "16px",
+              fontWeight: 700,
+              color: "var(--primary-teal)",
+              letterSpacing: "0.08em",
+            }}
+          >
+            {code}
+          </span>
+          <button
+            id="btn-copy-forward-code"
+            onClick={handleCopy}
+            style={{
+              fontSize: "11px",
+              color: copied ? "var(--primary-teal)" : "var(--secondary-blue)",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              textDecoration: "underline",
+              fontFamily: "var(--font-sans)",
+            }}
+          >
+            {copied ? "Copied!" : "Copy"}
+          </button>
+        </>
+      )}
       <button
         onClick={onClose}
         style={{
@@ -403,6 +439,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
         {/* Forward */}
         <div ref={forwardRef} style={{ flex: 1, position: "relative" }}>
           <button
+            id="btn-forward"
             onClick={() => setShowForward((v) => !v)}
             style={{
               width: "100%",
@@ -438,7 +475,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
           </button>
 
           {showForward && (
-            <ForwardPopover onClose={() => setShowForward(false)} />
+            <ForwardPopover file={file} onClose={() => setShowForward(false)} />
           )}
         </div>
       </div>

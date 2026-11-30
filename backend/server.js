@@ -44,6 +44,7 @@ const {
   fileMetadataAadCandidatesForIds,
   fileContentAadCandidatesForIds,
   textAad,
+  textAadCandidatesForIds,
 } = require("./services/aad");
 const {
   STORAGE_ROOT,
@@ -74,19 +75,59 @@ const {
   DiskSpaceError,
   MAX_FILE_SIZE,
   MAX_CONCURRENT_PROCESSING_JOBS,
+  reserveQuota: reserveStorageQuota,
+  releaseReservation: releaseStorageReservation,
+  commitReservation: commitStorageReservation,
 } = require("./services/localStorage");
 const { StreamingUploadHandler, StreamingUploadError } = require("./services/streamingUpload");
 
 const SHARE_EXPIRY_MS = parseInt(process.env.SHARE_EXPIRY_MS || "900000", 10);
-const CLEANUP_INTERVAL_MS = parseInt(process.env.CLEANUP_INTERVAL || "30000", 10);
+const CLEANUP_INTERVAL_MS = parseInt(process.env.CLEANUP_INTERVAL || process.env.CLEANUP_INTERVAL_MS || "30000", 10);
 const MAX_CONCURRENT_UPLOADS = parseInt(process.env.MAX_CONCURRENT_UPLOADS || "3", 10);
 const MAX_CONCURRENT_DOWNLOADS = parseInt(process.env.MAX_CONCURRENT_DOWNLOADS || "5", 10);
+const MAX_CONCURRENT_PROCESSING = parseInt(process.env.MAX_CONCURRENT_PROCESSING_JOBS || "2", 10);
 let activeUploads = 0;
 let activeDownloads = 0;
+let activeProcessing = 0;
 function acquireUploadSlot() { if (activeUploads >= MAX_CONCURRENT_UPLOADS) return false; activeUploads++; return true; }
 function releaseUploadSlot() { activeUploads = Math.max(0, activeUploads - 1); }
 function acquireDownloadSlot() { if (activeDownloads >= MAX_CONCURRENT_DOWNLOADS) return false; activeDownloads++; return true; }
 function releaseDownloadSlot() { activeDownloads = Math.max(0, activeDownloads - 1); }
+function acquireProcessingSlot() { if (activeProcessing >= MAX_CONCURRENT_PROCESSING) return false; activeProcessing++; return true; }
+function releaseProcessingSlot() { activeProcessing = Math.max(0, activeProcessing - 1); }
+
+const CODE_ACCESS_WINDOW_MS = 60 * 1000;
+const CODE_ACCESS_PER_IP_LIMIT = parseInt(process.env.CODE_ACCESS_PER_IP_LIMIT || "24", 10);
+const CODE_ACCESS_GLOBAL_LIMIT = parseInt(process.env.CODE_ACCESS_GLOBAL_LIMIT || "240", 10);
+const CODE_ACCESS_BLOCK_MS = 15 * 60 * 1000;
+const codeAccessIp = new Map();
+let codeAccessGlobal = { requests: [], blockedUntil: 0 };
+
+function checkCodeAccessLimit(ip) {
+  const now = Date.now();
+  if (codeAccessGlobal.blockedUntil > now || codeAccessIp.get(ip)?.blockedUntil > now) {
+    const blockedUntil = Math.max(codeAccessGlobal.blockedUntil, codeAccessIp.get(ip)?.blockedUntil || 0);
+    return { allowed: false, retryAfter: Math.max(1, Math.ceil((blockedUntil - now) / 1000)) };
+  }
+
+  codeAccessGlobal.requests = codeAccessGlobal.requests.filter(t => now - t < CODE_ACCESS_WINDOW_MS);
+  const ipRecord = codeAccessIp.get(ip) || { requests: [], blockedUntil: 0 };
+  ipRecord.requests = ipRecord.requests.filter(t => now - t < CODE_ACCESS_WINDOW_MS);
+
+  if (codeAccessGlobal.requests.length >= CODE_ACCESS_GLOBAL_LIMIT || ipRecord.requests.length >= CODE_ACCESS_PER_IP_LIMIT) {
+    codeAccessGlobal.blockedUntil = now + CODE_ACCESS_BLOCK_MS;
+    ipRecord.blockedUntil = now + CODE_ACCESS_BLOCK_MS;
+    codeAccessGlobal.requests = [];
+    ipRecord.requests = [];
+    codeAccessIp.set(ip, ipRecord);
+    return { allowed: false, retryAfter: CODE_ACCESS_BLOCK_MS / 1000 };
+  }
+
+  codeAccessGlobal.requests.push(now);
+  ipRecord.requests.push(now);
+  codeAccessIp.set(ip, ipRecord);
+  return { allowed: true, retryAfter: 0 };
+}
 
 // Concurrency limiters for heavy operations
 const {
@@ -96,10 +137,38 @@ const {
 
 const app = express();
 app.set('trust proxy', 1);
-// Support both /route and /api/route for reverse-proxy compatibility
+// Support both /route and /api/route for reverse-proxy compatibility, including accidental double prefixes.
 app.use((req, _res, next) => {
-  if (req.url === '/api') { req.url = '/'; }
-  else if (req.url.startsWith('/api/')) { req.url = req.url.substring(4); }
+  while (req.url === '/api' || req.url.startsWith('/api/')) {
+    req.url = req.url === '/api' ? '/' : req.url.substring(4);
+  }
+  next();
+});
+
+app.use((req, res, next) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (/^\/(receive|receive-text-e2ee|download|download-e2ee|download-zip)(\/|$)/.test(req.path)) {
+    const limit = checkCodeAccessLimit(clientIp);
+    if (!limit.allowed) {
+      res.set("Retry-After", String(limit.retryAfter));
+      return res.status(429).json({ error: "Too many code attempts. Please wait before trying again.", code: "CODE_ATTEMPT_LIMITED", retryAfter: limit.retryAfter });
+    }
+  }
+  if (req.method === 'POST' && (/^\/(convert|compress|image-tools|pdf)\//.test(req.path) || req.path === '/convert-pdf-to-docx')) {
+    if (!acquireProcessingSlot()) {
+      res.set("Retry-After", "15");
+      return res.status(429).json({ error: "Too many concurrent processing jobs", code: "PROCESSING_CONCURRENCY_LIMIT", retryAfter: 15 });
+    }
+    let released = false;
+    const done = () => {
+      if (released) return;
+      released = true;
+      releaseProcessingSlot();
+    };
+    res.on('finish', done);
+    res.on('close', done);
+    req.on('aborted', done);
+  }
   next();
 });
 
@@ -115,6 +184,14 @@ class MemoryStore {
     }
     return null;
   }
+  async find(query) {
+    // Support expiry_time $lt queries for cleanup
+    if (query.expiry_time && query.expiry_time.$lt) {
+      const now = query.expiry_time.$lt;
+      return Array.from(this._data.values()).filter(v => v.expiry_time && new Date(v.expiry_time) < now);
+    }
+    return [];
+  }
   async save(doc) {
     this._data.set(doc.file_id, doc);
     return doc;
@@ -127,6 +204,27 @@ class MemoryStore {
     }
     return { files, transfers: this._data.size };
   }
+  async deleteOne(query) {
+    for (const [key, v] of this._data.entries()) {
+      if (Object.keys(query).every(k => v[k] === query[k])) {
+        this._data.delete(key);
+        return { deletedCount: 1 };
+      }
+    }
+    return { deletedCount: 0 };
+  }
+  async updateOne(query, update) {
+    for (const [key, v] of this._data.entries()) {
+      if (Object.keys(query).every(k => v[k] === query[k])) {
+        Object.assign(v, update.$set || update);
+        return { modifiedCount: 1 };
+      }
+    }
+    return { modifiedCount: 0 };
+  }
+  async countDocuments() {
+    return this._data.size;
+  }
 }
 
 let store;
@@ -134,13 +232,18 @@ let store;
 function mongoWrapper(model) {
   const fallback = new MemoryStore();
   let useFallback = false;
+  const isProduction = process.env.NODE_ENV === 'production';
   return {
     async findOne(query) {
       if (useFallback) return fallback.findOne(query);
       try {
         return await model.findOne(query);
       } catch (err) {
-        console.log("MongoDB query failed — switching to in-memory store");
+        if (isProduction) {
+          console.error("MongoDB query failed in production — refusing to fall back to in-memory store");
+          throw err;
+        }
+        console.log("MongoDB query failed — switching to in-memory store (non-production)");
         useFallback = true;
         return fallback.findOne(query);
       }
@@ -166,7 +269,11 @@ function mongoWrapper(model) {
         ]);
         return { files: result[0]?.files || 0, transfers };
       } catch (err) {
-        console.log("MongoDB stats failed — switching to in-memory store");
+        if (isProduction) {
+          console.error("MongoDB stats failed in production — refusing to fall back to in-memory store");
+          throw err;
+        }
+        console.log("MongoDB stats failed — switching to in-memory store (non-production)");
         useFallback = true;
         return fallback.stats();
       }
@@ -199,6 +306,19 @@ async function decryptFileMetadata(file, entry) {
     } catch (error) { lastError = error; }
   }
   throw lastError || new EncryptionError("File metadata authentication failed", "DECRYPT_AUTH_FAILED");
+}
+
+async function decryptTextRecord(file, encryptedText, part = null) {
+  const ids = [file.internal_id, file.file_id].filter(Boolean);
+  let lastError;
+  for (const candidate of textAadCandidatesForIds(ids, part)) {
+    try {
+      return (await decrypt(encryptedText, candidate.aad)).toString("utf8");
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new EncryptionError("Text authentication failed", "DECRYPT_AUTH_FAILED");
 }
 
 async function prepareVerifiedDownload(storageKey, file, hints = {}) {
@@ -275,7 +395,10 @@ const corsOptions = {
     const normalized = normalizeOrigin(origin);
 
     // Reflect the exact origin because credentials: true forbids "*".
-    if (allowedOriginSet.has(normalized)) {
+    if (allowedOriginSet.has(normalized) || (
+      process.env.NODE_ENV !== 'production' &&
+      /^(http|https):\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(normalized)
+    )) {
       console.log(`[CORS] Allowed origin: ${origin}`);
       return callback(null, origin);
     }
@@ -423,12 +546,17 @@ async function collectShareStorageKeys(file) {
 
 async function cleanupExpiredFiles() {
   const now = new Date();
-  const expiredFiles = await FileModel.find({ expiry_time: { $lt: now } }).lean();
+  const expiredFiles = await store.find({ expiry_time: { $lt: now } });
   let deletedCount = 0, localDeleted = 0;
   for (const file of expiredFiles) {
     try {
-      const keys = await collectShareStorageKeys(file);
-      let allDeleted = true;
+      let metadataFailed = false;
+      const keys = await collectShareStorageKeys(file).catch((error) => {
+        metadataFailed = true;
+        console.error(`[Cleanup] metadata resolution failed for ${file.file_id}:`, error.message);
+        return [];
+      });
+      let allDeleted = !metadataFailed;
       for (const key of keys) {
         const exists = await fileExists(key);
         if (!exists) continue;
@@ -436,13 +564,21 @@ async function cleanupExpiredFiles() {
         if (deleted) localDeleted++; else allDeleted = false;
       }
       if (allDeleted) {
-        await FileModel.deleteOne({ file_id: file.file_id, expiry_time: { $lt: new Date() } });
+        await store.deleteOne({ file_id: file.file_id, expiry_time: { $lt: new Date() } });
         deletedCount++;
       } else {
-        console.error(`[Cleanup] Deferred DB delete for ${file.file_id}: physical file still present`);
+        await store.updateOne(
+          { file_id: file.file_id },
+          { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS), cleanup_last_error: metadataFailed ? "METADATA_UNAVAILABLE" : "PHYSICAL_DELETE_FAILED" } }
+        ).catch(() => {});
+        console.error(`[Cleanup] Deferred DB delete for ${file.file_id}: physical deletion or metadata resolution incomplete`);
       }
     } catch (err) {
       console.error(`[Cleanup] Failed to delete expired file ${file.file_id}:`, err.message);
+      await store.updateOne(
+        { file_id: file.file_id },
+        { $set: { cleanup_retry_at: new Date(Date.now() + CLEANUP_INTERVAL_MS), cleanup_last_error: err.message } }
+      ).catch(() => {});
     }
   }
   return { deletedCount, localDeleted };
@@ -457,14 +593,14 @@ async function cleanupOrphanedLocalFiles() {
     for (const storageKey of localFiles) {
       // Check if this key exists in any file record
       const storageKeyHash = hashStorageKey(storageKey);
-      const fileRecord = await FileModel.findOne({
+      const fileRecord = await store.findOne({
         $or: [
           { "files.storage_key_hash": storageKeyHash },
           { storage_key_hash: storageKeyHash },
           { "files.file_url": storageKey },
           { file_url: storageKey },
         ]
-      }).lean();
+      });
       
       if (!fileRecord) {
         const deleted = await deleteFile(storageKey);
@@ -518,8 +654,12 @@ const streamingUploadHandler = new StreamingUploadHandler({
 
 const CODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const CODE_LENGTH = 4;
+const forcedCodes = process.env.NODE_ENV === 'test' && process.env.TEST_FORCED_CODES
+  ? process.env.TEST_FORCED_CODES.split(',').filter(code => /^[A-Za-z0-9]{4}$/.test(code))
+  : [];
 
 function generateRandomCode() {
+  if (forcedCodes.length > 0) return forcedCodes.shift();
   const bytes = crypto.randomBytes(CODE_LENGTH);
   let code = '';
   for (let i = 0; i < CODE_LENGTH; i++) {
@@ -676,6 +816,7 @@ app.post("/upload", async (req, res) => {
     if (error instanceof StreamingUploadError) return res.status(error.statusCode || 400).json({ error: error.message, code: error.code });
     if (error instanceof EncryptionError) return res.status(500).json({ error: "Encryption failed", code: error.code });
     if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }
+    if (error instanceof DiskSpaceError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Insufficient disk space", code: error.code }); }
     if (error instanceof FileTooLargeError) return res.status(413).json({ error: "File too large", code: error.code });
     if (!res.headersSent) res.status(500).json({ error: "Upload failed" });
   } finally {
@@ -803,11 +944,23 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
 
 app.get("/download-e2ee/:code/:index", async (req, res) => {
   let downloadSlotAcquired = false;
+  let slotReleased = false;
+  const releaseSlot = () => {
+    if (slotReleased) return;
+    slotReleased = true;
+    if (downloadSlotAcquired) { downloadSlotAcquired = false; releaseDownloadSlot(); }
+  };
   try {
+    if (!acquireDownloadSlot()) {
+      res.set("Retry-After", "15");
+      return res.status(429).json({ error: "Too many concurrent downloads", code: "DOWNLOAD_CONCURRENCY_LIMIT", retryAfter: 15 });
+    }
+    downloadSlotAcquired = true;
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const rateLimit = checkDownloadRateLimit(clientIp);
     
     if (!rateLimit.allowed) {
+      res.set("Retry-After", String(rateLimit.retryAfter));
       return res.status(429).json({ 
         error: "Too many download attempts. Please wait before trying again.",
         code: "RATE_LIMITED",
@@ -872,15 +1025,20 @@ app.get("/download-e2ee/:code/:index", async (req, res) => {
       "X-Chunk-Count": fileEntry.chunk_count || 1,
     });
     
-    stream.pipe(res);
-    
+    res.on('finish', releaseSlot);
+    res.on('close', releaseSlot);
     stream.on('error', (err) => {
       console.error("[E2EE Download] Stream error:", err);
+      releaseSlot();
       if (!res.headersSent) {
         res.status(500).json({ error: "Download failed" });
+      } else {
+        res.destroy(err);
       }
     });
+    stream.pipe(res);
   } catch (error) {
+    releaseSlot();
     console.error("[E2EE Download] Error:", error);
     if (error instanceof EncryptionError) {
       return res.status(500).json({ error: "Decryption failed", code: error.code });
@@ -1385,6 +1543,8 @@ app.get("/receive-text-e2ee/:code", async (req, res) => {
 ------------------------------- */
 
 app.post("/resend", upload.single("file"), async (req, res) => {
+  let reservationId = null;
+  let storageKey = null;
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded" });
@@ -1404,21 +1564,23 @@ app.post("/resend", upload.single("file"), async (req, res) => {
       return res.status(413).json({ error: `File too large. Maximum size: ${MAX_FILE_SIZE} bytes` });
     }
     
-    await checkQuota(req.file.size);
-    
-    const storageKey = generateStorageKey();
-    const associatedData = fileContentAad(fileId, FILE_AAD_VERSION);
+    const internalId = crypto.randomBytes(16).toString("hex");
+    reservationId = await reserveStorageQuota(req.file.size + TAG_SIZE + 64, { purpose: 'resend' });
+
+    storageKey = generateStorageKey();
+    const associatedData = fileContentAad(internalId, FILE_AAD_VERSION);
 
     const encryptedBuffer = await encrypt(req.file.buffer, associatedData);
 
     await fs.promises.writeFile(getPartialPath(storageKey), encryptedBuffer, { flag: "w", mode: 0o600 });
     await finalizeUpload(storageKey, encryptedBuffer.length);
 
-    const encFileName = await encrypt(Buffer.from(req.file.originalname, "utf8"), fileMetadataNameAad(fileId, FILE_AAD_VERSION));
-    const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), fileMetadataUrlAad(fileId, FILE_AAD_VERSION));
+    const encFileName = await encrypt(Buffer.from(req.file.originalname, "utf8"), fileMetadataNameAad(internalId, FILE_AAD_VERSION));
+    const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), fileMetadataUrlAad(internalId, FILE_AAD_VERSION));
 
     const newFile = {
       file_id: fileId,
+      internal_id: internalId,
       files: [{
         enc_file_name: encFileName.toString("base64"),
         enc_file_url: encFileUrl.toString("base64"),
@@ -1440,23 +1602,30 @@ app.post("/resend", upload.single("file"), async (req, res) => {
     };
 
     await store.save(newFile);
+    commitStorageReservation(reservationId);
+    reservationId = null;
 
     res.json({
       message: "File resent successfully",
       code: fileId,
       files: [{
-        file_name: newFile.files[0].enc_file_name,
-        file_url: newFile.files[0].enc_file_url,
+        file_name: req.file.originalname,
+        file_url: `/download/${fileId}/0`,
         file_size: req.file.size,
       }],
     });
   } catch (error) {
+    if (reservationId) releaseStorageReservation(reservationId);
+    if (storageKey) await deleteFile(storageKey).catch(() => {});
     console.error(error);
     if (error instanceof EncryptionError) {
       return res.status(500).json({ error: "Encryption failed", code: error.code });
     }
     if (error instanceof QuotaExceededError) {
       return res.status(507).json({ error: "Storage quota exceeded", code: error.code });
+    }
+    if (error instanceof DiskSpaceError) {
+      return res.status(507).json({ error: "Insufficient disk space", code: error.code });
     }
     if (error instanceof FileTooLargeError) {
       return res.status(413).json({ error: "File too large", code: error.code });
@@ -1470,7 +1639,20 @@ app.post("/resend", upload.single("file"), async (req, res) => {
 ------------------------------- */
 
 app.post("/share-text", async (req, res) => {
+  let reservationId = null;
+  let uploadSlotAcquired = false;
   try {
+    const rl = checkShareTextRateLimit(req.ip || req.socket.remoteAddress || "unknown");
+    if (!rl.allowed) {
+      res.set("Retry-After", String(rl.retryAfter));
+      return res.status(429).json({ error: "Too many text share attempts", code: "RATE_LIMITED", retryAfter: rl.retryAfter });
+    }
+    if (!acquireUploadSlot()) {
+      res.set("Retry-After", "15");
+      return res.status(429).json({ error: "Too many concurrent uploads", code: "UPLOAD_CONCURRENCY_LIMIT", retryAfter: 15 });
+    }
+    uploadSlotAcquired = true;
+
     if (!req.body.text) {
       return res.status(400).send("Text required");
     }
@@ -1479,12 +1661,15 @@ app.post("/share-text", async (req, res) => {
     if (textBuffer.length > MAX_FILE_SIZE) {
       return res.status(413).json({ error: "Text too large", code: "TEXT_TOO_LARGE" });
     }
+    const internalId = crypto.randomBytes(16).toString("hex");
+    reservationId = await reserveStorageQuota(textBuffer.length, { purpose: 'text' });
 
     const newText = await saveWithUniqueCode(async () => {
       const textId = await generateUniqueCode();
-      const encryptedText = await encrypt(textBuffer, textAad(textId));
+      const encryptedText = await encrypt(textBuffer, textAad(internalId));
       return {
         file_id: textId,
+        internal_id: internalId,
         file_name: "text",
         file_url: encryptedText.toString("base64"),
         file_size: textBuffer.length,
@@ -1492,19 +1677,28 @@ app.post("/share-text", async (req, res) => {
         expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
         is_encrypted: true,
         encryption_version: 1,
+        aad_version: FILE_AAD_VERSION,
+        metadata_format: FILE_METADATA_FORMAT,
       };
     });
+    commitStorageReservation(reservationId);
+    reservationId = null;
 
     res.json({
       message: "Text shared successfully",
       code: newText.file_id,
     });
   } catch (error) {
+    if (reservationId) releaseStorageReservation(reservationId);
     console.error(error);
+    if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }
+    if (error instanceof DiskSpaceError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Insufficient disk space", code: error.code }); }
     if (error instanceof EncryptionError) {
       return res.status(500).json({ error: "Encryption failed", code: error.code });
     }
     res.status(500).send("Text sharing failed");
+  } finally {
+    if (uploadSlotAcquired) releaseUploadSlot();
   }
 });
 
@@ -3140,9 +3334,9 @@ app.get("/receive/:code", async (req, res) => {
             for await (const chunk of stream) {
               chunks.push(chunk);
             }
-            text = (await decrypt(Buffer.concat(chunks), textAad(file.file_id))).toString("utf8");
+            text = await decryptTextRecord(file, Buffer.concat(chunks));
           } else {
-            text = (await decrypt(Buffer.from(file.file_url, "base64"), textAad(file.file_id))).toString("utf8");
+            text = await decryptTextRecord(file, Buffer.from(file.file_url, "base64"));
           }
         } catch (error) {
           console.error("[Receive] Text decryption failed:", error.message);
@@ -3319,6 +3513,16 @@ async function createDecryptedDownloadStream(storageKey, associatedData) {
 
 app.get("/download-zip/:code", async (req, res) => {
   let downloadSlotAcquired = false;
+  let slotReleased = false;
+  const verifiedTempPaths = [];
+  const verifiedReservations = [];
+  const releaseResources = () => {
+    if (slotReleased) return;
+    slotReleased = true;
+    for (const tempPath of verifiedTempPaths) removeVerifiedDownload(tempPath);
+    for (const reservationId of verifiedReservations) releaseStorageReservation(reservationId);
+    if (downloadSlotAcquired) { downloadSlotAcquired = false; releaseDownloadSlot(); }
+  };
   try {
     if (!acquireDownloadSlot()) {
       res.set("Retry-After", "15");
@@ -3372,42 +3576,50 @@ app.get("/download-zip/:code", async (req, res) => {
       }
       if (!storageKey || !(await fileExists(storageKey))) continue;
       if (file.is_encrypted) {
-        const ids=[file.internal_id,file.file_id].filter(Boolean);
-        let appended=false; let lastErr;
-        for (const id of ids) {
-          try {
-            const { stream } = await createDecryptedDownloadStream(storageKey, fileContentAad(id, FILE_AAD_VERSION));
-            archive.append(stream, { name: fileName }); appended=true; break;
-          } catch(e){ lastErr=e; if(e.code!=="DECRYPT_AUTH_FAILED"&&e.code!=="UNWRAP_AUTH_FAILED"&&e.code!=="FORMAT_INVALID") throw e; }
-        }
-        if(!appended) throw lastErr || new Error("Decrypt failed");
+        const verified = await prepareVerifiedDownload(storageKey, file);
+        verifiedTempPaths.push(verified.tempPath);
+        verifiedReservations.push(await reserveStorageQuota(verified.size, { purpose: 'verified-download' }));
+        archive.append(fs.createReadStream(verified.tempPath), { name: fileName });
       } else {
         const { stream } = await readStream(storageKey);
         archive.append(stream, { name: fileName });
       }
     }
 
-    let slotReleased = false;
-    const done = () => { if (!slotReleased) { slotReleased = true; if (downloadSlotAcquired) { downloadSlotAcquired = false; releaseDownloadSlot(); } } };
-    res.on("finish", done);
-    res.on("close", done);
+    res.on("finish", releaseResources);
+    res.on("close", releaseResources);
     await archive.finalize();
     FileModel.updateOne({ file_id: code }, { $inc: { download_count: 1 } }).catch(() => {});
   } catch (error) {
+    releaseResources();
     console.error("[Download ZIP] Error:", error);
-    if (downloadSlotAcquired) { downloadSlotAcquired = false; releaseDownloadSlot(); }
+    if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }
+    if (error instanceof DiskSpaceError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Insufficient disk space", code: error.code }); }
     if (!res.headersSent) res.status(500).json({ error: "ZIP download failed" });
   }
 });
 
 app.get("/download/:code/:index", async (req, res) => {
   let downloadSlotAcquired = false;
+  let verifiedReservationId = null;
+  let resourcesReleased = false;
+  const releaseResources = () => {
+    if (resourcesReleased) return;
+    resourcesReleased = true;
+    if (verifiedReservationId) { releaseStorageReservation(verifiedReservationId); verifiedReservationId = null; }
+    if (downloadSlotAcquired) { downloadSlotAcquired = false; releaseDownloadSlot(); }
+  };
   try {
-    // Rate limiting for brute-force protection
+    if (!acquireDownloadSlot()) {
+      res.set("Retry-After", "15");
+      return res.status(429).json({ error: "Too many concurrent downloads", code: "DOWNLOAD_CONCURRENCY_LIMIT", retryAfter: 15 });
+    }
+    downloadSlotAcquired = true;
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const rateLimit = checkDownloadRateLimit(clientIp);
     
     if (!rateLimit.allowed) {
+      res.set("Retry-After", String(rateLimit.retryAfter));
       return res.status(429).json({ 
         error: "Too many download attempts. Please wait before trying again.",
         code: "RATE_LIMITED",
@@ -3471,6 +3683,7 @@ app.get("/download/:code/:index", async (req, res) => {
       try {
         const verified = await prepareVerifiedDownload(storageKey, file);
         verifiedTempPath = verified.tempPath;
+        verifiedReservationId = await reserveStorageQuota(verified.size, { purpose: 'verified-download' });
         responseStream = fs.createReadStream(verifiedTempPath);
         contentLength = verified.size;
       } catch (error) {
@@ -3489,20 +3702,25 @@ app.get("/download/:code/:index", async (req, res) => {
       "Content-Length": contentLength,
     });
 
-    responseStream.pipe(res);
-
-    res.on("finish", () => removeVerifiedDownload(verifiedTempPath));
-    res.on("close", () => removeVerifiedDownload(verifiedTempPath));
-
+    res.on("finish", () => { removeVerifiedDownload(verifiedTempPath); releaseResources(); });
+    res.on("close", () => { removeVerifiedDownload(verifiedTempPath); releaseResources(); });
     responseStream.on('error', (err) => {
       console.error("[Download] Stream error:", err);
       removeVerifiedDownload(verifiedTempPath);
+      releaseResources();
       if (!res.headersSent) {
         res.status(500).json({ error: "Download failed" });
+      } else {
+        res.destroy(err);
       }
     });
+    responseStream.pipe(res);
   } catch (error) {
+    removeVerifiedDownload(verifiedTempPath);
+    releaseResources();
     console.error("[Download] Error:", error);
+    if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }
+    if (error instanceof DiskSpaceError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Insufficient disk space", code: error.code }); }
     if (error instanceof EncryptionError) {
       return res.status(500).json({ error: "Decryption failed", code: error.code });
     }

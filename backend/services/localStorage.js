@@ -25,17 +25,22 @@ const DOWNLOAD_TIMEOUT = parseInt(process.env.DOWNLOAD_TIMEOUT || '3600000', 10)
 const MAX_CONCURRENT_UPLOADS = parseInt(process.env.MAX_CONCURRENT_UPLOADS || '3', 10);
 const MAX_CONCURRENT_DOWNLOADS = parseInt(process.env.MAX_CONCURRENT_DOWNLOADS || '5', 10);
 const MAX_CONCURRENT_PROCESSING_JOBS = parseInt(process.env.MAX_CONCURRENT_PROCESSING_JOBS || '2', 10);
-const CLEANUP_INTERVAL = parseInt(process.env.CLEANUP_INTERVAL || '30000', 10); // 30 seconds
+const CLEANUP_INTERVAL = parseInt(process.env.CLEANUP_INTERVAL || process.env.CLEANUP_INTERVAL_MS || '30000', 10);
 const PARTIAL_UPLOAD_MAX_AGE = parseInt(process.env.PARTIAL_UPLOAD_MAX_AGE || '3600000', 10); // 1 hour
 const MIN_FREE_DISK_BYTES = parseInt(process.env.MIN_FREE_DISK_BYTES || '20000000000', 10); // 20 GB
 
 const UPLOAD_DIR = path.join(STORAGE_ROOT, 'uploads');
 const PARTIAL_DIR = path.join(STORAGE_ROOT, 'partial');
 const METADATA_DIR = path.join(STORAGE_ROOT, 'metadata');
+const RESERVATION_FILE = path.join(METADATA_DIR, 'reservations.json');
+const RESERVATION_TMP_FILE = path.join(METADATA_DIR, 'reservations.json.tmp');
 
-// In-memory reservation tracking for atomic quota management
-const reservations = new Map(); // key -> { bytes, timestamp }
-const RESERVATION_TTL = 5 * 60 * 1000; // 5 minutes
+// Durable reservation tracking; all check+reserve operations are serialized.
+const reservations = new Map(); // id -> { bytes, createdAt, storageKey, purpose }
+const RESERVATION_TTL = UPLOAD_TIMEOUT + 5 * 60 * 1000;
+let quotaLock = Promise.resolve();
+let persistChain = Promise.resolve();
+let reservationsLoaded = false;
 
 class StorageError extends Error {
   constructor(message, code = 'STORAGE_ERROR') {
@@ -150,18 +155,23 @@ async function ensureDirectories() {
  * Get available disk space in bytes
  */
 async function getFreeDiskSpace() {
-  const { execFile } = require('child_process');
-  const { promisify } = require('util');
-  const execFileAsync = promisify(execFile);
-  
   try {
-    const { stdout } = await execFileAsync('df', ['--output=avail', '-B1', STORAGE_ROOT]);
-    const lines = stdout.trim().split('\n');
-    if (lines.length >= 2) {
-      return parseInt(lines[1].trim(), 10);
+    if (fs.promises.statfs) {
+      const stats = await fs.promises.statfs(STORAGE_ROOT);
+      return stats.bavail * stats.bsize;
     }
   } catch (e) {
-    // Fallback: use a large number if df fails
+    // Fall back to df on platforms without statfs support
+  }
+
+  try {
+    const { execFile } = require('child_process');
+    const { promisify } = require('util');
+    const execFileAsync = promisify(execFile);
+    const { stdout } = await execFileAsync('df', ['--output=avail', '-B1', STORAGE_ROOT]);
+    const lines = stdout.trim().split('\n');
+    if (lines.length >= 2) return parseInt(lines[1].trim(), 10);
+  } catch (e) {
     console.warn('[Storage] Could not determine free disk space:', e.message);
   }
   return Number.MAX_SAFE_INTEGER;
@@ -179,65 +189,126 @@ async function checkDiskSpace(requiredBytes) {
   }
 }
 
+function withQuotaLock(fn) {
+  const next = quotaLock.then(fn, fn);
+  quotaLock = next.catch(() => {});
+  return next;
+}
+
+function reservedBytes() {
+  return Array.from(reservations.values()).reduce((sum, r) => sum + Number(r.bytes || 0), 0);
+}
+
+async function evaluateQuota(bytes) {
+  await checkDiskSpace(bytes);
+  const currentUsage = await getCurrentStorageUsage();
+  const reservedTotal = reservedBytes();
+  if (currentUsage + reservedTotal + bytes > STORAGE_QUOTA) {
+    throw new QuotaExceededError(
+      `Storage quota exceeded. Used: ${currentUsage}, Reserved: ${reservedTotal}, Quota: ${STORAGE_QUOTA}, Required: ${bytes}`
+    );
+  }
+  return { currentUsage, reservedTotal };
+}
+
 async function checkQuota(bytes) {
-  await checkDiskSpace(bytes);
+  return withQuotaLock(() => evaluateQuota(bytes));
+}
 
-  const currentUsage = await getCurrentStorageUsage();
-  const reservedTotal = Array.from(reservations.values()).reduce((sum, r) => sum + r.bytes, 0);
-
-  if (currentUsage + reservedTotal + bytes > STORAGE_QUOTA) {
-    throw new QuotaExceededError(
-      `Storage quota exceeded. Used: ${currentUsage}, Reserved: ${reservedTotal}, Quota: ${STORAGE_QUOTA}, Required: ${bytes}`
-    );
+async function loadReservations() {
+  if (reservationsLoaded) return;
+  reservationsLoaded = true;
+  try {
+    const raw = await readFileAsync(RESERVATION_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      for (const entry of parsed) {
+        if (entry && typeof entry.id === 'string' && Number.isFinite(entry.bytes)) {
+          reservations.set(entry.id, {
+            bytes: entry.bytes,
+            createdAt: entry.createdAt || Date.now(),
+            storageKey: entry.storageKey || null,
+            purpose: entry.purpose || 'unknown',
+          });
+        }
+      }
+    }
+  } catch (e) {
+    // No journal yet, or it is incomplete; start with an empty set.
   }
 }
 
+function persistReservations() {
+  persistChain = persistChain.then(async () => {
+    await mkdirAsync(METADATA_DIR, { recursive: true, mode: 0o700 });
+    const entries = Array.from(reservations.entries()).map(([id, r]) => ({ id, ...r }));
+    await writeFileAsync(RESERVATION_TMP_FILE, JSON.stringify(entries), { mode: 0o600 });
+    await renameAsync(RESERVATION_TMP_FILE, RESERVATION_FILE);
+  }).catch((e) => {
+    console.error('[Storage] Could not persist reservation journal:', e.message);
+  });
+  return persistChain;
+}
+
 /**
- * Reserve storage quota for an upload
- * Returns a reservation ID that must be released or committed
+ * Reserve storage quota for an upload.
+ * The journal is persisted before returning so restart recovery can reclaim it.
  */
-async function reserveQuota(bytes) {
-  await checkDiskSpace(bytes);
-  
-  const currentUsage = await getCurrentStorageUsage();
-  const reservedTotal = Array.from(reservations.values()).reduce((sum, r) => sum + r.bytes, 0);
-  
-  if (currentUsage + reservedTotal + bytes > STORAGE_QUOTA) {
-    throw new QuotaExceededError(
-      `Storage quota exceeded. Used: ${currentUsage}, Reserved: ${reservedTotal}, Quota: ${STORAGE_QUOTA}, Required: ${bytes}`
-    );
-  }
-  
-  const reservationId = crypto.randomBytes(16).toString('hex');
-  reservations.set(reservationId, { bytes, timestamp: Date.now() });
-  
-  return reservationId;
+async function reserveQuota(bytes, meta = {}) {
+  return withQuotaLock(async () => {
+    await loadReservations();
+    await evaluateQuota(bytes);
+    const reservationId = crypto.randomBytes(16).toString('hex');
+    reservations.set(reservationId, {
+      bytes,
+      createdAt: Date.now(),
+      storageKey: meta.storageKey || null,
+      purpose: meta.purpose || 'unknown',
+    });
+    await persistReservations();
+    return reservationId;
+  });
+}
+
+function removeReservation(reservationId) {
+  if (!reservationId || !reservations.delete(reservationId)) return false;
+  persistReservations();
+  return true;
 }
 
 /**
- * Release a quota reservation
+ * Release a quota reservation (operation failed or was aborted)
  */
 function releaseReservation(reservationId) {
-  reservations.delete(reservationId);
+  return removeReservation(reservationId);
 }
 
 /**
  * Commit a reservation (convert to actual usage)
  */
 function commitReservation(reservationId) {
-  reservations.delete(reservationId);
+  return removeReservation(reservationId);
 }
 
 /**
- * Clean up expired reservations
+ * Remove stale reservations and their abandoned partial files.
  */
-function cleanupReservations() {
+async function recoverStaleReservations() {
+  await loadReservations();
   const now = Date.now();
+  let recovered = 0;
   for (const [id, reservation] of reservations.entries()) {
-    if (now - reservation.timestamp > RESERVATION_TTL) {
-      reservations.delete(id);
-    }
+    if (now - Number(reservation.createdAt || 0) <= RESERVATION_TTL) continue;
+    if (reservation.storageKey) await abortUpload(reservation.storageKey).catch(() => {});
+    reservations.delete(id);
+    recovered++;
   }
+  if (recovered > 0) await persistReservations();
+  return recovered;
+}
+
+async function cleanupReservations() {
+  return recoverStaleReservations();
 }
 
 async function getDirectorySize(dir) {
@@ -246,6 +317,7 @@ async function getDirectorySize(dir) {
     const entries = await readdirAsync(dir, { withFileTypes: true });
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
+      if (fullPath === RESERVATION_FILE || fullPath === RESERVATION_TMP_FILE) continue;
       try {
         const stat = await statAsync(fullPath);
         if (stat.isDirectory()) {
@@ -264,7 +336,7 @@ async function getDirectorySize(dir) {
 }
 
 async function getCurrentStorageUsage() {
-  return getDirectorySize(UPLOAD_DIR);
+  return getDirectorySize(STORAGE_ROOT);
 }
 
 function generateStorageKey() {
@@ -370,6 +442,15 @@ async function readStream(key, options = {}) {
 }
 
 async function deleteFile(key) {
+  if (process.env.NODE_ENV === 'test') {
+    try {
+      await accessAsync(path.join(METADATA_DIR, `fail-delete-${key}`), fs.constants.F_OK);
+      return false;
+    } catch (e) {
+      // No injected failure for this key
+    }
+  }
+
   const storagePath = getStoragePath(key);
   const partialPath = getPartialPath(key);
   const metaPath = getMetadataPath(key);
@@ -515,6 +596,9 @@ async function getStorageStats() {
 
 async function initializeStorage() {
   await ensureDirectories();
+  await loadReservations();
+  const recovered = await recoverStaleReservations();
+  if (recovered > 0) console.log(`[Storage] Recovered ${recovered} stale reservations after restart`);
   
   // Cleanup intervals
   setInterval(async () => {
@@ -574,6 +658,7 @@ module.exports = {
   getStorageStats,
   initializeStorage,
   cleanupPartialUploads,
+  recoverStaleReservations,
   getStoragePath,
   getPartialPath,
   getMetadataPath,

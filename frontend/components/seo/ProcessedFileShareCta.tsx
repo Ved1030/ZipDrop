@@ -22,7 +22,7 @@ export function ShareProcessedFileButton({ file, onDone, compact = false }: CtaP
     try {
       const formData = new FormData();
       formData.append("files", file, file.name);
-      const apiBase = (process.env.NEXT_PUBLIC_API_URL || '').replace(//+$/, '');
+      const apiBase = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
       const response = await fetch(apiBase + "/api/upload", { method: "POST", body: formData });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create a share code");

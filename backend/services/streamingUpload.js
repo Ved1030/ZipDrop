@@ -142,7 +142,8 @@ class StreamingUploadHandler {
     header.writeUInt32BE(wrappedKey.length, 9);
     const prefix = Buffer.concat([header, keyIdLengthBuffer, keyIdBuffer, nonce]);
 
-    reservations.push(await reserveQuota(prefix.length + TAG_SIZE + wrappedKey.length));
+    const worstCaseBytes = this.maxFileSize + prefix.length + TAG_SIZE + wrappedKey.length;
+    reservations.push(await reserveQuota(worstCaseBytes, { storageKey, purpose: 'upload' }));
 
     let fileSize = 0;
     let ciphertextLength = 0;
@@ -163,14 +164,9 @@ class StreamingUploadHandler {
           return;
         }
 
-        reserveQuota(chunk.length + TAG_SIZE)
-          .then((reservationId) => {
-            reservations.push(reservationId);
-            const encrypted = cipher.update(chunk);
-            ciphertextLength += encrypted.length;
-            callback(null, encrypted);
-          })
-          .catch(callback);
+        const encrypted = cipher.update(chunk);
+        ciphertextLength += encrypted.length;
+        callback(null, encrypted);
       },
     });
 

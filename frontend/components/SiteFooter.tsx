@@ -109,7 +109,7 @@ export default function SiteFooter() {
           <nav aria-label="Tools" style={columnStyle}>
             <p style={headingStyle}>Tools</p>
             {TOOL_LINKS.map((item) => (
-              <Link key={item.href} href={item.href} style={linkStyle}>
+              <Link key={`${item.href}-${item.label}`} href={item.href} style={linkStyle}>
                 {item.label}
               </Link>
             ))}
@@ -119,7 +119,7 @@ export default function SiteFooter() {
           <nav aria-label="Company" style={columnStyle}>
             <p style={headingStyle}>Company</p>
             {COMPANY_LINKS.map((item) => (
-              <Link key={item.href} href={item.href} style={linkStyle}>
+              <Link key={`${item.href}-${item.label}`} href={item.href} style={linkStyle}>
                 {item.label}
               </Link>
             ))}
@@ -130,7 +130,7 @@ export default function SiteFooter() {
           <nav aria-label="Legal" style={columnStyle}>
             <p style={headingStyle}>Legal</p>
             {LEGAL_LINKS.map((item) => (
-              <Link key={item.href} href={item.href} style={linkStyle}>
+              <Link key={`${item.href}-${item.label}`} href={item.href} style={linkStyle}>
                 {item.label}
               </Link>
             ))}

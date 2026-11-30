@@ -122,6 +122,18 @@ function fileContentAadCandidatesForIds(ids, storageKey) {
   }
   return candidates;
 }
+
+function textAadCandidatesForIds(ids, part = null) {
+  const candidates = [];
+  const seen = new Set();
+  for (const id of ids.filter(Boolean)) {
+    const aad = textAad(id, part);
+    if (seen.has(aad)) continue;
+    seen.add(aad);
+    candidates.push({ aad, version: FILE_AAD_VERSION });
+  }
+  return candidates;
+}
 module.exports = {
   FILE_AAD_VERSION,
   LEGACY_AAD_VERSION,
@@ -136,4 +148,5 @@ module.exports = {
   fileMetadataAadCandidatesForIds,
   fileContentAadCandidatesForIds,
   textAad,
+  textAadCandidatesForIds,
 };

@@ -174,7 +174,7 @@ export default function FileUpload() {
 
       <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />
-        {loading ? (<><div className="spinner" />Uploading {progress}%</>) : (<><UploadIcon />Upload Files</>)}
+        {loading ? (<><div className="spinner" />Uploading {progress}%</>) : (<><UploadIcon />Upload &amp; Share</>)}
       </button>
 
       {code && (

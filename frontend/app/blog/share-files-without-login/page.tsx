@@ -6,13 +6,13 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Share Files Without Login or Registration",
   description:
-    "Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-digit code.",
+    "Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/share-files-without-login`,
   },
   openGraph: {
     title: "How to Share Files Without Login or Registration",
-    description: "Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-digit code.",
+    description: "Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-character code.",
     url: `${SITE_URL}/blog/share-files-without-login`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Share Files Without Login or Registration",
-    description: "Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-digit code.",
+    description: "Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="share-files-without-login" title={"How to Share Files Without Login or Registration"} description={"Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-digit code."} />
+      <BlogPostingJsonLd slug="share-files-without-login" title={"How to Share Files Without Login or Registration"} description={"Learn how to share files without creating an account, installing software, or logging in. ZipDrop uses a 4-character code."} />
       <h1>How to Share Files Without Login or Registration</h1>
 
       <p>
@@ -70,13 +70,13 @@ export default function Page() {
       <h2>How ZipDrop Helps</h2>
 
       <p>
-        ZipDrop allows users to transfer files and text using a 4-digit code. No
+        ZipDrop allows users to transfer files and text using a 4-character code. No
         registration is required, and everything works in the browser.
       </p>
 
       <ol>
         <li>Upload a file.</li>
-        <li>Receive a 4-digit code.</li>
+        <li>Receive a 4-character code.</li>
         <li>Open ZipDrop on another device.</li>
         <li>Enter the code.</li>
         <li>Download the file.</li>

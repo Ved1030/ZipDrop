@@ -57,14 +57,14 @@ export default function Page() {
       <h2>A Simpler Alternative</h2>
 
       <p>
-        ZipDrop lets you transfer files between devices using a 4-digit code
+        ZipDrop lets you transfer files between devices using a 4-character code
         directly in your browser.
       </p>
 
       <ol>
         <li>Open ZipDrop on your first device.</li>
         <li>Upload your file.</li>
-        <li>Receive a 4-digit code.</li>
+        <li>Receive a 4-character code.</li>
         <li>Open ZipDrop on your second device.</li>
         <li>Enter the code and download the file.</li>
       </ol>

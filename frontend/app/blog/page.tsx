@@ -43,7 +43,7 @@ const blogPosts = [
     slug: "share-files-between-devices",
     title: "How to Share Files Between Devices",
     category: "File Sharing",
-    description: "Simple steps to share files between phones, laptops, and tablets using a 4-digit code.",
+    description: "Simple steps to share files between phones, laptops, and tablets using a 4-character code.",
   },
   {
     slug: "free-file-transfer-online",

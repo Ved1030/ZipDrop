@@ -12,21 +12,24 @@ export const trackEvent = (eventName: string) => {
 
 /* Upload Files */
 
-export const uploadFile = async (formData: FormData) => {
-  const res = await fetch(`${API}/upload`, {
-    method: "POST",
-    body: formData,
+export const uploadFile = async (formData: FormData, onProgress?: (percent: number) => void) => {
+  const result = await new Promise<any>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API}/api/upload`);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+        else reject(Object.assign(new Error(data.error || `Upload failed: ${xhr.status}`), { response: { data, status: xhr.status } }));
+      } catch { reject(new Error(`Upload failed: ${xhr.status}`)); }
+    };
+    xhr.onerror = () => reject(new Error("Upload failed: network error"));
+    xhr.send(formData);
   });
-
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Upload failed: ${res.status} ${text}`);
-  }
-
   trackEvent("file_upload");
   trackEvent("code_generated");
-
-  return res.json();
+  return result;
 };
 
 /* E2EE Upload (Client-side encrypted) */
@@ -82,7 +85,7 @@ export interface E2EEDownloadResult {
 }
 
 export const downloadFileE2EE = async (code: string, index: number): Promise<E2EEDownloadResult> => {
-  const res = await fetch(`${API}/download-e2ee/${code}/${index}`);
+  const res = await fetch(`${API}/api/download-e2ee/${code}/${index}`);
 
   if (!res.ok) {
     const text = await res.text();
@@ -234,7 +237,7 @@ export const shareTextE2EE = async (
   encrypted: EncryptedTextPayload,
   code?: string
 ): Promise<E2EETextShareResult> => {
-  const res = await fetch(`${API}/share-text-e2ee`, {
+  const res = await fetch(`${API}/api/share-text-e2ee`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -254,7 +257,7 @@ export const shareTextE2EE = async (
 };
 
 export const downloadE2EECiphertext = async (code: string, index: number): Promise<Response> => {
-  const res = await fetch(`${API}/download-e2ee/${code}/${index}`);
+  const res = await fetch(`${API}/api/download-e2ee/${code}/${index}`);
 
   if (!res.ok) {
     const text = await res.text();
@@ -272,7 +275,7 @@ export interface E2EETextEnvelope {
 }
 
 export const receiveTextE2EE = async (code: string): Promise<E2EETextEnvelope> => {
-  const res = await fetch(`${API}/receive-text-e2ee/${code}`);
+  const res = await fetch(`${API}/api/receive-text-e2ee/${code}`);
 
   if (!res.ok) {
     const text = await res.text();
@@ -287,7 +290,7 @@ export const receiveTextE2EE = async (code: string): Promise<E2EETextEnvelope> =
 /* Share Text */
 
 export const shareText = async (text: string) => {
-  const res = await fetch(`${API}/share-text`, {
+  const res = await fetch(`${API}/api/share-text`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -309,7 +312,7 @@ export const shareText = async (text: string) => {
 /* Receive Files or Text */
 
 export const receiveData = async (code: string) => {
-  const res = await fetch(`${API}/receive/${code}`);
+  const res = await fetch(`${API}/api/receive/${code}`);
 
   if (!res.ok) {
     const text = await res.text();

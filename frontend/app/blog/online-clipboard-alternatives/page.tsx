@@ -74,7 +74,7 @@ export default function Page() {
       <Table
         head={["Tool", "Best for", "Retrieval", "Files", "Login", "Notes"]}
         rows={[
-          ["ZipDrop", "Text + files, phone ↔ PC", "4-digit code", "Up to 10 per transfer", "No", "Browser editor on supported docs; 48-hour expiry timestamp (cleanup not enforced)"],
+          ["ZipDrop", "Text + files, phone ↔ PC", "4-character code", "Up to 10 per transfer", "No", "Browser editor on supported docs; 15-minute expiry timestamp (cleanup not enforced)"],
           ["Online Clipboard", "Fast text/screenshot snippets", "6-digit code", "Small files", "No", "~17-minute expiry; ad-supported"],
           ["Snapdrop", "Same-Wi-Fi quick sends", "Both devices on same network", "Yes", "No", "Open source; browser device pairing"],
           ["WeTransfer", "Sending work to people", "Email or link", "Yes", "Optional/account-based", "Built around email delivery; not instant clipboard"],
@@ -87,8 +87,8 @@ export default function Page() {
       <p>
         ZipDrop is a browser-based file and text sharing platform. Paste text or
         choose up to 10 files, get a{" "}
-        <strong>4-digit code</strong>, and enter it on any other device. No
-        account is required. Content links have a 48-hour expiry timestamp (automatic deletion not yet enforced).
+        <strong>4-character code</strong>, and enter it on any other device. No
+        account is required. Content links have a 15-minute expiry timestamp (automatic deletion not yet enforced).
         Supported documents can be opened in a browser-based editor; the edited
         copy can be shared with a new code. Read more about{" "}
         <a className="zd-blog-link" href="/blog/zipdrop-vs-online-clipboard">

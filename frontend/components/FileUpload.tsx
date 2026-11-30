@@ -1,23 +1,22 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadFile } from "../utils/api";
 
 interface UploadedFile {
   file_name: string;
-  file_url: string;
+  file_url?: string;
 }
 
-function UploadIcon() {
+function UploadIcon({ size = 40 }: { size?: number }) {
   return (
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
       <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
       <polyline points="17 8 12 3 7 8" />
       <line x1="12" y1="3" x2="12" y2="15" />
     </svg>
   );
 }
-
 function FileIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -26,7 +25,6 @@ function FileIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
-
 function XIcon({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -35,7 +33,6 @@ function XIcon({ size = 14 }: { size?: number }) {
     </svg>
   );
 }
-
 function CheckIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -43,187 +40,165 @@ function CheckIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+function CopyIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+    </svg>
+  );
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
+function formatRemaining(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60).toString().padStart(2, "0");
+  const s = (total % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+const MAX_FILE_SIZE = 1_000_000_000;
 
 export default function FileUpload() {
   const [files, setFiles] = useState<File[]>([]);
   const [code, setCode] = useState("");
   const [links, setLinks] = useState<UploadedFile[]>([]);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [remainingMs, setRemainingMs] = useState<number>(15 * 60 * 1000);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    const tick = () => setRemainingMs(Math.max(0, expiresAt - Date.now()));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [expiresAt]);
 
   const addFiles = useCallback((incoming: File[]) => {
     setFiles((prev) => {
-      const existing = new Set(prev.map((f) => f.name + f.size));
-      const fresh = incoming.filter((f) => !existing.has(f.name + f.size));
+      const existing = new Set(prev.map((f) => f.name + f.size + f.lastModified));
+      const fresh = incoming.filter((f) => !existing.has(f.name + f.size + f.lastModified));
       return [...prev, ...fresh];
     });
     setError("");
   }, []);
 
-  const removeFile = (index: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== index));
+  const removeFile = (index: number) => setFiles((prev) => prev.filter((_, i) => i !== index));
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    addFiles(Array.from(e.dataTransfer.files));
+  }, [addFiles]);
+
+  const copyCode = async () => {
+    if (!code) return;
+    try { await navigator.clipboard.writeText(code); }
+    catch {
+      const el = document.createElement("textarea"); el.value = code; document.body.appendChild(el); el.select(); document.execCommand("copy"); document.body.removeChild(el);
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 1500);
   };
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragging(false);
-      addFiles(Array.from(e.dataTransfer.files));
-    },
-    [addFiles]
-  );
-
   const handleUpload = async () => {
-    if (files.length === 0) {
-      setError("Please select at least one file.");
-      return;
-    }
-    setLoading(true);
-    setError("");
+    if (files.length === 0) { setError("Please select at least one file."); return; }
+    const tooLarge = files.find((f) => f.size > MAX_FILE_SIZE);
+    if (tooLarge) { setError(`"${tooLarge.name}" exceeds the 1 GB limit.`); return; }
+    setLoading(true); setError(""); setProgress(0); setCode(""); setLinks([]); setExpiresAt(null);
     try {
       const formData = new FormData();
       files.forEach((file) => formData.append("files", file));
-      const data = await uploadFile(formData);
+      const data = await uploadFile(formData, (p) => setProgress(p));
       setCode(data.code);
       setLinks(data.files || []);
-    } catch {
-      setError("Upload failed. Make sure the server is running.");
+      setExpiresAt(Date.now() + 15 * 60 * 1000);
+      setRemainingMs(15 * 60 * 1000);
+      setProgress(100);
+    } catch (err: any) {
+      setError(err?.response?.data?.error || err?.message || "Upload failed. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  const expired = Boolean(expiresAt) && remainingMs <= 0;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-
-      {/* DRAG & DROP ZONE */}
-      <div
-        className={`drag-zone ${dragging ? "dragging" : ""}`}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={handleDrop}
-        onClick={() => inputRef.current?.click()}
-        style={{ cursor: "pointer" }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          style={{ display: "none" }}
-          onChange={(e) => addFiles(Array.from(e.target.files || []))}
-        />
-        <div style={{ color: dragging ? "var(--primary-teal)" : "var(--text-muted)", transition: "color 0.2s ease" }}>
-          <UploadIcon />
-        </div>
-        <p style={{ fontSize: "14px", fontWeight: 500, color: dragging ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease", textAlign: "center" }}>
-          {dragging ? "Release to drop files" : "Drag & drop files here"}
-        </p>
-        <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>or click to browse</p>
+      <div className={`drag-zone ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={() => inputRef.current?.click()} style={{ cursor: "pointer" }}>
+        <input ref={inputRef} type="file" multiple style={{ display: "none" }} onChange={(e) => addFiles(Array.from(e.target.files || []))} />
+        <div style={{ color: dragging ? "var(--primary-teal)" : "var(--text-muted)", transition: "color 0.2s ease" }}><UploadIcon /></div>
+        <p style={{ fontSize: "14px", fontWeight: 500, color: dragging ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease", textAlign: "center" }}>{dragging ? "Release to drop files" : "Drag & drop files here"}</p>
+        <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>or click to browse · up to 1 GB per file</p>
       </div>
 
-      {/* FILE LIST */}
       {files.length > 0 && (
         <div className="animate-slideUp">
-          <p className="section-label" style={{ marginBottom: "8px" }}>
-            {files.length} file{files.length !== 1 ? "s" : ""} selected
-          </p>
+          <p className="section-label" style={{ marginBottom: "8px" }}>{files.length} file{files.length !== 1 ? "s" : ""} selected</p>
           <div className="file-list">
             {files.map((file, index) => (
-              <div key={index} className="file-item">
-                <span style={{ color: "var(--primary-teal)", flexShrink: 0 }}>
-                  <FileIcon />
-                </span>
-                <span style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {file.name}
-                </span>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)", flexShrink: 0 }}>
-                  {formatBytes(file.size)}
-                </span>
-                <button
-                  onClick={(e) => { e.stopPropagation(); removeFile(index); }}
-                  className="btn-ghost"
-                  style={{ padding: "4px", borderRadius: "6px", flexShrink: 0 }}
-                >
-                  <XIcon />
-                </button>
+              <div key={`${file.name}-${file.size}-${index}`} className="file-item">
+                <span style={{ color: "var(--primary-teal)", flexShrink: 0 }}><FileIcon /></span>
+                <span style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.name}</span>
+                <span style={{ fontSize: "11px", color: "var(--text-muted)", flexShrink: 0 }}>{formatBytes(file.size)}</span>
+                <button onClick={(e) => { e.stopPropagation(); removeFile(index); }} className="btn-ghost" style={{ padding: "4px", borderRadius: "6px", flexShrink: 0 }} aria-label={`Remove ${file.name}`}><XIcon /></button>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* ERROR */}
-      {error && (
-        <p style={{ fontSize: "12px", color: "var(--danger)", padding: "8px 12px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "8px" }}>
-          {error}
-        </p>
+      {loading && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: 6 }}>
+            <span>Uploading securely...</span><span>{progress}%</span>
+          </div>
+          <div style={{ height: 8, background: "var(--border)", borderRadius: 999, overflow: "hidden" }}>
+            <div style={{ width: `${progress}%`, height: "100%", background: "var(--primary-teal)", transition: "width 0.2s ease" }} />
+          </div>
+        </div>
       )}
 
-      {/* UPLOAD BUTTON */}
-      <button
-        className="btn-cyan"
-        onClick={handleUpload}
-        disabled={loading || files.length === 0}
-        style={{
-          padding: "13px 24px",
-          width: "100%",
-          opacity: loading || files.length === 0 ? 0.5 : 1,
-          cursor: loading || files.length === 0 ? "not-allowed" : "pointer",
-        }}
-      >
+      {error && <p style={{ fontSize: "12px", color: "var(--danger)", padding: "8px 12px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "8px" }}>{error}</p>}
+
+      <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />
-        {loading ? (
-          <>
-            <div className="spinner" />
-            Uploading...
-          </>
-        ) : (
-          <>
-            <UploadIcon />
-            Upload Files
-          </>
-        )}
+        {loading ? (<><div className="spinner" />Uploading {progress}%</>) : (<><UploadIcon />Upload Files</>)}
       </button>
 
-      {/* GENERATED CODE */}
       {code && (
         <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div className="divider" />
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <p className="section-label">Your share code</p>
-            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "11px", color: "var(--primary-teal)" }}>
-              <CheckIcon size={13} /> Uploaded
-            </span>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "11px", color: expired ? "var(--danger)" : "var(--primary-teal)" }}>{expired ? "Expired" : <><CheckIcon size={13} /> Active</>}</span>
           </div>
-          <div className="code-display">
-            {code.split("").map((digit, i) => (
-              <div key={i} className="code-digit" style={{ animationDelay: `${i * 0.08}s` }}>
-                {digit}
-              </div>
-            ))}
+          <div className="code-display" aria-label="Share code">
+            {code.split("").map((digit, i) => (<div key={i} className="code-digit" style={{ animationDelay: `${i * 0.08}s` }}>{digit}</div>))}
           </div>
-          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>
-            Share this 4-digit code with the recipient
-          </p>
-
-          {/* Uploaded file list */}
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+            <button className="btn-ghost" onClick={copyCode} style={{ padding: "8px 12px" }}><CopyIcon /> {copied ? "Copied" : "Copy Code"}</button>
+            <div style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 12, color: expired ? "var(--danger)" : "var(--text-secondary)" }}>Expires in {formatRemaining(remainingMs)}</div>
+          </div>
+          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>Share this 4-character code. Files are encrypted at rest, transferred over HTTPS, and auto-delete after 15 minutes.</p>
           {links.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <p className="section-label">Uploaded files</p>
               {links.map((file, index) => (
                 <div key={index} className="file-item">
                   <span style={{ color: "var(--primary-teal)" }}><FileIcon /></span>
-                  <span style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {file.file_name}
-                  </span>
+                  <span style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.file_name}</span>
                 </div>
               ))}
             </div>
@@ -233,4 +208,3 @@ export default function FileUpload() {
     </div>
   );
 }
-

@@ -67,7 +67,7 @@ export default function TermsPage() {
             You can upload up to 10 files per transfer.
           </li>
           <li>
-            Each upload produces a 4-digit code. Anyone who enters that code can
+            Each upload produces a 4-character code. Anyone who enters that code can
             open the transfer.
           </li>
           <li>Text can also be shared through the same code-based flow.</li>
@@ -112,7 +112,7 @@ export default function TermsPage() {
         </p>
         <p>
           ZipDrop is not a private storage service. Files are kept in a publicly
-          readable storage bucket, and a 4-digit code can be guessed. Do not upload
+          readable storage bucket, and a 4-character code can be guessed. Do not upload
           confidential, financial, medical, identity, or otherwise sensitive
           material. You are responsible for deciding what is appropriate to share.
         </p>
@@ -127,7 +127,7 @@ export default function TermsPage() {
 
         <h2>Retention</h2>
         <p>
-          Each transfer is given a 48-hour expiry timestamp, but automatic deletion
+          Each transfer is given a 15-minute expiry timestamp, but automatic deletion
           is not implemented yet. Files remain in storage until we remove them
           manually. See the <a href="/privacy">Privacy Policy</a> for details and
           for how to request removal.
@@ -136,8 +136,8 @@ export default function TermsPage() {
         <h2>Security</h2>
         <p>
           Traffic between your browser and ZipDrop uses HTTPS. ZipDrop does not
-          provide end-to-end encryption: files are stored on our server in a form
-          the service can read, and access is controlled by the 4-digit code. This
+          provide server-managed AES-256-GCM encryption at rest: files are stored on our server in a form
+          the service can read, and access is controlled by the 4-character code. This
           makes ZipDrop suitable for everyday, non-sensitive sharing, not for
           confidential material.
         </p>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, BookOpen, Code2, Gauge, Globe, Laptop, Lock, Upload, FileText, Image, Settings, ChevronRight, Archive, Type, PenTool } from "lucide-react";
 import UploadCard from "../components/UploadCard";
-import E2EEReceiveCard from "../components/E2EEReceiveCard";
+import ReceiveCard from "../components/ReceiveCard";
 import Navbar from "../components/Navbar";
 import ZipDropLogo from "../components/brand/ZipDropLogo";
 import PopularTools from "../components/PopularTools";
@@ -84,7 +84,7 @@ function Hero() {
           fontWeight: 400,
         }}
       >
-        Share files with a 4-digit code, convert documents, compress PDFs and images, remove image backgrounds, and edit files online with ZipDrop. No sign-up required.
+        Share files with a 4-character code, convert documents, compress PDFs and images, remove image backgrounds, and edit files online with ZipDrop. No sign-up required.
       </p>
 
       {/* Supporting text */}
@@ -142,10 +142,6 @@ function Hero() {
 /* ─── SHARE & RECEIVE PANELS ────────────── */
 
 function ShareReceivePanels() {
-  const [zd_editorOpen, set_zd_editorOpen] = useState(false);
-  const [zd_currentFile, set_zd_currentFile] = useState<any>(null);
-  const [zd_resendCode, set_zd_resendCode] = useState<string | null>(null);
-
   return (
     <section
       id="share-receive"
@@ -161,11 +157,7 @@ function ShareReceivePanels() {
       }}
     >
       <UploadCard />
-      <E2EEReceiveCard
-        onFileReceived={(file: any) => set_zd_currentFile(file)}
-        set_zd_editorOpen={set_zd_editorOpen}
-        set_zd_currentFile={set_zd_currentFile}
-      />
+      <ReceiveCard />
     </section>
   );
 }
@@ -184,7 +176,7 @@ const HOW_STEPS = [
   {
     step: "02",
     title: "Get Code or Convert",
-    desc: "Receive a 4-digit share code or start the conversion.",
+    desc: "Receive a 4-character share code or start the conversion.",
     icon: Code2,
     bg: "var(--blue-light)",
     color: "var(--secondary-blue)",
@@ -246,7 +238,7 @@ function HowItWorks() {
 /* ─── BENEFITS STRIP ────────────────────── */
 
 const BENEFITS = [
-  { title: "Fast Transfer", desc: "Share files with a 4-digit code instead of an account.", icon: Gauge },
+  { title: "Fast Transfer", desc: "Share files with a 4-character code instead of an account.", icon: Gauge },
   { title: "No Sign-up", desc: "Use available features without creating an account.", icon: Lock },
   { title: "Works Across Networks", desc: "Files are retrieved over the internet, not just the same Wi-Fi.", icon: Globe },
   { title: "Cross-Device", desc: "Works across supported phones, tablets and computers.", icon: Laptop },
@@ -326,7 +318,7 @@ const TOOL_CATEGORIES = [
   {
     id: "text-tools",
     title: "Text Sharing",
-    desc: "Share text between devices with the same 4-digit code.",
+    desc: "Share text between devices with the same 4-character code.",
     icon: Type,
     color: "#368BD2",
     href: "/#share-receive",
@@ -451,7 +443,7 @@ export default function Home() {
     },
     screenshot: `${SITE_URL}${OG_IMAGE}`,
     featureList: [
-      "File sharing with a 4-digit code",
+      "File sharing with a 4-character code",
       "Text sharing between devices",
       "Phone to computer file transfer",
       "Up to 10 files per transfer",

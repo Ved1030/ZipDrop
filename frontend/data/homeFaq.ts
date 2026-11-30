@@ -17,7 +17,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
       { type: "link", text: "online file converter", href: "/conversion" },
       {
         type: "text",
-        text: " and file-sharing tool at www.getzipdrop.com. Use it to transfer files from phone to laptop with a 4-digit code, convert PDFs and office documents, compress files, remove image backgrounds and edit documents — without an app or sign-up.",
+        text: " and file-sharing tool at www.getzipdrop.com. Use it to transfer files from phone to laptop with a 4-character code, convert PDFs and office documents, compress files, remove image backgrounds and edit documents — without an app or sign-up.",
       },
     ],
   },
@@ -45,11 +45,11 @@ export const HOME_FAQS: HomeFaqItem[] = [
   },
   {
     id: "transfer-phone-to-laptop",
-    question: "How does four-digit code file sharing work?",
+    question: "How does four-character code file sharing work?",
     answer: [
       {
         type: "text",
-        text: "Open ZipDrop on the sending device, add up to 10 files or text, and share the 4-digit code. On the receiving device, open ZipDrop and enter that code to download. The devices do not need to be on the same Wi-Fi network, and ZipDrop handles the transfer through its servers rather than directly between devices.",
+        text: "Open ZipDrop on the sending device, add up to 10 files or text, and share the 4-character code. On the receiving device, open ZipDrop and enter that code to download. The devices do not need to be on the same Wi-Fi network, and ZipDrop handles the transfer through its servers rather than directly between devices.",
       },
     ],
   },
@@ -59,7 +59,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Yes. Open ZipDrop on your phone, upload the files and note the 4-digit code. On your laptop, open the same site, choose Receive, enter the code and download the files. Works across mobile data and different Wi-Fi networks.",
+        text: "Yes. Open ZipDrop on your phone, upload the files and note the 4-character code. On your laptop, open the same site, choose Receive, enter the code and download the files. Works across mobile data and different Wi-Fi networks.",
       },
     ],
   },
@@ -142,7 +142,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Files uploaded for conversion or compression are processed on ZipDrop's servers and temporary working files are cleaned up after processing. Files shared with a code are stored so the recipient can download them. A 48-hour expiry timestamp is recorded, but automatic deletion is not currently enforced; files may remain until manually removed. ZipDrop is not end-to-end encrypted, so avoid sensitive documents, and ",
+        text: "Files uploaded for conversion or compression are processed on ZipDrop's servers and temporary working files are cleaned up after processing. Files shared with a code are stored so the recipient can download them. Files shared with a code are encrypted at rest on ZipDrop servers, transferred over HTTPS, and automatically deleted after 15 minutes. Tool processing files are temporary and cleaned up after processing. For removal requests, ",
       },
       { type: "link", text: "contact us", href: "/contact" },
       { type: "text", text: " if you need a removal request." },

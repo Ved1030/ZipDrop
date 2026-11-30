@@ -81,7 +81,7 @@ export default function Page() {
         <li>Supports large files.</li>
         <li>Transfers are fast and reliable.</li>
         <li>No software or app installation required.</li>
-        <li>Access is controlled by a 4-digit code.</li>
+        <li>Access is controlled by a 4-character code.</li>
       </ul>
 
       <p>
@@ -101,7 +101,7 @@ export default function Page() {
       <ol>
         <li>Open the file transfer tool on your source device.</li>
         <li>Select the file you want to send.</li>
-        <li>The system generates a unique 4-digit code.</li>
+        <li>The system generates a unique 4-character code.</li>
         <li>On the receiving device, open the same tool and enter the code.</li>
         <li>The recipient downloads the file with the code.</li>
       </ol>
@@ -117,7 +117,7 @@ export default function Page() {
       </p>
 
       <p>
-        With ZipDrop, you do not need to register, log in, or install anything. You just open the website, upload your file, and share the 4-digit code with the recipient. They enter the code on their device, and the download begins immediately.
+        With ZipDrop, you do not need to register, log in, or install anything. You just open the website, upload your file, and share the 4-character code with the recipient. They enter the code on their device, and the download begins immediately.
       </p>
 
       <p>
@@ -164,7 +164,7 @@ export default function Page() {
       </p>
 
       <p>
-        You control who receives the code, but a 4-digit code is not a substitute for encryption. Do not upload content you would not want stored on a server.
+        You control who receives the code, but a 4-character code is not a substitute for encryption. Do not upload content you would not want stored on a server.
       </p>
 
       <h2>Frequently Asked Questions</h2>
@@ -179,7 +179,7 @@ export default function Page() {
       <p>Yes. ZipDrop works on any device with a modern browser, regardless of the operating system.</p>
 
       <h3>How is my data protected?</h3>
-      <p>Access requires the 4-digit code, and traffic uses HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
+      <p>Access requires the 4-character code, and traffic uses HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
 
       <h3>How long does the code stay active?</h3>
       <p>The code stays active while the transfer is stored. Automatic expiration and manual cancellation are not yet available.</p>
@@ -191,7 +191,7 @@ export default function Page() {
       </p>
 
       <p>
-        ZipDrop provides a fast, free, and simple way to transfer files online using a unique 4-digit code. Whether you are sharing documents, photos, videos, or any other type of file, ZipDrop makes the process effortless.
+        ZipDrop provides a fast, free, and simple way to transfer files online using a unique 4-character code. Whether you are sharing documents, photos, videos, or any other type of file, ZipDrop makes the process effortless.
       </p>
 
       <div className="mt-10">

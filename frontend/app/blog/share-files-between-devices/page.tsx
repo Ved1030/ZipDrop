@@ -12,7 +12,7 @@ export default function Page() {
 
       <ol>
         <li>Upload your file.</li>
-        <li>Get a unique 4-digit code.</li>
+        <li>Get a unique 4-character code.</li>
         <li>Open ZipDrop on another device.</li>
         <li>Enter the code.</li>
         <li>Download the file.</li>

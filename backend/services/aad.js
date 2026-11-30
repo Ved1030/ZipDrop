@@ -100,6 +100,28 @@ function textAad(textId, part = null) {
   return `text:${textId}:${part}`;
 }
 
+
+
+function fileMetadataAadCandidatesForIds(ids, encFileUrl) {
+  const candidates = [];
+  const seen = new Set();
+  const add = (name, url, version, legacy) => { const k = name+"\u0000"+url; if (seen.has(k)) return; seen.add(k); candidates.push({ name, url, version, legacy: Boolean(legacy) }); };
+  for (const id of ids.filter(Boolean)) {
+    add(fileMetadataNameAad(id), fileMetadataUrlAad(id), FILE_AAD_VERSION, false);
+    if (typeof encFileUrl === "string" && encFileUrl.length > 0) { const l = legacyEncryptedUrlAad(id, encFileUrl); add(l,l,LEGACY_AAD_VERSION,true); }
+  }
+  return candidates;
+}
+function fileContentAadCandidatesForIds(ids, storageKey) {
+  const candidates = [];
+  const seen = new Set();
+  const add = (aad, version, legacy) => { if (seen.has(aad)) return; seen.add(aad); candidates.push({ aad, version, legacy: Boolean(legacy) }); };
+  for (const id of ids.filter(Boolean)) {
+    add(fileContentAad(id), FILE_AAD_VERSION, false);
+    if (typeof storageKey === "string" && storageKey.length > 0) add(legacyStorageKeyAad(id, storageKey), LEGACY_AAD_VERSION, true);
+  }
+  return candidates;
+}
 module.exports = {
   FILE_AAD_VERSION,
   LEGACY_AAD_VERSION,
@@ -111,5 +133,7 @@ module.exports = {
   legacyEncryptedUrlAad,
   fileMetadataAadCandidates,
   fileContentAadCandidates,
+  fileMetadataAadCandidatesForIds,
+  fileContentAadCandidatesForIds,
   textAad,
 };

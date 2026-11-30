@@ -3,6 +3,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { openFileInEditor } from "../utils/openFileInEditor";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
+
 interface ReceivedFile {
   file_name: string;
   file_url: string;
@@ -50,7 +52,7 @@ function useFilePreview(file: ReceivedFile) {
   useEffect(() => {
     const textable = ["txt", "md", "csv", "js", "ts", "jsx", "tsx", "py", "json", "html", "css"];
     if (!textable.includes(ext)) return;
-    fetch(file.file_url)
+    fetch(file.file_url.startsWith("http") ? file.file_url : `${API}${file.file_url.startsWith("/") ? "" : "/"}${file.file_url}`)
       .then((r) => r.text())
       .then((t) => setPreview(t.split("\n").slice(0, 4).join("\n")))
       .catch(() => setPreview(null));
@@ -62,7 +64,7 @@ function useFilePreview(file: ReceivedFile) {
 /* ─── Forward popover ────────────────────────────────── */
 
 function ForwardPopover({ onClose }: { onClose: () => void }) {
-  const code = Math.floor(1000 + Math.random() * 9000).toString();
+  const code = Math.floor(1000 + Math.random() * 9000).toString(); // temporary forward UI code
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -177,7 +179,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
     if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) {
       return (
         <img
-          src={file.file_url}
+          src={file.file_url.startsWith("http") ? file.file_url : `${API}${file.file_url.startsWith("/") ? "" : "/"}${file.file_url}`}
           alt="preview"
           style={{
             height: "80px",
@@ -334,7 +336,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
       >
         {/* Download */}
         <a
-          href={file.file_url}
+          href={file.file_url.startsWith("http") ? file.file_url : `${API}${file.file_url.startsWith("/") ? "" : "/"}${file.file_url}`}
           target="_blank"
           rel="noopener noreferrer"
           download={file.file_name}

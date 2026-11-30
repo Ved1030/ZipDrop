@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Best File Transfer Website: What to Look For in 2026",
   description:
-    "Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-digit code. No login required.",
+    "Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-character code. No login required.",
   alternates: {
     canonical: `${SITE_URL}/blog/file-transfer-website`,
   },
   openGraph: {
     title: "Best File Transfer Website: What to Look For in 2026",
-    description: "Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-digit code. No login required.",
+    description: "Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-character code. No login required.",
     url: `${SITE_URL}/blog/file-transfer-website`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best File Transfer Website: What to Look For in 2026",
-    description: "Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-digit code. No login required.",
+    description: "Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-character code. No login required.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="file-transfer-website" title={"Best File Transfer Website: What to Look For in 2026"} description={"Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-digit code. No login required."} />
+      <BlogPostingJsonLd slug="file-transfer-website" title={"Best File Transfer Website: What to Look For in 2026"} description={"Looking for a reliable file transfer website? Learn what to check and how ZipDrop works: up to 10 files and a 4-character code. No login required."} />
       <h1>Best File Transfer Website: What to Look For in 2026</h1>
 
       <p>
@@ -74,7 +74,7 @@ export default function Page() {
       <h2>Why ZipDrop Is the Best File Transfer Website</h2>
 
       <p>
-        ZipDrop removes the unnecessary steps. There is no account creation, no software download, and no confusing dashboard. You upload up to 10 files, receive a unique 4-digit code, and share that code with your recipient. They open ZipDrop on any device, enter the code, and download the files.
+        ZipDrop removes the unnecessary steps. There is no account creation, no software download, and no confusing dashboard. You upload up to 10 files, receive a unique 4-character code, and share that code with your recipient. They open ZipDrop on any device, enter the code, and download the files.
       </p>
 
       <p>
@@ -86,7 +86,7 @@ export default function Page() {
       <ol>
         <li>Open ZipDrop in your browser on any device.</li>
         <li>Upload the file or files you want to share.</li>
-        <li>Receive a unique 4-digit code generated for your transfer.</li>
+        <li>Receive a unique 4-character code generated for your transfer.</li>
         <li>Share the code with your recipient through any channel — text, email, or messaging app.</li>
         <li>The recipient enters the code on ZipDrop from their device and downloads the files.</li>
       </ol>
@@ -101,7 +101,7 @@ export default function Page() {
         <li><strong>Zero registration:</strong> No account creation or personal information required.</li>
         <li><strong>Cross-platform support:</strong> Works in any modern browser on any operating system.</li>
         <li><strong>No file compression:</strong> Files are transferred in their original quality.</li>
-        <li><strong>Simple 4-digit code system:</strong> Easy to share and type on any device.</li>
+        <li><strong>Simple 4-character code system:</strong> Easy to share and type on any device.</li>
         <li><strong>Clear limits:</strong> Up to 10 files per transfer, stated up front.</li>
       </ul>
 
@@ -117,15 +117,15 @@ export default function Page() {
       <p>ZipDrop supports up to 10 files per transfer. That covers most videos, project files, and high-resolution images.</p>
 
       <h3>How long are files available?</h3>
-      <p>Each transfer is created with a 48-hour expiry timestamp, but automatic deletion is not yet enforced. Until cleanup is added, files remain stored on our server. Do not upload anything you would not want kept there.</p>
+      <p>Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Until cleanup is added, files remain stored on our server. Do not upload anything you would not want kept there.</p>
 
       <h3>Is ZipDrop secure?</h3>
-      <p>Files travel over HTTPS and require the 4-digit code to open the download page. There is no end-to-end encryption: files are stored on ZipDrop's server, and the code is the only access control. A 4-digit code is not hard to guess, so avoid sensitive files.</p>
+      <p>Files travel over HTTPS and require the 4-character code to open the download page. There is no server-managed AES-256-GCM encryption at rest: files are stored on ZipDrop's server, and the code is the only access control. A 4-character code is not hard to guess, so avoid sensitive files.</p>
 
       <h2>Conclusion</h2>
 
       <p>
-        A good file transfer website should prioritize speed, simplicity, and honesty about its limits. ZipDrop removes barriers like account creation and software installation, and it states its limits plainly: up to 10 files per transfer and a 4-digit code. Whether you are sharing videos, documents, or family photos, it is a free way to get your files where they need to go.
+        A good file transfer website should prioritize speed, simplicity, and honesty about its limits. ZipDrop removes barriers like account creation and software installation, and it states its limits plainly: up to 10 files per transfer and a 4-character code. Whether you are sharing videos, documents, or family photos, it is a free way to get your files where they need to go.
       </p>
 
       <div className="mt-10">

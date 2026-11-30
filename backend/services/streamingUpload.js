@@ -48,7 +48,7 @@ class StreamingUploadHandler {
     this.timeout = options.timeout || UPLOAD_TIMEOUT;
   }
 
-  handle(req, res, shareCode) {
+  handle(req, res, aadId) {
     const contentType = req.headers["content-type"] || "";
     if (!contentType.includes("multipart/form-data")) {
       return Promise.reject(new StreamingUploadError("Content-Type must be multipart/form-data", "INVALID_CONTENT_TYPE", 400));
@@ -93,7 +93,7 @@ class StreamingUploadHandler {
           fileStream.resume();
           return;
         }
-        tasks.push(this.processFile(fileStream, info, budget, shareCode).catch(fail));
+        tasks.push(this.processFile(fileStream, info, budget, aadId).catch(fail));
       });
 
       busboy.on("field", () => undefined);
@@ -118,11 +118,11 @@ class StreamingUploadHandler {
     });
   }
 
-  async processFile(fileStream, info, budget, shareCode) {
+  async processFile(fileStream, info, budget, aadId) {
     const originalName = sanitizeFilename(info.filename);
     const mimeType = info.mimeType || "application/octet-stream";
     const storageKey = generateStorageKey();
-    const associatedData = fileContentAad(shareCode, FILE_AAD_VERSION);
+    const associatedData = fileContentAad(aadId, FILE_AAD_VERSION);
     const reservations = [];
 
     const dataKey = await generateSecureRandomBytes(KEY_SIZE);

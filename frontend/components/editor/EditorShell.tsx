@@ -487,7 +487,7 @@ const handleDownload = useCallback(async (format?: string) => {
                   Upload your edited version and generate a new share code. The original file is never overwritten.
                 </p>
                 <label style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginBottom: 6 }}>
-                  4-digit share code
+                  4-character share code
                 </label>
                 <input
                   type="text"

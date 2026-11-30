@@ -74,11 +74,11 @@ export default function Page() {
       <h2>Why ZipDrop Is the Best Web File Transfer Tool</h2>
 
       <p>
-        ZipDrop is designed from the ground up for web-based file transfer. There is no app to install, no account to create, and no configuration to manage. You open the website, upload your content, and instantly receive a 4-digit code. The recipient opens ZipDrop on their device, enters the code, and downloads the files.
+        ZipDrop is designed from the ground up for web-based file transfer. There is no app to install, no account to create, and no configuration to manage. You open the website, upload your content, and instantly receive a 4-character code. The recipient opens ZipDrop on their device, enters the code, and downloads the files.
       </p>
 
       <p>
-        What sets ZipDrop apart is its simplicity. The 4-digit code system is intuitive enough for anyone to use, regardless of technical background. Files keep their original quality, and there is nothing to configure. Because ZipDrop runs in the browser, it works identically on Windows, macOS, Android, and iOS. Uploads are limited to 10 files per transfer.
+        What sets ZipDrop apart is its simplicity. The 4-character code system is intuitive enough for anyone to use, regardless of technical background. Files keep their original quality, and there is nothing to configure. Because ZipDrop runs in the browser, it works identically on Windows, macOS, Android, and iOS. Uploads are limited to 10 files per transfer.
       </p>
 
       <h2>Step-by-Step Guide to Using ZipDrop for Web File Transfer</h2>
@@ -86,7 +86,7 @@ export default function Page() {
       <ol>
         <li>Open your browser and navigate to ZipDrop.</li>
         <li>Select the file or files you want to transfer.</li>
-        <li>Wait a moment while your files are uploaded and a 4-digit code is generated.</li>
+        <li>Wait a moment while your files are uploaded and a 4-character code is generated.</li>
         <li>Share the code with your intended recipient via any messaging channel.</li>
         <li>The recipient opens ZipDrop in their browser, types in the code, and downloads the files immediately.</li>
       </ol>
@@ -101,8 +101,8 @@ export default function Page() {
         <li><strong>No installation:</strong> Everything runs in the browser. Zero software to download.</li>
         <li><strong>Universal compatibility:</strong> Works on any device with a modern browser, regardless of operating system.</li>
         <li><strong>Preserved quality:</strong> Files are transferred exactly as uploaded, with no compression or modification.</li>
-        <li><strong>Quick setup:</strong> Upload, get a 4-digit code, and share it.</li>
-        <li><strong>No account required:</strong> You only need the 4-digit code to open a transfer.</li>
+        <li><strong>Quick setup:</strong> Upload, get a 4-character code, and share it.</li>
+        <li><strong>No account required:</strong> You only need the 4-character code to open a transfer.</li>
       </ul>
 
       <h2>Frequently Asked Questions</h2>
@@ -114,7 +114,7 @@ export default function Page() {
       <p>Yes. ZipDrop works on mobile browsers as well as desktop browsers, making phone-to-computer transfers simple.</p>
 
       <h3>What happens to my files after transfer?</h3>
-      <p>Files are stored on ZipDrop's server. Each transfer gets a 48-hour expiry timestamp, but automatic deletion is not yet enforced, so files may remain until cleanup is added. Treat the 4-digit code as the only protection for the files.</p>
+      <p>Files are stored on ZipDrop's server. Each transfer gets a 15-minute expiry timestamp, but automatic deletion is not yet enforced, so files may remain until cleanup is added. Treat the 4-character code as the only protection for the files.</p>
 
       <h3>Is there a limit on how many files I can transfer?</h3>
       <p>You can transfer up to 10 files at once.</p>
@@ -125,7 +125,7 @@ export default function Page() {
       <h2>Conclusion</h2>
 
       <p>
-        Web file transfer has made it easier than ever to share digital content across devices and distances. ZipDrop offers a browser-based experience with no app and no account: upload up to 10 files per transfer, share a 4-digit code, and the recipient downloads from the site. Whether you are sharing files for work, school, or personal reasons, it is a free option that works across platforms.
+        Web file transfer has made it easier than ever to share digital content across devices and distances. ZipDrop offers a browser-based experience with no app and no account: upload up to 10 files per transfer, share a 4-character code, and the recipient downloads from the site. Whether you are sharing files for work, school, or personal reasons, it is a free option that works across platforms.
       </p>
 
       <div className="mt-10">

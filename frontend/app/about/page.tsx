@@ -5,7 +5,7 @@ import { AUTHORS, CONTACT_EMAIL, GITHUB_URL, SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About ZipDrop – Free File Sharing, Conversion & Editing Platform",
   description:
-    "Learn about ZipDrop: a free, browser-based file utility platform built by Ved Mehta and Virti Panchamia. Share files with a 4-digit code, convert 30+ formats, compress PDFs and images, remove backgrounds, and edit documents online — no account needed.",
+    "Learn about ZipDrop: a free, browser-based file utility platform built by Ved Mehta and Virti Panchamia. Share files with a 4-character code, convert 30+ formats, compress PDFs and images, remove backgrounds, and edit documents online — no account needed.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },
@@ -78,7 +78,7 @@ export default function AboutPage() {
       <PageShell title="About ZipDrop">
         <p>
           ZipDrop is a free file and text sharing site. You open it in a browser,
-          upload what you want to send, and get a 4-digit code. The recipient opens
+          upload what you want to send, and get a 4-character code. The recipient opens
           the same site, enters the code, and downloads the files. There is no
           account, no app, and no fee.
         </p>
@@ -93,7 +93,7 @@ export default function AboutPage() {
         <h2>How it works</h2>
         <ol>
           <li>Upload up to 10 files per transfer.</li>
-          <li>ZipDrop uploads them and gives you a 4-digit code.</li>
+          <li>ZipDrop uploads them and gives you a 4-character code.</li>
           <li>You send the code to the person who needs the files.</li>
           <li>They open ZipDrop, enter the code, and download.</li>
         </ol>
@@ -105,16 +105,16 @@ export default function AboutPage() {
         <h2>What ZipDrop does not do</h2>
         <ul>
           <li>
-            It does not provide end-to-end encryption. Traffic uses HTTPS, but files
+            It does not provide server-managed AES-256-GCM encryption at rest. Traffic uses HTTPS, but files
             are stored on our server in a form the service can read.
           </li>
           <li>
             It does not currently delete files automatically. Each transfer has a
-            48-hour expiry timestamp, but that timestamp is not enforced yet.
+            15-minute expiry. Expired shares become unavailable and are removed by cleanup.
           </li>
           <li>
             It does not use a private vault. Files sit in a publicly readable
-            storage bucket, and a 4-digit code can be guessed. Please do not upload
+            storage bucket, and a 4-character code can be guessed. Please do not upload
             sensitive or confidential material.
           </li>
           <li>It does not sell data or use uploaded files to train models.</li>

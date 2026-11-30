@@ -72,7 +72,7 @@ export default function PrivacyPage() {
             share, along with file names and sizes.
           </li>
           <li>
-            <strong>Transfer details:</strong> the 4-digit code generated for a
+            <strong>Transfer details:</strong> the 4-character code generated for a
             transfer, the upload time, and an expiry timestamp.
           </li>
           <li>
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>Supabase</strong> stores uploaded files and the database records
-            that connect a 4-digit code to a transfer.
+            that connect a 4-character code to a transfer.
           </li>
           <li>
             <strong>Vercel</strong> hosts the website, runs the server functions,
@@ -122,7 +122,7 @@ export default function PrivacyPage() {
         <p>
           Files are stored in a Supabase storage bucket that is publicly readable.
           That means each uploaded file has a direct URL that can be opened by
-          anyone who has it, without entering the 4-digit code. The code is how
+          anyone who has it, without entering the 4-character code. The code is how
           people normally find a transfer, but it is not the only way a file can be
           reached. ZipDrop is not a private vault, and you should not upload
           confidential documents, identity papers, financial records, or anything
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
 
         <h2>How access works</h2>
         <p>
-          A 4-digit code has only 10,000 possible values, and ZipDrop does not
+          A 4-character code has only 10,000 possible values, and ZipDrop does not
           currently rate-limit attempts to look up a code. Someone could guess a
           code, and files can be found through their storage URL as described above.
           For these reasons, upload only content you are comfortable sharing with a
@@ -140,7 +140,7 @@ export default function PrivacyPage() {
 
         <h2>Retention and deletion</h2>
         <p>
-          Each transfer is given a 48-hour expiry timestamp, but{" "}
+          Each transfer is given a 15-minute expiry timestamp, but{" "}
           <strong>automatic deletion is not implemented yet</strong>. Files are not
           removed automatically when that time passes. They stay in storage until we
           remove them manually.
@@ -150,7 +150,7 @@ export default function PrivacyPage() {
           <a href={`mailto:${CONTACT_EMAIL}?subject=ZipDrop%20deletion%20request`}>
             {CONTACT_EMAIL}
           </a>{" "}
-          with the 4-digit code or the file URL and enough detail for us to identify
+          with the 4-character code or the file URL and enough detail for us to identify
           it. We will remove it as soon as we reasonably can. Copies may remain in
           provider backups for a limited period. This policy will be updated when
           automatic cleanup is added.
@@ -177,7 +177,7 @@ export default function PrivacyPage() {
           <li>We do not require an account or email address to share a file.</li>
           <li>We do not use your files to train machine-learning models.</li>
           <li>
-            We do not provide end-to-end encryption. Files are readable by the
+            We do not provide server-managed AES-256-GCM encryption at rest. Files are readable by the
             service while they are stored.
           </li>
         </ul>

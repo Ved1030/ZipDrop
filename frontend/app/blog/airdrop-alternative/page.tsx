@@ -4,13 +4,13 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 export const metadata = {
   title: "Best AirDrop Alternative",
   description:
-    "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-digit code.",
+    "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/airdrop-alternative`,
   },
   openGraph: {
     title: "Best AirDrop Alternative",
-    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-digit code.",
+    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code.",
     url: `${SITE_URL}/blog/airdrop-alternative`,
     siteName: "ZipDrop",
     type: "article",
@@ -26,7 +26,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best AirDrop Alternative",
-    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-digit code.",
+    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -34,13 +34,13 @@ export const metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="airdrop-alternative" title={"Best AirDrop Alternative"} description={"Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-digit code."} />
+      <BlogPostingJsonLd slug="airdrop-alternative" title={"Best AirDrop Alternative"} description={"Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code."} />
       <h1>Best AirDrop Alternative in 2026</h1>
 
       <p>
         Looking for an AirDrop alternative?
         ZipDrop lets you send files between devices
-        using a simple 4-digit code, with no app to install.
+        using a simple 4-character code, with no app to install.
       </p>
 
       <h2>Why Use ZipDrop?</h2>

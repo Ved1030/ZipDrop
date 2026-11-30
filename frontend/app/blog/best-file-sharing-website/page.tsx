@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Best File Sharing Website in 2026",
   description:
-    "Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-digit code.",
+    "Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/best-file-sharing-website`,
   },
   openGraph: {
     title: "Best File Sharing Website in 2026",
-    description: "Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-digit code.",
+    description: "Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-character code.",
     url: `${SITE_URL}/blog/best-file-sharing-website`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best File Sharing Website in 2026",
-    description: "Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-digit code.",
+    description: "Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="best-file-sharing-website" title={"Best File Sharing Website in 2026"} description={"Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-digit code."} />
+      <BlogPostingJsonLd slug="best-file-sharing-website" title={"Best File Sharing Website in 2026"} description={"Looking for the best file sharing website? Learn what to check and how ZipDrop works: no account, up to 10 files per transfer, and a 4-character code."} />
       <h1>Best File Sharing Website in 2026</h1>
 
       <p>
@@ -59,7 +59,7 @@ export default function Page() {
       <h2>Why Use ZipDrop?</h2>
 
       <p>
-        ZipDrop lets you share files and text using a 4-digit code. There are no
+        ZipDrop lets you share files and text using a 4-character code. There are no
         accounts to create and no software to install.
       </p>
 

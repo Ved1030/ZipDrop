@@ -4,15 +4,15 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Send Files via Link vs a 4-Digit Code (2026 Guide)",
+  title: "Send Files via Link vs a 4-character code (2026 Guide)",
   description:
-    "Compare sharing a file link with a 4-digit code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-digit code, and the recipient enters it on the site.",
+    "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site.",
   alternates: {
     canonical: `${SITE_URL}/blog/send-files-via-link`,
   },
   openGraph: {
-    title: "Send Files via Link vs a 4-Digit Code (2026 Guide)",
-    description: "Compare sharing a file link with a 4-digit code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-digit code, and the recipient enters it on the site.",
+    title: "Send Files via Link vs a 4-character code (2026 Guide)",
+    description: "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site.",
     url: `${SITE_URL}/blog/send-files-via-link`,
     siteName: "ZipDrop",
     type: "article",
@@ -21,14 +21,14 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Send Files via Link vs a 4-Digit Code (2026 Guide)",
+        alt: "Send Files via Link vs a 4-character code (2026 Guide)",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Send Files via Link vs a 4-Digit Code (2026 Guide)",
-    description: "Compare sharing a file link with a 4-digit code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-digit code, and the recipient enters it on the site.",
+    title: "Send Files via Link vs a 4-character code (2026 Guide)",
+    description: "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site.",
     images: ["/og-image.png"],
   },
 };
@@ -36,8 +36,8 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="send-files-via-link" title={"Send Files via Link vs a 4-Digit Code (2026 Guide)"} description={"Compare sharing a file link with a 4-digit code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-digit code, and the recipient enters it on the site."} />
-      <h1>Send Files via Link vs a 4-Digit Code (2026 Guide)</h1>
+      <BlogPostingJsonLd slug="send-files-via-link" title={"Send Files via Link vs a 4-character code (2026 Guide)"} description={"Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site."} />
+      <h1>Send Files via Link vs a 4-character code (2026 Guide)</h1>
 
       <p>
         Sending files via link has become one of the most popular ways to share digital content. Instead of attaching files to emails or transferring them physically, you upload the content once and share a link or access credential that recipients can use to download from anywhere. This approach saves time, reduces clutter, and works at any distance.
@@ -49,7 +49,7 @@ export default function Page() {
 
       <p>
         <strong>A note about ZipDrop:</strong> ZipDrop does not generate a shareable
-        link today. Instead, you upload your files, receive a 4-digit code, and send
+        link today. Instead, you upload your files, receive a 4-character code, and send
         that code to the recipient. They open ZipDrop in a browser and enter the code
         to download. The rest of this guide explains how that code-based approach
         compares with traditional links.
@@ -79,14 +79,14 @@ export default function Page() {
         These problems have led users to seek alternatives that prioritize the recipient experience as much as the sender experience.
       </p>
 
-      <h2>How ZipDrop Replaces the Link With a 4-Digit Code</h2>
+      <h2>How ZipDrop Replaces the Link With a 4-character code</h2>
 
       <p>
-        ZipDrop uses a 4-digit code instead of a URL. When you upload files to ZipDrop, you receive a numeric code rather than a long address. That code is easy to share: you can type it in a text message, read it over the phone, or write it on a whiteboard. It is not a link, so the recipient enters it on the ZipDrop site rather than clicking anything.
+        ZipDrop uses a 4-character code instead of a URL. When you upload files to ZipDrop, you receive a numeric code rather than a long address. That code is easy to share: you can type it in a text message, read it over the phone, or write it on a whiteboard. It is not a link, so the recipient enters it on the ZipDrop site rather than clicking anything.
       </p>
 
       <p>
-        The recipient does not need to click a link or sign in to anything. They simply open ZipDrop in their browser, enter the 4-digit code, and download the files. This simplicity makes ZipDrop ideal for quick transfers where every second counts.
+        The recipient does not need to click a link or sign in to anything. They simply open ZipDrop in their browser, enter the 4-character code, and download the files. This simplicity makes ZipDrop ideal for quick transfers where every second counts.
       </p>
 
       <h2>Step-by-Step Guide to Sharing Files With ZipDrop</h2>
@@ -94,7 +94,7 @@ export default function Page() {
       <ol>
         <li>Visit ZipDrop from any device with a browser.</li>
         <li>Select up to 10 files and upload them.</li>
-        <li>Receive your unique 4-digit code once the upload finishes.</li>
+        <li>Receive your unique 4-character code once the upload finishes.</li>
         <li>Share the code with your recipient through whatever channel works best.</li>
         <li>Your recipient opens ZipDrop, enters the code, and downloads the files.</li>
       </ol>
@@ -107,37 +107,37 @@ export default function Page() {
       <h2>Benefits of Sharing Files With ZipDrop</h2>
 
       <ul>
-        <li><strong>Easy to share:</strong> 4-digit codes are far simpler to communicate than complex URLs.</li>
+        <li><strong>Easy to share:</strong> 4-character codes are far simpler to communicate than complex URLs.</li>
         <li><strong>No recipient setup:</strong> The person downloading does not need an account or any special software.</li>
         <li><strong>No ads or countdown timers:</strong> Recipients can download without ads or fake download buttons.</li>
         <li><strong>Cross-platform:</strong> Works on any device with a browser, from smartphones to laptops.</li>
-        <li><strong>Code-based access:</strong> The recipient needs the 4-digit code to open the download page.</li>
+        <li><strong>Code-based access:</strong> The recipient needs the 4-character code to open the download page.</li>
       </ul>
 
       <h2>Frequently Asked Questions</h2>
 
       <h3>Does ZipDrop give me a shareable link?</h3>
-      <p>Not yet. ZipDrop gives you a 4-digit code. You share the code, and the recipient enters it on the ZipDrop site to download your files. A shareable link is not currently available.</p>
+      <p>Not yet. ZipDrop gives you a 4-character code. You share the code, and the recipient enters it on the ZipDrop site to download your files. A shareable link is not currently available.</p>
 
-      <h3>Why use a 4-digit code instead of a link?</h3>
+      <h3>Why use a 4-character code instead of a link?</h3>
       <p>A short code is easy to type or read aloud, and there is no long URL to copy or truncate. The trade-off is that the recipient must open ZipDrop and enter the code rather than simply clicking a link.</p>
 
       <h3>Can I send files to someone on a different device?</h3>
       <p>Yes. ZipDrop works across all platforms, so you can send from a computer and receive on a phone or vice versa.</p>
 
       <h3>Do files expire after I share the code?</h3>
-      <p>Every transfer is created with a 48-hour expiry timestamp, but automatic deletion is not yet enforced. Until cleanup ships, files remain stored on our server, so do not upload anything you would not want kept there.</p>
+      <p>Every transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Until cleanup ships, files remain stored on our server, so do not upload anything you would not want kept there.</p>
 
       <h3>Can I send multiple files in one transfer?</h3>
-      <p>Yes. You can upload up to 10 files at once, and all of them become accessible through the same 4-digit code.</p>
+      <p>Yes. You can upload up to 10 files at once, and all of them become accessible through the same 4-character code.</p>
 
       <h3>Is there any risk of someone intercepting the code?</h3>
-      <p>The code is shared through your chosen communication channel, so you control who receives it. Files travel over HTTPS and are stored on ZipDrop's server while the code is active. Automatic deletion after 48 hours is not yet enforced.</p>
+      <p>The code is shared through your chosen communication channel, so you control who receives it. Files travel over HTTPS and are stored on ZipDrop's server while the code is active. Automatic deletion after 15 minutes is not yet enforced.</p>
 
       <h2>Conclusion</h2>
 
       <p>
-        Links are convenient when a service provides them, but they are not the only way to share a file. ZipDrop uses a 4-digit code that is easy to pass on and requires no account, no software, and no shared folder. Whether you are sending documents for work, photos with friends, or files between your own devices, ZipDrop keeps the process short and free.
+        Links are convenient when a service provides them, but they are not the only way to share a file. ZipDrop uses a 4-character code that is easy to pass on and requires no account, no software, and no shared folder. Whether you are sending documents for work, photos with friends, or files between your own devices, ZipDrop keeps the process short and free.
       </p>
 
       <div className="mt-10">

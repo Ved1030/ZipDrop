@@ -4,13 +4,13 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 export const metadata = {
   title: "Best AirDrop Alternative for Android Users",
   description:
-    "Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-digit code.",
+    "Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/airdrop-alternative-android`,
   },
   openGraph: {
     title: "Best AirDrop Alternative for Android Users",
-    description: "Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-digit code.",
+    description: "Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-character code.",
     url: `${SITE_URL}/blog/airdrop-alternative-android`,
     siteName: "ZipDrop",
     type: "article",
@@ -26,7 +26,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best AirDrop Alternative for Android Users",
-    description: "Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-digit code.",
+    description: "Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -34,7 +34,7 @@ export const metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="airdrop-alternative-android" title={"Best AirDrop Alternative for Android Users"} description={"Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-digit code."} />
+      <BlogPostingJsonLd slug="airdrop-alternative-android" title={"Best AirDrop Alternative for Android Users"} description={"Looking for an AirDrop alternative for Android? ZipDrop lets Android users share files with any device using a browser and a 4-character code."} />
       <h1>Best AirDrop Alternative for Android Users</h1>
 
       <p>
@@ -56,7 +56,7 @@ export default function Page() {
 
       <p>
         ZipDrop is a browser-based file-sharing platform that allows users to
-        transfer files and text using a 4-digit code. No downloads or
+        transfer files and text using a 4-character code. No downloads or
         registrations are required.
       </p>
 
@@ -65,7 +65,7 @@ export default function Page() {
       <ol>
         <li>Open ZipDrop on your Android device.</li>
         <li>Upload your file or text.</li>
-        <li>Receive a unique 4-digit code.</li>
+        <li>Receive a unique 4-character code.</li>
         <li>Open ZipDrop on another device.</li>
         <li>Enter the code to open the download page.</li>
       </ol>

@@ -398,7 +398,7 @@ function zdCloseResendModal(){
 function zdConfirmResend(){
   var code=document.getElementById('zd-resend-code');
   if(!code||code.value.length!==4||!/^\\d{4}$/.test(code.value)){
-    alert('Please enter a valid 4-digit code.');
+    alert('Please enter a valid 4-character code.');
     return;
   }
   var btn=document.getElementById('zd-resend-send-btn');

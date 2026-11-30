@@ -102,7 +102,7 @@ export default function Page() {
       <ol>
         <li>Open the file transfer website on your device.</li>
         <li>Select the file you wish to send.</li>
-        <li>The system generates a unique 4-digit code.</li>
+        <li>The system generates a unique 4-character code.</li>
         <li>Share this code with the recipient through any channel.</li>
         <li>The recipient enters the code on the same website.</li>
         <li>The file is uploaded to the server, and the recipient downloads it with the code.</li>
@@ -119,7 +119,7 @@ export default function Page() {
       </p>
 
       <p>
-        With ZipDrop, you can send up to 10 files per transfer. There is no registration, no subscription, and no hidden costs. You simply upload your file, receive a 4-digit code, and share it with the recipient. They enter the code and download the file.
+        With ZipDrop, you can send up to 10 files per transfer. There is no registration, no subscription, and no hidden costs. You simply upload your file, receive a 4-character code, and share it with the recipient. They enter the code and download the file.
       </p>
 
       <p>
@@ -170,7 +170,7 @@ export default function Page() {
       <p>Yes. ZipDrop works on any device with a modern browser, including smartphones and tablets.</p>
 
       <h3>How is the transfer protected?</h3>
-      <p>The recipient needs the 4-digit code to retrieve the file, and traffic is sent over HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
+      <p>The recipient needs the 4-character code to retrieve the file, and traffic is sent over HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
 
       <h2>Conclusion</h2>
 

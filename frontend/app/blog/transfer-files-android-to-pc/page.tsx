@@ -63,7 +63,7 @@ export default function Page() {
       <ol>
         <li>Open ZipDrop on your Android device.</li>
         <li>Upload your file.</li>
-        <li>Receive a 4-digit code.</li>
+        <li>Receive a 4-character code.</li>
         <li>Open ZipDrop on your PC.</li>
         <li>Enter the code.</li>
         <li>Download the file.</li>

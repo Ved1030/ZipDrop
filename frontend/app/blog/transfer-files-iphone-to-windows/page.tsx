@@ -57,13 +57,13 @@ export default function Page() {
 
       <p>
         ZipDrop enables file sharing between iPhone and Windows devices using a
-        4-digit code.
+        4-character code.
       </p>
 
       <ol>
         <li>Open ZipDrop on your iPhone.</li>
         <li>Upload your file.</li>
-        <li>Receive a 4-digit code.</li>
+        <li>Receive a 4-character code.</li>
         <li>Open ZipDrop on your Windows PC.</li>
         <li>Enter the code.</li>
         <li>Download the file.</li>

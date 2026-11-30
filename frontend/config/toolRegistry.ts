@@ -309,7 +309,7 @@ const EXTRA_TOOLS: Tool[] = [
   {
     id: "share-file",
     name: "Share File",
-    description: "Send files and text with a private 4-digit code",
+    description: "Send files and text with a private 4-character code",
     href: "/#share-receive",
     icon: Share2,
     iconColor: "#078C91",

@@ -21,11 +21,12 @@ export function ShareProcessedFileButton({ file, onDone, compact = false }: CtaP
     setError(null);
     try {
       const formData = new FormData();
-      formData.append("file", file, file.name);
-      const response = await fetch("/api/send", { method: "POST", body: formData });
+      formData.append("files", file, file.name);
+      const apiBase = (process.env.NEXT_PUBLIC_API_URL || '').replace(//+$/, '');
+      const response = await fetch(apiBase + "/api/upload", { method: "POST", body: formData });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create a share code");
-      setCode(String(data.code ?? ""));
+      setCode(String(data.code ?? (Array.isArray(data.codes)?data.codes[0]:"") ?? ""));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create a share code");
     } finally {
@@ -48,7 +49,7 @@ export function ShareProcessedFileButton({ file, onDone, compact = false }: CtaP
     return (
       <div className="zd-share-code">
         <span className="zd-share-code-label">
-          Your 4-digit code:{" "}
+          Your 4-character code:{" "}
           <strong className="zd-share-code-value">{code}</strong>
         </span>
         <button type="button" onClick={copyCode} className="btn-ghost zd-share-code-button">
@@ -81,7 +82,7 @@ export function ShareProcessedFileButton({ file, onDone, compact = false }: CtaP
         </span>
         <span className="zd-action-copy">
           <span className="zd-action-title">Send to Another Device</span>
-          <span className="zd-action-subtitle">Share instantly using a 4-digit code</span>
+          <span className="zd-action-subtitle">Share instantly using a 4-character code</span>
         </span>
         <ArrowRight size={18} className="zd-action-arrow" />
       </button>

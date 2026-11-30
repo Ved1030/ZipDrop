@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { AUTHORS, SITE_URL } from "@/lib/site";
 
 const url = `${SITE_URL}/blog/share-files-between-devices`;
-const title = "How to Share Files Between Devices – Free 4-Digit Code Method";
+const title = "How to Share Files Between Devices – Free 4-character code Method";
 const description =
-  "Share files between phones, laptops, tablets and desktops with ZipDrop's 4-digit code. No USB cables, accounts or complicated setup required.";
+  "Share files between phones, laptops, tablets and desktops with ZipDrop's 4-character code. No USB cables, accounts or complicated setup required.";
 
 export const metadata: Metadata = {
   title,

@@ -63,13 +63,13 @@ export default function Page() {
 
       <p>
         ZipDrop makes it easy to transfer files between iPhone and Android
-        devices using a 4-digit code.
+        devices using a 4-character code.
       </p>
 
       <ol>
         <li>Open ZipDrop on your iPhone.</li>
         <li>Upload your file.</li>
-        <li>Receive a 4-digit code.</li>
+        <li>Receive a 4-character code.</li>
         <li>Open ZipDrop on your Android device.</li>
         <li>Enter the code and download the file.</li>
       </ol>

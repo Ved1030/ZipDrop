@@ -6,7 +6,7 @@ const meta = {
   slug: "zipdrop-vs-online-clipboard",
   title: "ZipDrop vs Online Clipboard: An Honest Comparison",
   description:
-    "ZipDrop uses a 4-digit code and 48-hour expiry timestamp; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
+    "ZipDrop uses a 4-character code and 15-minute expiry timestamp; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
   published: "2026-11-13",
   modified: "2026-11-14",
   sections: [
@@ -26,11 +26,11 @@ const meta = {
   faqs: [
     {
       q: "Is ZipDrop the same as Online Clipboard?",
-      a: "No. Both let you send content with a numeric code and retrieve it on another device without an account, but ZipDrop focuses on larger file transfers (up to 10 files per transfer, 48-hour expiry timestamp with cleanup not yet enforced) plus a browser document editor, while Online Clipboard focuses on fast, short-lived text and image snippets (~17-minute expiry).",
+      a: "No. Both let you send content with a numeric code and retrieve it on another device without an account, but ZipDrop focuses on larger file transfers (up to 10 files per transfer, 15-minute expiry timestamp with cleanup not yet enforced) plus a browser document editor, while Online Clipboard focuses on fast, short-lived text and image snippets (~17-minute expiry).",
     },
     {
       q: "Which has the shorter code, ZipDrop or Online Clipboard?",
-      a: "ZipDrop uses a 4-digit code. Online Clipboard uses a 6-digit code. A shorter code is easier to type, while a longer code has more combinations — both services generate a unique code per transfer.",
+      a: "ZipDrop uses a 4-character code. Online Clipboard uses a 6-digit code. A shorter code is easier to type, while a longer code has more combinations — both services generate a unique code per transfer.",
     },
     {
       q: "Can I edit a document with either service?",
@@ -86,7 +86,7 @@ export default function Page() {
           ["Cost", "Free", "Free, ad-supported"],
           ["Document editing", "Browser-based editor (supported docs)", "Not offered"],
           ["Share edited copy", "Yes, with a new code", "No"],
-          ["Expiry", "48-hour timestamp (cleanup not enforced)", "1000 seconds (~17 minutes)"],
+          ["Expiry", "15-minute timestamp (cleanup not enforced)", "1000 seconds (~17 minutes)"],
           ["Transport", "HTTPS", "HTTPS; site states encryption in transit"],
         ]}
       />
@@ -115,7 +115,7 @@ export default function Page() {
 
       <h2>Retrieval code</h2>
       <p>
-        ZipDrop gives you a 4-digit code; Online Clipboard gives you a 6-digit
+        ZipDrop gives you a 4-character code; Online Clipboard gives you a 6-digit
         code. Fewer digits are faster to type on a phone, while more digits mean
         a larger space of possible codes. Both generate a unique code for each
         transfer.
@@ -156,7 +156,7 @@ export default function Page() {
         Online Clipboard content auto-expires 1000 seconds after sending —
         excellent if you want the content to vanish almost immediately, awkward
         if you are setting up a second device ten minutes later. ZipDrop links
-        have a 48-hour expiry timestamp (cleanup not yet enforced), so it is more forgiving but holds data longer.
+        have a 15-minute expiry timestamp (cleanup not yet enforced), so it is more forgiving but holds data longer.
         Both serve pages over HTTPS.
       </p>
 
@@ -179,7 +179,7 @@ export default function Page() {
         <Link className="zd-blog-link" href="/">
           the ZipDrop Share panel
         </Link>
-        : paste text or a file, get a code, and see whether the 48-hour timestamp (cleanup not enforced),
+        : paste text or a file, get a code, and see whether the 15-minute timestamp (cleanup not enforced),
         file-first workflow matches what you actually do.
       </p>
     </BlogArticle>

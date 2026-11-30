@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Free File Transfer Online: The Ultimate Guide for 2026",
   description:
-    "Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-digit code.",
+    "Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/free-file-transfer-online`,
   },
   openGraph: {
     title: "Free File Transfer Online: The Ultimate Guide for 2026",
-    description: "Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-digit code.",
+    description: "Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-character code.",
     url: `${SITE_URL}/blog/free-file-transfer-online`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Free File Transfer Online: The Ultimate Guide for 2026",
-    description: "Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-digit code.",
+    description: "Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="free-file-transfer-online" title={"Free File Transfer Online: The Ultimate Guide for 2026"} description={"Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-digit code."} />
+      <BlogPostingJsonLd slug="free-file-transfer-online" title={"Free File Transfer Online: The Ultimate Guide for 2026"} description={"Find the best free file transfer online service. No registration, no software, and no hidden fees. Send files between devices with a 4-character code."} />
       <h1>Free File Transfer Online: The Ultimate Guide for 2026</h1>
 
       <p>
@@ -103,7 +103,7 @@ export default function Page() {
       <ol>
         <li>Visit the file transfer website on the sending device.</li>
         <li>Select the file or files you want to transfer.</li>
-        <li>A unique 4-digit code is generated for your transfer.</li>
+        <li>A unique 4-character code is generated for your transfer.</li>
         <li>Share this code with the intended recipient.</li>
         <li>The recipient visits the same website and enters the code.</li>
         <li>The recipient downloads the file from the server.</li>
@@ -127,7 +127,7 @@ export default function Page() {
         <li>It is completely free, with no paid tiers.</li>
         <li>There is no account creation process whatsoever.</li>
         <li>It works in any modern browser on any device.</li>
-        <li>Transfers are accessed with a unique 4-digit code.</li>
+        <li>Transfers are accessed with a unique 4-character code.</li>
         <li>The interface is clean, fast, and intuitive.</li>
       </ul>
 
@@ -165,7 +165,7 @@ export default function Page() {
       <p>No. ZipDrop works entirely in your browser. There is nothing to download or install.</p>
 
       <h3>Is my file safe during transfer?</h3>
-      <p>Access requires the 4-digit code, and traffic is sent over HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
+      <p>Access requires the 4-character code, and traffic is sent over HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
 
       <h3>Can I use ZipDrop on any device?</h3>
       <p>ZipDrop works on any device with a modern web browser, including phones, tablets, laptops, and desktop computers.</p>

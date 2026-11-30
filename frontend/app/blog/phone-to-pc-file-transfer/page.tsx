@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Phone to PC File Transfer: Send Files Instantly Without Cables",
   description:
-    "Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-digit code.",
+    "Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/phone-to-pc-file-transfer`,
   },
   openGraph: {
     title: "Phone to PC File Transfer: Send Files Instantly Without Cables",
-    description: "Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-digit code.",
+    description: "Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-character code.",
     url: `${SITE_URL}/blog/phone-to-pc-file-transfer`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Phone to PC File Transfer: Send Files Instantly Without Cables",
-    description: "Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-digit code.",
+    description: "Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="phone-to-pc-file-transfer" title={"Phone to PC File Transfer: Send Files Instantly Without Cables"} description={"Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-digit code."} />
+      <BlogPostingJsonLd slug="phone-to-pc-file-transfer" title={"Phone to PC File Transfer: Send Files Instantly Without Cables"} description={"Learn how to do a phone to PC file transfer without USB cables or a cloud account. Send photos, videos, and documents with a 4-character code."} />
       <h1>Phone to PC File Transfer: Send Files Instantly Without Cables</h1>
 
       <p>
@@ -131,7 +131,7 @@ export default function Page() {
       <p>
         When you use ZipDrop for a phone to PC file transfer, the process is
         symmetrical. Both devices open the same website. The sending device
-        generates a 4-digit code. The receiving device enters that code. The
+        generates a 4-character code. The receiving device enters that code. The
         file is uploaded to ZipDrop's server and downloaded by the receiving device.
       </p>
 
@@ -171,13 +171,13 @@ export default function Page() {
           videos, documents, or any other file type.
         </li>
         <li>
-          ZipDrop displays a unique 4-digit code on your phone screen.
+          ZipDrop displays a unique 4-character code on your phone screen.
         </li>
         <li>
           On your PC, open the same browser and go to the ZipDrop website.
         </li>
         <li>
-          Enter the 4-digit code shown on your phone. The transfer starts
+          Enter the 4-character code shown on your phone. The transfer starts
           immediately.
         </li>
         <li>

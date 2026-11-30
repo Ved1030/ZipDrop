@@ -4,7 +4,7 @@ import { AUTHORS, SITE_URL } from "@/lib/site";
 const url = `${SITE_URL}/blog/snapdrop-alternative`;
 const title = "Best Snapdrop Alternative in 2026 – Share Files Across Devices";
 const description =
-  "Looking for a Snapdrop alternative? ZipDrop shares files and text between devices with a 4-digit code, across different networks, with no account or app required.";
+  "Looking for a Snapdrop alternative? ZipDrop shares files and text between devices with a 4-character code, across different networks, with no account or app required.";
 
 export const metadata: Metadata = {
   title,

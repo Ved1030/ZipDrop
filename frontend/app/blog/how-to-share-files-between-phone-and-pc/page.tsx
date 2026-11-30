@@ -71,7 +71,7 @@ export default function Page() {
 
       <p>
         ZipDrop allows users to share files and text between devices using a
-        4-digit code.
+        4-character code.
       </p>
 
       <ol>

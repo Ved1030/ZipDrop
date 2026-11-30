@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Android File Transfer Windows: Quick Guide for 2026",
   description:
-    "Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-digit code.",
+    "Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/android-file-transfer-windows`,
   },
   openGraph: {
     title: "Android File Transfer Windows: Quick Guide for 2026",
-    description: "Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-digit code.",
+    description: "Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-character code.",
     url: `${SITE_URL}/blog/android-file-transfer-windows`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Android File Transfer Windows: Quick Guide for 2026",
-    description: "Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-digit code.",
+    description: "Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="android-file-transfer-windows" title={"Android File Transfer Windows: Quick Guide for 2026"} description={"Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-digit code."} />
+      <BlogPostingJsonLd slug="android-file-transfer-windows" title={"Android File Transfer Windows: Quick Guide for 2026"} description={"Looking for an Android file transfer Windows solution? Skip the cables and cloud account. Transfer files between Android and PC with a 4-character code."} />
       <h1>Android File Transfer Windows: Quick Guide for 2026</h1>
 
       <p>
@@ -146,7 +146,7 @@ export default function Page() {
 
       <p>
         On your Android phone, open the ZipDrop website and select your file. A
-        4-digit code appears. On your Windows PC, open the same website and
+        4-character code appears. On your Windows PC, open the same website and
         enter the code. The file is uploaded to ZipDrop's server and downloaded on your Windows PC.
       </p>
 
@@ -191,14 +191,14 @@ export default function Page() {
           video, document, or any other file on your device.
         </li>
         <li>
-          ZipDrop displays a unique 4-digit code on your Android screen.
+          ZipDrop displays a unique 4-character code on your Android screen.
         </li>
         <li>
           On your Windows PC, open any browser and navigate to the same ZipDrop
           website.
         </li>
         <li>
-          Enter the 4-digit code shown on your Android phone. The transfer
+          Enter the 4-character code shown on your Android phone. The transfer
           starts immediately.
         </li>
         <li>

@@ -72,7 +72,7 @@ export default function Page() {
 
       <p>
         ZipDrop offers a simple way to transfer files online using a unique
-        4-digit code. Users can upload up to 10 files per transfer and
+        4-character code. Users can upload up to 10 files per transfer and
         access them from another device.
       </p>
 

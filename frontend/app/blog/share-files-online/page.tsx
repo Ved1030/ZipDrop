@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Share Files Online Easily in 2026",
   description:
-    "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-digit code.",
+    "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/share-files-online`,
   },
   openGraph: {
     title: "How to Share Files Online Easily in 2026",
-    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-digit code.",
+    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code.",
     url: `${SITE_URL}/blog/share-files-online`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Share Files Online Easily in 2026",
-    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-digit code.",
+    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="share-files-online" title={"How to Share Files Online Easily in 2026"} description={"Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-digit code."} />
+      <BlogPostingJsonLd slug="share-files-online" title={"How to Share Files Online Easily in 2026"} description={"Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code."} />
       <h1>How to Share Files Online Easily in 2026</h1>
 
       <p>
@@ -102,7 +102,7 @@ export default function Page() {
       <ol>
         <li>Open your browser and navigate to the file sharing tool.</li>
         <li>Select the file you want to share.</li>
-        <li>The tool generates a unique 4-digit code.</li>
+        <li>The tool generates a unique 4-character code.</li>
         <li>Share this code with the recipient through any channel.</li>
         <li>The recipient enters the code on their device.</li>
         <li>The file download page opens.</li>
@@ -119,7 +119,7 @@ export default function Page() {
       </p>
 
       <p>
-        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload up to 10 files, get a 4-digit code, and the recipient enters that code to download. Files travel over HTTPS and are stored on ZipDrop's server; there is no end-to-end encryption.
+        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload up to 10 files, get a 4-character code, and the recipient enters that code to download. Files travel over HTTPS and are stored on ZipDrop's server; there is no server-managed AES-256-GCM encryption at rest.
       </p>
 
       <p>
@@ -146,7 +146,7 @@ export default function Page() {
       <ul>
         <li>Use a private channel to share the code with the recipient.</li>
         <li>Verify that the recipient is ready to download before you upload, especially for large files.</li>
-        <li>Avoid sending sensitive files, because the 4-digit code is the only access control and there is no end-to-end encryption.</li>
+        <li>Avoid sending sensitive files, because the 4-character code is the only access control and there is no server-managed AES-256-GCM encryption at rest.</li>
         <li>Check that the tool states what happens to your files after the transfer.</li>
         <li>If you share files frequently, bookmark the tool for quick access.</li>
       </ul>
@@ -161,16 +161,16 @@ export default function Page() {
       <p>Yes. ZipDrop works on any device with a modern browser, so you can share between phones, tablets, laptops, and desktop computers regardless of the operating system.</p>
 
       <h3>Do recipients need to install anything?</h3>
-      <p>No. Recipients only need a browser and the 4-digit code. There is nothing to install.</p>
+      <p>No. Recipients only need a browser and the 4-character code. There is nothing to install.</p>
 
       <h3>How long are shared files available?</h3>
-      <p>Each transfer is created with a 48-hour expiry timestamp, but automatic deletion is not yet enforced. Files may stay on the server until cleanup ships, so treat the code as the only protection.</p>
+      <p>Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Files may stay on the server until cleanup ships, so treat the code as the only protection.</p>
 
       <h3>Is there a limit on how many files I can share?</h3>
       <p>Yes. Each transfer can include up to 10 files.</p>
 
       <h3>Can I share files with multiple people?</h3>
-      <p>Yes. The same 4-digit code can be given to more than one person, and each of them can open the transfer.</p>
+      <p>Yes. The same 4-character code can be given to more than one person, and each of them can open the transfer.</p>
 
       <h2>Conclusion</h2>
 
@@ -179,7 +179,7 @@ export default function Page() {
       </p>
 
       <p>
-        ZipDrop makes it easy to share files online with a 4-digit code. Whether you are at home, in the office, or on the go, it is a free, browser-based way to move files within its stated limits.
+        ZipDrop makes it easy to share files online with a 4-character code. Whether you are at home, in the office, or on the go, it is a free, browser-based way to move files within its stated limits.
       </p>
 
       <div className="mt-10">

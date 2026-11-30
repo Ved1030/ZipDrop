@@ -21,11 +21,11 @@ const meta = {
   faqs: [
     {
       q: "How do I send text from my phone to my PC?",
-      a: "Open ZipDrop on the phone, paste the text in the Share panel and send it. ZipDrop returns a 4-digit code. Open ZipDrop on the PC and enter the code to retrieve the text. No account or app is needed.",
+      a: "Open ZipDrop on the phone, paste the text in the Share panel and send it. ZipDrop returns a 4-character code. Open ZipDrop on the PC and enter the code to retrieve the text. No account or app is needed.",
     },
     {
       q: "How do I send large files between devices without email?",
-      a: "Use a code-based transfer: in ZipDrop, choose up to 10 files per transfer and send them. Enter the 4-digit code on the other device and download. Email works, but many providers cap attachments well below that.",
+      a: "Use a code-based transfer: in ZipDrop, choose up to 10 files per transfer and send them. Enter the 4-character code on the other device and download. Email works, but many providers cap attachments well below that.",
     },
     {
       q: "Do both devices need to be on the same Wi-Fi?",
@@ -44,7 +44,7 @@ export default function Page() {
       intro={
         <>
           <strong>Short answer:</strong> on the sending device, open ZipDrop,
-          paste text or choose files, and note the 4-digit code. On the receiving
+          paste text or choose files, and note the 4-character code. On the receiving
           device, open ZipDrop, enter the code and receive. It works across
           Android, iPhone, Windows, macOS and Linux, and does not need an account
           or the same Wi-Fi.
@@ -78,7 +78,7 @@ export default function Page() {
           on the device that has the content.
         </li>
         <li>Paste text into the text tab, or choose up to 10 files.</li>
-        <li>Send and copy the 4-digit code.</li>
+        <li>Send and copy the 4-character code.</li>
         <li>On the other device, type the code in the Receive panel and tap Receive.</li>
         <li>Text opens in the panel; files download to that device.</li>
       </ol>
@@ -132,7 +132,7 @@ export default function Page() {
         <li>Check that the sending device finished uploading before you enter the code.</li>
         <li>Re-copy the code — a single mistyped digit retrieves nothing.</li>
         <li>Use a different network if a corporate firewall blocks the transfer site.</li>
-        <li>Retry the upload rather than leaving the tab open for hours; content has a 48-hour expiry timestamp (cleanup not yet enforced).</li>
+        <li>Retry the upload rather than leaving the tab open for hours; content has a 15-minute expiry timestamp (cleanup not yet enforced).</li>
       </ul>
     </BlogArticle>
   );

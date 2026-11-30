@@ -30,12 +30,12 @@ const SHARED_FAQS: ToolFaq[] = [
   {
     question: "How long are my files kept on ZipDrop?",
     answer:
-      "Conversion and compression jobs are processed and returned to your browser without permanent storage. Files you explicitly share with a 4-digit code are stored so the recipient can download them, and a 48-hour expiry is recorded for those shares.",
+      "Conversion and compression jobs are processed and returned to your browser without permanent storage. Files you explicitly share with a 4-character code are stored so the recipient can download them, and a 15-minute expiry is recorded for those shares.",
   },
   {
     question: "Can I use ZipDrop on a phone and send the result to my laptop?",
     answer:
-      "Yes. Open the tool in your phone's browser, download or process the file, then use the 4-digit code sharing flow to send the finished file to your laptop. The two devices do not need to be on the same Wi-Fi network.",
+      "Yes. Open the tool in your phone's browser, download or process the file, then use the 4-character code sharing flow to send the finished file to your laptop. The two devices do not need to be on the same Wi-Fi network.",
   },
   {
     question: "Will my file work with SSC, UPSC or college upload limits?",
@@ -60,7 +60,7 @@ const RELATED_TOOLS: ToolLink[] = [
   { label: "Convert PDF to Word (DOCX)", href: "/conversion/pdf-to-word" },
   { label: "Remove image background to transparent PNG", href: "/image-tools/background-remover" },
   { label: "Compress JPG, PNG and WEBP images", href: "/compression/compress-image" },
-  { label: "Share files with a 4-digit code", href: "/#share-receive" },
+  { label: "Share files with a 4-character code", href: "/#share-receive" },
 ];
 
 export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
@@ -70,10 +70,10 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
     category: "File sharing",
     applicationCategory: "UtilitiesApplication",
     intro:
-      "ZipDrop is a free browser-based way to share files and text between a phone, tablet and PC using a 4-digit code. No login, no app install and no same-Wi-Fi requirement.",
+      "ZipDrop is a free browser-based way to share files and text between a phone, tablet and PC using a 4-character code. No login, no app install and no same-Wi-Fi requirement.",
     howTo: [
       "Upload files — Open ZipDrop on the sending device and add up to 10 files or paste text.",
-      "Get a 4-digit code — ZipDrop generates a code you can read out or type on the other device.",
+      "Get a 4-character code — ZipDrop generates a code you can read out or type on the other device.",
       "Receive anywhere — Enter the code on the second device to download the files instantly.",
     ],
     features: [
@@ -83,12 +83,12 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Built-in PDF, image and document utilities",
     ],
     privacy:
-      "Shared files are stored so the recipient can download them with the code; a 48-hour expiry is recorded for each share. Files are not end-to-end encrypted.",
+      "Shared files are stored so the recipient can download them with the code; a 15-minute expiry is recorded for each share. Files are not end-to-end encrypted.",
     faqs: [
       {
-        question: "How do I share files between phone and PC with a 4-digit code?",
+        question: "How do I share files between phone and PC with a 4-character code?",
         answer:
-          "Open ZipDrop on your phone, upload the files and note the 4-digit code. On your PC, open the same site, choose Receive, enter the code and download the files.",
+          "Open ZipDrop on your phone, upload the files and note the 4-character code. On your PC, open the same site, choose Receive, enter the code and download the files.",
       },
       {
         question: "Do the devices need to be on the same Wi-Fi network?",
@@ -107,7 +107,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Are my shared files deleted automatically?",
         answer:
-          "ZipDrop records a 48-hour expiry for shared transfers. Check the privacy policy for the current enforcement details before sharing sensitive files.",
+          "ZipDrop records a 15-minute expiry for shared transfers. Check the privacy policy for the current enforcement details before sharing sensitive files.",
       },
       {
         question: "Can I send an exam form or college assignment this way?",
@@ -137,7 +137,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum input size 100 MB, no account required",
     ],
     privacy:
-      "PDFs are processed and returned to your browser without permanent storage. Use the 4-digit code flow only when you intentionally want to send the finished file to another device.",
+      "PDFs are processed and returned to your browser without permanent storage. Use the 4-character code flow only when you intentionally want to send the finished file to another device.",
     faqs: [
       {
         question: "How do I compress a PDF to under 100 KB?",
@@ -162,7 +162,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Can I compress a PDF on my phone and send it to my laptop?",
         answer:
-          "Yes. Compress the PDF in your phone's browser, then use the 4-digit code button on the result screen to send the processed file to your laptop.",
+          "Yes. Compress the PDF in your phone's browser, then use the 4-character code button on the result screen to send the processed file to your laptop.",
       },
       {
         question: "Does PDF compression remove a password or watermark?",
@@ -175,7 +175,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       { label: "Convert PDF to Word (DOCX)", href: "/conversion/pdf-to-word" },
       { label: "Compress JPG, PNG and WEBP images", href: "/compression/compress-image" },
       { label: "Transfer files from phone to laptop", href: "/blog/how-to-transfer-files-phone-to-laptop" },
-      { label: "Share files with a 4-digit code", href: "/#share-receive" },
+      { label: "Share files with a 4-character code", href: "/#share-receive" },
     ],
   },
   "/compress-pdf-under-100kb": {
@@ -197,7 +197,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Standard PDF output accepted by upload portals",
     ],
     privacy:
-      "PDFs are processed and returned without permanent storage; nothing is shared with another device unless you choose the 4-digit code option.",
+      "PDFs are processed and returned without permanent storage; nothing is shared with another device unless you choose the 4-character code option.",
     faqs: [
       {
         question: "Can every PDF be compressed to under 100 KB?",
@@ -221,7 +221,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Can I compress on mobile and send the PDF to a laptop?",
         answer:
-          "Yes. After compression, use the 4-digit code button to send the finished PDF to another device.",
+          "Yes. After compression, use the 4-character code button to send the finished PDF to another device.",
       },
       {
         question: "What PDF formats are supported?",
@@ -255,7 +255,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum input size 50 MB",
     ],
     privacy:
-      "PDFs are processed and returned to your browser without permanent storage. Converted files are only sent to another device if you explicitly use the 4-digit sharing flow.",
+      "PDFs are processed and returned to your browser without permanent storage. Converted files are only sent to another device if you explicitly use the 4-character sharing flow.",
     faqs: [
       {
         question: "Is the converted Word file really editable?",
@@ -274,7 +274,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Can I convert a PDF on my phone and send the DOCX to my laptop?",
         answer:
-          "Yes. Convert on your phone and use the 4-digit code button on the result screen to send the DOCX to your laptop.",
+          "Yes. Convert on your phone and use the 4-character code button on the result screen to send the DOCX to your laptop.",
       },
       {
         question: "Does it add a watermark or require payment?",
@@ -331,7 +331,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Can I send the transparent PNG to another device?",
         answer:
-          "Yes. Use the 4-digit code button on the result screen to send the processed PNG to your phone or laptop.",
+          "Yes. Use the 4-character code button on the result screen to send the processed PNG to your phone or laptop.",
       },
       {
         question: "Does it work on logos and graphics?",
@@ -370,7 +370,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "No watermark, no sign-up",
     ],
     privacy:
-      "Images are processed and returned to your browser without permanent storage. Nothing is sent to another device unless you use the 4-digit code sharing flow.",
+      "Images are processed and returned to your browser without permanent storage. Nothing is sent to another device unless you use the 4-character code sharing flow.",
     faqs: [
       {
         question: "How do I compress an image to an exact KB size?",
@@ -394,7 +394,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Can I compress on mobile and send the image to my laptop?",
         answer:
-          "Yes. After compression, use the 4-digit code button on the result screen to send the image to another device.",
+          "Yes. After compression, use the 4-character code button on the result screen to send the image to another device.",
       },
       {
         question: "Does compression add a watermark?",
@@ -405,7 +405,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       { label: "Compress PDF under 100KB", href: "/compress-pdf-under-100kb" },
       { label: "Remove image background to transparent PNG", href: "/image-tools/background-remover" },
       { label: "Convert JPG to WEBP", href: "/conversion/jpg-to-webp" },
-      { label: "Share files with a 4-digit code", href: "/#share-receive" },
+      { label: "Share files with a 4-character code", href: "/#share-receive" },
     ],
   },
 };
@@ -448,16 +448,16 @@ export function getToolSeoContent(pathname: string): ToolSeoContent | null {
     howTo: [
       `Choose your file — Open the ${name.toLowerCase()} tool and add a supported file from your device.`,
       "Start processing — ZipDrop handles the work in the browser with server-side helpers where needed.",
-      "Download or share — Save the finished file, or send it to another device with a 4-digit code.",
+      "Download or share — Save the finished file, or send it to another device with a 4-character code.",
     ],
     features: [
       "Free to use with no account",
       "Works in any modern browser on phone or desktop",
       "No watermark on processed files",
-      "Optional 4-digit code sharing for another device",
+      "Optional 4-character code sharing for another device",
     ],
     privacy:
-      "Files are processed and returned without permanent storage. Shared files are stored only when you explicitly create a 4-digit code transfer, with a 48-hour expiry recorded.",
+      "Files are processed and returned without permanent storage. Shared files are stored only when you explicitly create a 4-character code transfer, with a 15-minute expiry recorded.",
     faqs: SHARED_FAQS,
     links: RELATED_TOOLS,
   };

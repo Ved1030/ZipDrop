@@ -5,7 +5,7 @@ export default function Page() {
 
       <p>
         ZipDrop is a free WeTransfer alternative that lets users share files
-        and text through a 4-digit code, with no account needed.
+        and text through a 4-character code, with no account needed.
       </p>
 
       <h2>Features</h2>

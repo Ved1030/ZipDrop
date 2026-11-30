@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Transfer Files from Android to PC Wirelessly Without Apps",
   description:
-    "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-digit code.",
+    "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/transfer-files-from-android-to-pc-wireless`,
   },
   openGraph: {
     title: "How to Transfer Files from Android to PC Wirelessly Without Apps",
-    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-digit code.",
+    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code.",
     url: `${SITE_URL}/blog/transfer-files-from-android-to-pc-wireless`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Transfer Files from Android to PC Wirelessly Without Apps",
-    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-digit code.",
+    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="transfer-files-from-android-to-pc-wireless" title={"How to Transfer Files from Android to PC Wirelessly Without Apps"} description={"Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-digit code."} />
+      <BlogPostingJsonLd slug="transfer-files-from-android-to-pc-wireless" title={"How to Transfer Files from Android to PC Wirelessly Without Apps"} description={"Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code."} />
       <h1>How to Transfer Files from Android to PC Wirelessly Without Apps</h1>
 
       <p>
@@ -134,7 +134,7 @@ export default function Page() {
 
       <p>
         The process is straightforward. Open the ZipDrop website on your
-        Android phone. Select the file you want to send. A 4-digit code appears.
+        Android phone. Select the file you want to send. A 4-character code appears.
         On your Windows PC, open the same website and enter the code. The file
         is downloaded from ZipDrop's server.
       </p>
@@ -174,14 +174,14 @@ export default function Page() {
           choose photos, videos, documents, or any other file.
         </li>
         <li>
-          ZipDrop generates a unique 4-digit code on your Android screen.
+          ZipDrop generates a unique 4-character code on your Android screen.
         </li>
         <li>
           On your Windows PC, open any browser and navigate to the same ZipDrop
           website.
         </li>
         <li>
-          Enter the 4-digit code displayed on your Android phone. The download
+          Enter the 4-character code displayed on your Android phone. The download
           page opens once the upload has finished.
         </li>
         <li>
@@ -205,9 +205,9 @@ export default function Page() {
 
       <p>
         Files travel over HTTPS and are stored on ZipDrop's server until they
-        are downloaded, with no end-to-end encryption. The 4-digit code is the
+        are downloaded, with no server-managed AES-256-GCM encryption at rest. The 4-character code is the
         access control; it is convenient, but with only 10,000 possible values it
-        is not strong protection. Each transfer gets a 48-hour expiry timestamp,
+        is not strong protection. Each transfer gets a 15-minute expiry timestamp,
         although automatic deletion is not yet enforced.
       </p>
 
@@ -263,7 +263,7 @@ export default function Page() {
       <p>
         ZipDrop makes wireless Android to PC file transfer simple and free: no
         apps, no accounts, no cables. Open a browser, upload your files, and share
-        the 4-digit code.
+        the 4-character code.
       </p>
 
       <div className="mt-10">

@@ -126,7 +126,7 @@ export default function Page() {
       <p>
         ZipDrop simplifies mobile to PC file transfer by removing unnecessary
         steps. Instead of cables, accounts, or app installations, ZipDrop uses a
-        4-digit code to open the transfer.
+        4-character code to open the transfer.
       </p>
 
       <p>
@@ -172,7 +172,7 @@ export default function Page() {
           videos, documents, and more.
         </li>
         <li>
-          A unique 4-digit code appears on your phone screen.
+          A unique 4-character code appears on your phone screen.
         </li>
         <li>
           On your PC, open the same ZipDrop website and enter the code.
@@ -199,7 +199,7 @@ export default function Page() {
 
       <p>
         Files are uploaded to ZipDrop's server so the other device can download
-        them. The 4-digit code is required to retrieve the transfer. Automatic
+        them. The 4-character code is required to retrieve the transfer. Automatic
         deletion is not yet enforced, so avoid uploading content you need
         removed immediately.
       </p>
@@ -231,7 +231,7 @@ export default function Page() {
         Each transfer supports up to 10 files. There is no daily cap on the number of transfers.
       </p>
 
-      <h3>How long does the 4-digit code stay active?</h3>
+      <h3>How long does the 4-character code stay active?</h3>
       <p>
         The code stays active while the transfer is stored. Automatic
         expiration and manual cancellation are not yet available.

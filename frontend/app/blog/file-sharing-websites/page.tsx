@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Best File Sharing Websites for Quick and Easy Transfers",
   description:
-    "Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-digit code.",
+    "Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/file-sharing-websites`,
   },
   openGraph: {
     title: "Best File Sharing Websites for Quick and Easy Transfers",
-    description: "Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-digit code.",
+    description: "Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-character code.",
     url: `${SITE_URL}/blog/file-sharing-websites`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best File Sharing Websites for Quick and Easy Transfers",
-    description: "Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-digit code.",
+    description: "Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="file-sharing-websites" title={"Best File Sharing Websites for Quick and Easy Transfers"} description={"Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-digit code."} />
+      <BlogPostingJsonLd slug="file-sharing-websites" title={"Best File Sharing Websites for Quick and Easy Transfers"} description={"Compare the best file sharing websites and discover why ZipDrop offers the simplest way to share files with a 4-character code."} />
       <h1>Best File Sharing Websites for Quick and Easy Transfers</h1>
 
       <p>
@@ -74,7 +74,7 @@ export default function Page() {
       <h2>Why ZipDrop Is Among the Best File Sharing Websites</h2>
 
       <p>
-        ZipDrop stands out because it strips away everything unnecessary. There is no sign-up form, no email verification, and no dashboard cluttered with ads and upsells. You arrive at the site, upload your files, and receive a 4-digit code. Share that code with anyone, and they can download the files from their own browser.
+        ZipDrop stands out because it strips away everything unnecessary. There is no sign-up form, no email verification, and no dashboard cluttered with ads and upsells. You arrive at the site, upload your files, and receive a 4-character code. Share that code with anyone, and they can download the files from their own browser.
       </p>
 
       <p>
@@ -86,7 +86,7 @@ export default function Page() {
       <ol>
         <li>Go to ZipDrop in your preferred browser.</li>
         <li>Choose the Upload Files option and select the content you want to share.</li>
-        <li>Wait for the upload to complete and your unique 4-digit code to appear.</li>
+        <li>Wait for the upload to complete and your unique 4-character code to appear.</li>
         <li>Send the code to your recipient through any channel — SMS, email, or a messaging app.</li>
         <li>The recipient enters the code on ZipDrop and downloads the files at full quality.</li>
       </ol>
@@ -102,7 +102,7 @@ export default function Page() {
         <li><strong>No registration:</strong> You never need to create an account or provide personal information.</li>
         <li><strong>No compression:</strong> Files keep their original quality.</li>
         <li><strong>Up to 10 files per transfer:</strong> Limits are stated up front, not buried in a pricing page.</li>
-        <li><strong>Code-based access:</strong> Each transfer is opened with a 4-digit code that the sender passes to the recipient.</li>
+        <li><strong>Code-based access:</strong> Each transfer is opened with a 4-character code that the sender passes to the recipient.</li>
       </ul>
 
       <h2>Frequently Asked Questions</h2>
@@ -117,7 +117,7 @@ export default function Page() {
       <p>Any file type is supported. ZipDrop does not restrict formats, so you can share documents, images, videos, archives, and more.</p>
 
       <h3>How are my files handled?</h3>
-      <p>Files are uploaded over HTTPS and stored on ZipDrop's server. The 4-digit code is the only access control, and there is no end-to-end encryption. Each transfer is created with a 48-hour expiry timestamp, but automatic deletion is not yet enforced.</p>
+      <p>Files are uploaded over HTTPS and stored on ZipDrop's server. The 4-character code is the only access control, and there is no server-managed AES-256-GCM encryption at rest. Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced.</p>
 
       <h3>Can I cancel a transfer after uploading?</h3>
       <p>Manual cancellation is not available yet. Files remain on the server until cleanup is added, so only upload content you are comfortable leaving there.</p>
@@ -125,7 +125,7 @@ export default function Page() {
       <h2>Conclusion</h2>
 
       <p>
-        When choosing among file sharing websites, the best option is often the one that requires the least effort for both the sender and the recipient. ZipDrop keeps the interface clean, uses a short 4-digit code instead of a long link, and asks for no account. Whether you share files occasionally or often, it is a free, browser-based option with limits you can see before you upload.
+        When choosing among file sharing websites, the best option is often the one that requires the least effort for both the sender and the recipient. ZipDrop keeps the interface clean, uses a short 4-character code instead of a long link, and asks for no account. Whether you share files occasionally or often, it is a free, browser-based option with limits you can see before you upload.
       </p>
 
       <div className="mt-10">

@@ -4,13 +4,13 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 export const metadata = {
   title: "Best AirDrop Alternative for Windows in 2026",
   description:
-    "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-digit code.",
+    "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/airdrop-alternative-windows`,
   },
   openGraph: {
     title: "Best AirDrop Alternative for Windows in 2026",
-    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-digit code.",
+    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code.",
     url: `${SITE_URL}/blog/airdrop-alternative-windows`,
     siteName: "ZipDrop",
     type: "article",
@@ -26,7 +26,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best AirDrop Alternative for Windows in 2026",
-    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-digit code.",
+    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -34,7 +34,7 @@ export const metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="airdrop-alternative-windows" title={"Best AirDrop Alternative for Windows in 2026"} description={"Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-digit code."} />
+      <BlogPostingJsonLd slug="airdrop-alternative-windows" title={"Best AirDrop Alternative for Windows in 2026"} description={"Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code."} />
       <h1>Best AirDrop Alternative for Windows in 2026</h1>
 
       <p>
@@ -56,7 +56,7 @@ export default function Page() {
 
       <p>
         ZipDrop is a browser-based file-sharing platform that allows users to
-        transfer files and text between devices using a 4-digit code. There is no
+        transfer files and text between devices using a 4-character code. There is no
         need to create an account or install software.
       </p>
 
@@ -65,7 +65,7 @@ export default function Page() {
       <ol>
         <li>Open ZipDrop in your browser.</li>
         <li>Upload your file.</li>
-        <li>Receive a unique 4-digit code.</li>
+        <li>Receive a unique 4-character code.</li>
         <li>Open ZipDrop on another device.</li>
         <li>Enter the code and download the file.</li>
       </ol>

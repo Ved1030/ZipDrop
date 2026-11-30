@@ -4,7 +4,7 @@ import { AUTHORS, SITE_URL } from "@/lib/site";
 const url = `${SITE_URL}/blog/wetransfer-alternative`;
 const title = "Free WeTransfer Alternative for Fast File Sharing";
 const description =
-  "ZipDrop is a free WeTransfer alternative for sending files with a 4-digit code. No account, no email, and no compression, so quality is preserved.";
+  "ZipDrop is a free WeTransfer alternative for sending files with a 4-character code. No account, no email, and no compression, so quality is preserved.";
 
 export const metadata: Metadata = {
   title,

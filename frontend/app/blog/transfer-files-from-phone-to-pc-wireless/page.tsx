@@ -130,7 +130,7 @@ export default function Page() {
       </p>
 
       <p>
-        ZipDrop uses a simple 4-digit code system. The sending device generates
+        ZipDrop uses a simple 4-character code system. The sending device generates
         the code, and the receiving device enters it. The transfer happens
         wirelessly without either device needing to be on the same Wi-Fi
         network or even in the same room.
@@ -153,7 +153,7 @@ export default function Page() {
           Choose the file or files you want to transfer wirelessly to your PC.
         </li>
         <li>
-          A 4-digit code appears on your phone screen.
+          A 4-character code appears on your phone screen.
         </li>
         <li>
           On your PC, open the ZipDrop website and enter the code.
@@ -180,7 +180,7 @@ export default function Page() {
       <p>
         The code-based system is intuitive and requires no technical knowledge.
         Anyone who can open a browser can send a file. Access is controlled by the
-        4-digit code: there is no public link to share. Because a 4-digit code has
+        4-character code: there is no public link to share. Because a 4-character code has
         only 10,000 possible values, treat it as convenient rather than strong
         protection.
       </p>
@@ -221,9 +221,9 @@ export default function Page() {
 
       <h3>How do I know the transfer is secure?</h3>
       <p>
-        Files travel over HTTPS, and the 4-digit code is required to open the
-        download page. There is no end-to-end encryption: files are stored on
-        ZipDrop's server. Each transfer is created with a 48-hour expiry
+        Files travel over HTTPS, and the 4-character code is required to open the
+        download page. There is no server-managed AES-256-GCM encryption at rest: files are stored on
+        ZipDrop's server. Each transfer is created with a 15-minute expiry
         timestamp, but automatic deletion is not yet enforced.
       </p>
 

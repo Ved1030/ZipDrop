@@ -16,7 +16,7 @@ const meta = {
   faqs: [
     {
       q: "Do I need a USB cable to transfer files with ZipDrop?",
-      a: "No. ZipDrop works entirely in your browser over the internet. You upload files on one device and download them on another using a 4-digit code.",
+      a: "No. ZipDrop works entirely in your browser over the internet. You upload files on one device and download them on another using a 4-character code.",
     },
     {
       q: "Does ZipDrop require an account?",
@@ -32,7 +32,7 @@ const meta = {
     },
     {
       q: "How long are files available for download?",
-      a: "Each transfer is created with a 48-hour expiry timestamp, but automatic deletion is not yet enforced. Files remain on the server until cleanup is added.",
+      a: "Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Files remain on the server until cleanup is added.",
     },
     {
       q: "Does ZipDrop work on iPhone and Android?",
@@ -83,7 +83,7 @@ export default function Page() {
 
       <p>
         ZipDrop is a browser-based file-sharing platform that allows users to
-        transfer files between devices using a 4-digit code. No account
+        transfer files between devices using a 4-character code. No account
         creation or software installation is required.
       </p>
 
@@ -92,7 +92,7 @@ export default function Page() {
       <ol>
         <li>Open ZipDrop on your phone.</li>
         <li>Select and upload the file you want to share.</li>
-        <li>Receive a unique 4-digit code.</li>
+        <li>Receive a unique 4-character code.</li>
         <li>Open ZipDrop on your laptop.</li>
         <li>Enter the code.</li>
         <li>Download the file.</li>

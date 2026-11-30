@@ -50,6 +50,9 @@ const fileSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
+  internal_id: {
+    type: String
+  },
   files: [encryptedFileSchema],
   file_name: {
     type: String

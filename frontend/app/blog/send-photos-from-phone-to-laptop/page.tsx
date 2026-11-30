@@ -63,7 +63,7 @@ export default function Page() {
       <ol>
         <li>Open ZipDrop on your phone.</li>
         <li>Select and upload your photos.</li>
-        <li>Receive a 4-digit code.</li>
+        <li>Receive a 4-character code.</li>
         <li>Open ZipDrop on your laptop.</li>
         <li>Enter the code and download your photos.</li>
       </ol>

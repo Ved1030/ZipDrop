@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Share Large Files Online Without Compression",
   description:
-    "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-digit code.",
+    "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/share-large-files-online`,
   },
   openGraph: {
     title: "How to Share Large Files Online Without Compression",
-    description: "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-digit code.",
+    description: "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code.",
     url: `${SITE_URL}/blog/share-large-files-online`,
     siteName: "ZipDrop",
     type: "article",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Share Large Files Online Without Compression",
-    description: "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-digit code.",
+    description: "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="share-large-files-online" title={"How to Share Large Files Online Without Compression"} description={"Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-digit code."} />
+      <BlogPostingJsonLd slug="share-large-files-online" title={"How to Share Large Files Online Without Compression"} description={"Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code."} />
       <h1>How to Share Large Files Online Without Compression</h1>
 
       <p>
@@ -109,7 +109,7 @@ export default function Page() {
       <h2>How Code-Based Transfer Works</h2>
 
       <p>
-        Code-based file transfer is a simple way to handle sharing large files online. The file is uploaded to the service's server, and the service gives you a 4-digit code. The recipient enters that code to reach the download page. The file still travels through a server, but there is no long link to copy and no account to create.
+        Code-based file transfer is a simple way to handle sharing large files online. The file is uploaded to the service's server, and the service gives you a 4-character code. The recipient enters that code to reach the download page. The file still travels through a server, but there is no long link to copy and no account to create.
       </p>
 
       <p>
@@ -119,7 +119,7 @@ export default function Page() {
       <ol>
         <li>Open the file transfer website on your device.</li>
         <li>Select the large file you want to share.</li>
-        <li>Wait for the upload to finish, then note the 4-digit code.</li>
+        <li>Wait for the upload to finish, then note the 4-character code.</li>
         <li>Share the code with the recipient through any channel.</li>
         <li>The recipient opens the same website and enters the code.</li>
         <li>The file downloads in its original quality.</li>
@@ -132,7 +132,7 @@ export default function Page() {
       <h2>Why ZipDrop Works for Large File Transfers</h2>
 
       <p>
-        ZipDrop keeps the process simple for anyone who needs to share large files online without compression. It combines a short 4-digit code with a browser-based upload, so there is nothing to install.
+        ZipDrop keeps the process simple for anyone who needs to share large files online without compression. It combines a short 4-character code with a browser-based upload, so there is nothing to install.
       </p>
 
       <p>

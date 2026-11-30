@@ -58,7 +58,7 @@ class StreamingUploadHandler {
       const busboy = Busboy({
         headers: req.headers,
         limits: {
-          fileSize: this.maxFileSize,
+          fileSize: this.maxFileSize + 1024,
           files: this.maxFiles,
           fields: 5,
           parts: this.maxFiles + 5,
@@ -66,7 +66,12 @@ class StreamingUploadHandler {
       });
 
       const budget = { used: 0 };
-      const tasks = [];
+      const fileResults = [];
+      const fileErrors = [];
+      const allStorageKeys = [];
+      let filesCompleted = 0;
+      let filesExpected = 0;
+      let fileIndex = 0;
       const timer = setTimeout(() => {
         reject(new StreamingUploadError("Upload timeout", "UPLOAD_TIMEOUT", 408));
         req.destroy();
@@ -80,6 +85,27 @@ class StreamingUploadHandler {
         reject(error);
       };
 
+      const completeFile = (index, resultOrError, storageKey) => {
+        if (storageKey) {
+          allStorageKeys.push(storageKey);
+        }
+        filesCompleted++;
+        if (resultOrError instanceof Error) {
+          fileErrors.push({ index, error: resultOrError });
+        } else {
+          fileResults[index] = resultOrError;
+        }
+        if (filesCompleted >= filesExpected) {
+          if (fileErrors.length > 0) {
+            const err = fileErrors[0].error;
+            err.allStorageKeys = allStorageKeys;
+            fail(err);
+          } else {
+            resolve({ files: fileResults, allStorageKeys });
+          }
+        }
+      };
+
       busboy.on("error", (error) => {
         fail(new StreamingUploadError(`Multipart error: ${error.message}`, "MULTIPART_ERROR", 400));
       });
@@ -88,25 +114,38 @@ class StreamingUploadHandler {
         fail(new StreamingUploadError(`Maximum ${this.maxFiles} files per upload`, "TOO_MANY_FILES", 400));
       });
 
+      busboy.on("limit", () => {
+        fail(new StreamingUploadError(`File exceeds maximum size of ${this.maxFileSize} bytes`, "FILE_TOO_LARGE", 413));
+      });
+
       busboy.on("file", (fieldname, fileStream, info) => {
         if (fieldname !== this.fieldName) {
           fileStream.resume();
           return;
         }
-        tasks.push(this.processFile(fileStream, info, budget, aadId).catch(fail));
+
+        if (fileStream.truncated) {
+          fileStream.resume();
+          completeFile(fileIndex, new StreamingUploadError(`File ${info.filename} exceeds maximum size`, "FILE_TOO_LARGE", 413));
+          fileIndex++;
+          return;
+        }
+
+        const currentIndex = fileIndex++;
+        filesExpected++;
+        this.processFile(fileStream, info, budget, aadId)
+          .then((result) => completeFile(currentIndex, result, result.storageKey))
+          .catch((error) => completeFile(currentIndex, error, error.storageKey));
       });
 
       busboy.on("field", () => undefined);
 
-      busboy.on("finish", async () => {
+      busboy.on("finish", () => {
         if (settled) return;
-        try {
-          const files = await Promise.all(tasks);
+        if (filesExpected === 0) {
           settled = true;
           clearTimeout(timer);
-          resolve(files);
-        } catch (error) {
-          fail(error);
+          resolve({ files: [], allStorageKeys: [] });
         }
       });
 
@@ -152,17 +191,23 @@ class StreamingUploadHandler {
 
     const encryptTransform = new Transform({
       transform(chunk, _encoding, callback) {
-        fileSize += chunk.length;
-        budget.used += chunk.length;
+        const chunkSize = chunk.length;
 
-        if (fileSize > maxFileSize) {
-          callback(new StreamingUploadError(`File ${originalName} exceeds the maximum size`, "FILE_TOO_LARGE", 413));
+        if (fileSize + chunkSize > maxFileSize) {
+          const err = new StreamingUploadError(`File ${originalName} exceeds the maximum size of ${maxFileSize} bytes`, "FILE_TOO_LARGE", 413);
+          err.storageKey = storageKey;
+          callback(err);
           return;
         }
-        if (budget.used > maxTotalSize) {
-          callback(new StreamingUploadError("Total upload size exceeded", "UPLOAD_TOO_LARGE", 413));
+        if (budget.used + chunkSize > maxTotalSize) {
+          const err = new StreamingUploadError("Total upload size exceeded", "UPLOAD_TOO_LARGE", 413);
+          err.storageKey = storageKey;
+          callback(err);
           return;
         }
+
+        fileSize += chunkSize;
+        budget.used += chunkSize;
 
         const encrypted = cipher.update(chunk);
         ciphertextLength += encrypted.length;
@@ -171,11 +216,19 @@ class StreamingUploadHandler {
     });
 
     const partialPath = getPartialPath(storageKey);
+    let appendStream = null;
 
     try {
       await fs.promises.writeFile(partialPath, prefix, { flag: "w", mode: 0o600 });
-      const appendStream = fs.createWriteStream(partialPath, { flags: "a", mode: 0o600 });
+      appendStream = fs.createWriteStream(partialPath, { flags: "a", mode: 0o600 });
+
       await pipeline(fileStream, encryptTransform, appendStream);
+
+      if (fileStream.truncated) {
+        const err = new StreamingUploadError(`File ${originalName} was truncated (exceeds maximum size)`, "FILE_TOO_LARGE", 413);
+        err.storageKey = storageKey;
+        throw err;
+      }
 
       const finalChunk = cipher.final();
       ciphertextLength += finalChunk.length;
@@ -197,6 +250,9 @@ class StreamingUploadHandler {
         aadVersion: FILE_AAD_VERSION,
       };
     } catch (error) {
+      if (appendStream) {
+        appendStream.destroy();
+      }
       for (const reservationId of reservations) releaseReservation(reservationId);
       await abortUpload(storageKey).catch(() => {});
       throw error;

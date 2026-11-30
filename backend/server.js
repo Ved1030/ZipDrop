@@ -1004,6 +1004,7 @@ app.get("/stats", async (req, res) => {
 app.post("/upload", async (req, res) => {
   const internalId = crypto.randomBytes(16).toString("hex");
   let fileInfos = [];
+  let allStorageKeys = [];
   let uploadSlotAcquired = false;
   try {
     const ip = req.ip || req.socket.remoteAddress || "unknown";
@@ -1012,7 +1013,9 @@ app.post("/upload", async (req, res) => {
     if (!acquireUploadSlot()) { res.set("Retry-After", "15"); return res.status(429).json({ error: "Too many concurrent uploads", code: "UPLOAD_CONCURRENCY_LIMIT", retryAfter: 15 }); }
     uploadSlotAcquired = true;
 
-    fileInfos = await streamingUploadHandler.handle(req, res, internalId);
+    const result = await streamingUploadHandler.handle(req, res, internalId);
+    fileInfos = result.files;
+    allStorageKeys = result.allStorageKeys;
     if (fileInfos.length === 0) return res.status(400).json({ error: "No files uploaded" });
 
     const uploadedFiles = [];
@@ -1059,7 +1062,10 @@ app.post("/upload", async (req, res) => {
     });
   } catch (error) {
     console.error("[Upload] Error:", error);
-    for (const fi of fileInfos) { if (fi?.storageKey) await deleteFile(fi.storageKey).catch(() => {}); }
+    const keysToCleanup = error.allStorageKeys || allStorageKeys;
+    for (const storageKey of keysToCleanup) {
+      if (storageKey) await deleteFile(storageKey).catch(() => {});
+    }
     if (error instanceof StreamingUploadError) return res.status(error.statusCode || 400).json({ error: error.message, code: error.code });
     if (error instanceof EncryptionError) return res.status(500).json({ error: "Encryption failed", code: error.code });
     if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }

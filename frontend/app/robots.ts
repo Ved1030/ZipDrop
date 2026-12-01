@@ -1,122 +1,54 @@
+
 import type { MetadataRoute } from "next";
 import { canonicalUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
+  // Private, temporary and non-indexable routes
+  const privatePaths = [
+    "/api/",
+    "/_vercel/",
+    "/s/",
+    "/share/",
+    "/r/",
+    "/temp/",
+    "/editor?",
+    "/receive",
+    "/download",
+  ];
+
+  // Search engines and AI search crawlers
+  const searchCrawlers = [
+    "Googlebot",
+    "Bingbot",
+    "OAI-SearchBot",
+    "PerplexityBot",
+    "Claude-SearchBot",
+  ];
+
   return {
     rules: [
+      // Default crawler policy
       {
         userAgent: "*",
-        allow: ["/", "/editor"],
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/_vercel/",
-          "/s/",
-          "/share/",
-          "/r/",
-          "/temp/",
-          "/editor?code=",
-          "/editor?fileUrl=",
-          "/editor?transfer=",
-          "/receive",
-          "/download",
-        ],
+        allow: "/",
+        disallow: privatePaths,
       },
+
+      // Explicitly allow search and AI search crawlers
       {
-        userAgent: "Googlebot",
-        allow: ["/", "/editor"],
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/_vercel/",
-          "/s/",
-          "/share/",
-          "/r/",
-          "/temp/",
-          "/editor?code=",
-          "/editor?fileUrl=",
-          "/editor?transfer=",
-          "/receive",
-          "/download",
-        ],
+        userAgent: searchCrawlers,
+        allow: "/",
+        disallow: privatePaths,
       },
-      {
-        userAgent: "Bingbot",
-        allow: ["/", "/editor"],
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/_vercel/",
-          "/s/",
-          "/share/",
-          "/r/",
-          "/temp/",
-          "/editor?code=",
-          "/editor?fileUrl=",
-          "/editor?transfer=",
-          "/receive",
-          "/download",
-        ],
-      },
-      {
-        userAgent: "OAI-SearchBot",
-        allow: ["/", "/editor"],
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/_vercel/",
-          "/s/",
-          "/share/",
-          "/r/",
-          "/temp/",
-          "/editor?code=",
-          "/editor?fileUrl=",
-          "/editor?transfer=",
-          "/receive",
-          "/download",
-        ],
-      },
-      {
-        userAgent: "PerplexityBot",
-        allow: ["/", "/editor"],
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/_vercel/",
-          "/s/",
-          "/share/",
-          "/r/",
-          "/temp/",
-          "/editor?code=",
-          "/editor?fileUrl=",
-          "/editor?transfer=",
-          "/receive",
-          "/download",
-        ],
-      },
-      {
-        userAgent: "Claude-SearchBot",
-        allow: ["/", "/editor"],
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/_vercel/",
-          "/s/",
-          "/share/",
-          "/r/",
-          "/temp/",
-          "/editor?code=",
-          "/editor?fileUrl=",
-          "/editor?transfer=",
-          "/receive",
-          "/download",
-        ],
-      },
+
+      // Preserve existing Google AI training restriction
       {
         userAgent: "Google-Extended",
         disallow: "/",
       },
     ],
+
+    // Official canonical sitemap
     sitemap: canonicalUrl("/sitemap.xml"),
   };
 }

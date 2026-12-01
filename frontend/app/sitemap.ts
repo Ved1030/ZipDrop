@@ -1,31 +1,52 @@
+
 import type { MetadataRoute } from "next";
 import { canonicalUrl } from "@/lib/site";
 import { BLOG_POSTS } from "@/data/blogPosts";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
-  const paths = [
+  // Public website pages
+  const mainPaths = [
     "/",
     "/about",
     "/contact",
     "/privacy",
     "/privacy-policy",
     "/terms",
+    "/blog",
+    "/editor",
+  ];
+
+  // Tool category pages
+  const categoryPaths = [
     "/conversion",
     "/compression",
+  ];
+
+  // Compression tools
+  const compressionPaths = [
     "/compression/compress-image",
     "/compression/compress-pdf",
     "/compression/jpg",
     "/compression/pdf",
     "/compression/png",
     "/compression/webp",
-    "/editor",
     "/compress-pdf-under-100kb",
+  ];
+
+  // PDF tools
+  const pdfPaths = [
     "/pdf/merge",
     "/pdf/split",
     "/pdf/organize",
+  ];
+
+  // Image tools
+  const imagePaths = [
     "/image-tools/background-remover",
-    "/blog",
+  ];
+
+  // File conversion tools
+  const conversionPaths = [
     "/conversion/csv-to-excel",
     "/conversion/excel-to-csv",
     "/conversion/excel-to-pdf",
@@ -55,19 +76,50 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/conversion/word-to-txt",
   ];
 
-  const pages: MetadataRoute.Sitemap = paths.map((p) => ({
-    url: canonicalUrl(p),
-    lastModified,
-    changeFrequency: p === "/" ? "weekly" : "monthly",
-    priority: p === "/" ? 1 : 0.7,
+  // Combine all public routes
+  const paths = [
+    ...mainPaths,
+    ...categoryPaths,
+    ...compressionPaths,
+    ...pdfPaths,
+    ...imagePaths,
+    ...conversionPaths,
+  ];
+
+  // Generate public page sitemap entries
+  const pages: MetadataRoute.Sitemap = paths.map((path) => ({
+    url: canonicalUrl(path),
   }));
 
-  const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
-    url: canonicalUrl(`/blog/${post.slug}`),
-    lastModified: post.modified ? new Date(`${post.modified}T00:00:00.000Z`) : lastModified,
-    changeFrequency: "monthly",
-    priority: post.featured ? 0.8 : 0.7,
-  }));
+  // Automatically generate sitemap entries for all blog articles
+  const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => {
+    const entry: MetadataRoute.Sitemap[number] = {
+      url: canonicalUrl(`/blog/${post.slug}`),
+    };
 
-  return [...pages, ...blogPages];
+    // Use the actual article modification date when available
+    if (post.modified) {
+      const modifiedDate = new Date(
+        `${post.modified}T00:00:00.000Z`
+      );
+
+      if (!Number.isNaN(modifiedDate.getTime())) {
+        entry.lastModified = modifiedDate;
+      }
+    }
+
+    return entry;
+  });
+
+  // Prevent duplicate sitemap URLs
+  const uniquePages = new Map<
+    string,
+    MetadataRoute.Sitemap[number]
+  >();
+
+  for (const page of [...pages, ...blogPages]) {
+    uniquePages.set(page.url, page);
+  }
+
+  return Array.from(uniquePages.values());
 }

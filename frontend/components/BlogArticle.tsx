@@ -22,6 +22,17 @@ function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
+function formatDate(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return value;
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 function getIntroText(intro: ReactNode): string {
   if (typeof intro === "string") return intro;
   if (Array.isArray(intro)) {
@@ -46,9 +57,14 @@ type Props = {
 
 export default function BlogArticle({ meta, h1, intro, children, related }: Props) {
   const url = `${SITE_URL}/blog/${meta.slug}`;
+  const cta = meta.cta ?? {
+    href: "/#share-receive",
+    label: "Try ZipDrop free — no account needed",
+  };
   const [activeTocId, setActiveTocId] = useState<string>("");
   const [readingTime, setReadingTime] = useState<number>(0);
   const [isClient, setIsClient] = useState(false);
+  const readingMinutes = meta.readingTime ?? readingTime;
 
   // Build TOC items from meta.sections
   const tocItems = meta.sections.map((section) => ({
@@ -106,14 +122,15 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
   const article = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    headline: meta.title,
+    headline: h1,
     description: meta.description,
     url,
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     datePublished: meta.published,
     dateModified: meta.modified,
     inLanguage: "en",
-    articleSection: meta.sections,
+    articleSection: meta.category ?? meta.sections,
+    keywords: meta.keywords?.join(", "),
     author: [
       { "@type": "Person", name: BLOG_AUTHOR.name, url: BLOG_AUTHOR.url },
       { "@type": "Person", name: BLOG_AUTHOR.secondAuthor },
@@ -159,7 +176,23 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
       />
 
       <article className={styles.content}>
+        <nav className="zd-article-breadcrumb" aria-label="Breadcrumb">
+          <ol>
+            <li>
+              <Link href="/">Home</Link>
+            </li>
+            <li aria-hidden="true">›</li>
+            <li>
+              <Link href="/blog">Blog</Link>
+            </li>
+            <li aria-hidden="true">›</li>
+            <li aria-current="page">{h1}</li>
+          </ol>
+        </nav>
         <header>
+          {meta.category && (
+            <p className={styles.category}>{meta.category}</p>
+          )}
           <h1>{h1}</h1>
           <p className={styles.meta}>
             <span className={styles.metaItem}>
@@ -167,21 +200,21 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
             </span>
             <span aria-hidden="true"> · </span>
             <time dateTime={meta.published} className={styles.metaItem}>
-              Published {meta.published}
+              Published {formatDate(meta.published)}
             </time>
             {meta.modified !== meta.published && (
               <>
                 <span aria-hidden="true"> · </span>
                 <time dateTime={meta.modified} className={styles.metaItem}>
-                  Updated {meta.modified}
+                  Updated {formatDate(meta.modified)}
                 </time>
               </>
             )}
-            {readingTime > 0 && (
+            {readingMinutes > 0 && (
               <>
                 <span aria-hidden="true"> · </span>
                 <span className={styles.metaItem}>
-                  {readingTime} min read
+                  {readingMinutes} min read
                 </span>
               </>
             )}
@@ -201,8 +234,8 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
 
         <AuthorBox />
 
-        <Link className={`zd-blog-cta ${styles.cta}`} href="/#share-receive">
-          Try ZipDrop free — no account needed
+        <Link className={`zd-blog-cta ${styles.cta}`} href={cta.href}>
+          {cta.label}
         </Link>
 
         {related.length > 0 && (
@@ -241,12 +274,12 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
         )}
 
         <div className={styles.sidebarCta}>
-          <h3>Transfer Files Between Your Devices with ZipDrop</h3>
+          <h3>Continue with ZipDrop</h3>
           <p>
-            Upload your files, get a four-digit code and retrieve them on another device without creating an account.
+            Free browser tools for sharing files, editing documents and working with PDFs and images. No account required.
           </p>
-          <Link className="zd-blog-cta" href="/#share-receive" style={{ display: "inline-block" }}>
-            Try ZipDrop Now
+          <Link className="zd-blog-cta" href={cta.href} style={{ display: "inline-block" }}>
+            Open ZipDrop
           </Link>
         </div>
 

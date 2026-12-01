@@ -10,6 +10,14 @@ export type BlogMeta = {
   description: string;
   published: string;
   modified: string;
+  /** Article category shown in the header and used in structured data. */
+  category?: string;
+  /** Estimated reading time in minutes, at roughly 200 words per minute. */
+  readingTime?: number;
+  /** Article-specific keywords for the metadata keywords field. */
+  keywords?: string[];
+  /** Primary call to action; defaults to the file-sharing tool. */
+  cta?: { href: string; label: string };
   /** H2 sections to include in the BlogPosting articleSection list */
   sections: string[];
   faqs: FaqItem[];
@@ -68,7 +76,7 @@ export function blogMetadata(meta: BlogMeta) {
   return {
     title: meta.title,
     description: meta.description,
-    keywords: ["file sharing", "file transfer", "zipdrop", "online tools"],
+    keywords: meta.keywords ?? ["file sharing", "file transfer", "zipdrop", "online tools"],
     alternates: { canonical: url },
     openGraph: {
       title: meta.title,
@@ -76,9 +84,10 @@ export function blogMetadata(meta: BlogMeta) {
       url,
       siteName: "ZipDrop",
       type: "article" as const,
-      publishedTime: meta.published,
-      modifiedTime: meta.modified,
+      publishedTime: new Date(`${meta.published}T00:00:00.000Z`).toISOString(),
+      modifiedTime: new Date(`${meta.modified}T00:00:00.000Z`).toISOString(),
       authors: [BLOG_AUTHOR.name, BLOG_AUTHOR.secondAuthor],
+      section: meta.category,
       images: [image],
     },
     twitter: {

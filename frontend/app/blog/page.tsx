@@ -1,171 +1,152 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
+import { BLOG_CATEGORIES, BLOG_POSTS, type BlogCategory } from "@/data/blogPosts";
+import { SITE_URL } from "@/lib/site";
+import { toolMetadata } from "@/lib/seo";
 
-const blogPosts = [
-  {
-    slug: "how-to-transfer-files-phone-to-laptop",
-    title: "How to Transfer Files From Phone to Laptop Without USB",
-    category: "File Sharing",
-    description: "Learn the simplest way to move photos, documents, and files between your phone and laptop without cables, cloud storage, or accounts.",
-  },
-  {
-    slug: "online-clipboard",
-    title: "Online Clipboard: Copy and Paste Text Between Devices",
-    category: "File Sharing",
-    description: "An online clipboard lets you move copied text and files from your phone to your PC without messaging yourself.",
-  },
-  {
-    slug: "online-clipboard-alternatives",
-    title: "Online Clipboard Alternatives: Which One Should You Use?",
-    category: "File Sharing",
-    description: "Compare ZipDrop, Online Clipboard, Snapdrop, WeTransfer and clipboard-sync tools on files, expiry, login and editing.",
-  },
-  {
-    slug: "share-text-files-between-devices",
-    title: "How to Share Text and Files Between Devices",
-    category: "File Sharing",
-    description: "A practical guide to sharing text snippets and files across different devices and operating systems.",
-  },
-  {
-    slug: "zipdrop-vs-online-clipboard",
-    title: "ZipDrop vs Online Clipboard: Full Comparison",
-    category: "File Sharing",
-    description: "Detailed comparison of ZipDrop and Online Clipboard features, limits, and use cases.",
-  },
-  {
-    slug: "online-clipboard-without-login",
-    title: "Online Clipboard Without Login",
-    category: "File Sharing",
-    description: "Compare tools that let you move text and files between devices without creating an account.",
-  },
-  {
-    slug: "share-files-between-devices",
-    title: "How to Share Files Between Devices",
-    category: "File Sharing",
-    description: "Simple steps to share files between phones, laptops, and tablets using a 4-character code.",
-  },
-  {
-    slug: "free-file-transfer-online",
-    title: "Free File Transfer Online: The Ultimate Guide for 2026",
-    category: "File Sharing",
-    description: "Find the best free file transfer online service. No registration, no software, and no hidden fees.",
-  },
-  {
-    slug: "send-large-files-online",
-    title: "Best Way to Send Large Files Online",
-    category: "File Sharing",
-    description: "Compare services for sending large files online without compression or quality loss.",
-  },
-  {
-    slug: "share-files-without-login",
-    title: "How to Share Files Without Login or Registration",
-    category: "File Sharing",
-    description: "Discover file sharing tools that work instantly without requiring an account.",
-  },
-  {
-    slug: "snapdrop-alternative",
-    title: "Best Snapdrop Alternative for Cross-Device File Sharing",
-    category: "File Sharing",
-    description: "Compare alternatives to Snapdrop for transferring files between devices on different networks.",
-  },
-  {
-    slug: "wetransfer-alternative",
-    title: "Best WeTransfer Alternative for Fast File Transfers",
-    category: "File Sharing",
-    description: "Find better alternatives to WeTransfer for sending large files quickly and without email.",
-  },
-];
+export const metadata: Metadata = toolMetadata({
+  title: "ZipDrop Blog – File Sharing, PDF & Image Guides",
+  description:
+    "Practical guides to sharing files without an account, transferring files between devices, editing PDFs, converting images and compressing documents.",
+  path: "/blog",
+  keywords: [
+    "file sharing guides",
+    "how to transfer files",
+    "pdf tools guide",
+    "image conversion guide",
+    "zipdrop blog",
+  ],
+});
+
+const postsByCategory = BLOG_CATEGORIES.map((category) => ({
+  category,
+  posts: BLOG_POSTS.filter((post) => post.category === category).sort((a, b) => {
+    if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
+    return a.title.localeCompare(b.title);
+  }),
+})).filter((group) => group.posts.length > 0);
+
+function categoryId(category: BlogCategory) {
+  return category.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
 
 export default function BlogPage() {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Blog",
+        "@id": `${SITE_URL}/blog#blog`,
+        name: "ZipDrop Blog",
+        url: `${SITE_URL}/blog`,
+        description:
+          "Guides, comparisons, and tips for sharing files, converting documents, compressing images, and managing your files online with ZipDrop.",
+        publisher: { "@type": "Organization", name: "ZipDrop", url: SITE_URL },
+        blogPost: BLOG_POSTS.map((post) => ({
+          "@type": "BlogPosting",
+          headline: post.title,
+          url: `${SITE_URL}/blog/${post.slug}`,
+          ...(post.modified ? { dateModified: post.modified } : {}),
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${SITE_URL}/blog#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
+        ],
+      },
+      {
+        "@type": "ItemList",
+        name: "ZipDrop Blog articles",
+        itemListElement: BLOG_POSTS.map((post, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: post.title,
+          url: `${SITE_URL}/blog/${post.slug}`,
+        })),
+      },
+    ],
+  };
+
   return (
-    <main className="zd-page-shell zd-blog-index" style={{ maxWidth: "800px", margin: "0 auto" }}>
-      <header style={{ marginBottom: "48px", textAlign: "center" }}>
-        <h1 style={{ 
-          fontSize: "clamp(30px, 4vw, 42px)", 
-          fontWeight: 700, 
-          lineHeight: 1.1, 
-          letterSpacing: "-0.02em", 
-          color: "var(--text-primary)",
-          marginBottom: "16px"
-        }}>
+    <main className="zd-page-shell zd-blog-index" style={{ maxWidth: "1040px", margin: "0 auto" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+
+      <header style={{ marginBottom: "36px", textAlign: "center" }}>
+        <h1
+          style={{
+            fontSize: "clamp(30px, 4vw, 42px)",
+            fontWeight: 700,
+            lineHeight: 1.1,
+            letterSpacing: "-0.02em",
+            color: "var(--text-primary)",
+            marginBottom: "16px",
+          }}
+        >
           ZipDrop Blog
         </h1>
-        <p style={{ 
-          fontSize: "clamp(16px, 2vw, 18px)", 
-          color: "var(--text-secondary)", 
-          lineHeight: 1.7,
-          maxWidth: "640px",
-          margin: "0 auto"
-        }}>
-          Guides, comparisons, and tips for sharing files, converting documents, and managing your files online.
+        <p
+          style={{
+            fontSize: "clamp(16px, 2vw, 18px)",
+            color: "var(--text-secondary)",
+            lineHeight: 1.7,
+            maxWidth: "680px",
+            margin: "0 auto",
+          }}
+        >
+          Clear, practical guides for sharing files, moving them between devices,
+          editing documents and working with PDFs and images in the browser.
         </p>
       </header>
 
-      <div style={{ 
-        display: "grid", 
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", 
-        gap: "24px" 
-      }}>
-        {blogPosts.map((post) => (
-          <Link
-            key={post.slug}
-            href={`/blog/${post.slug}`}
+      <nav aria-label="Blog categories" className="zd-blog-category-nav">
+        {postsByCategory.map(({ category, posts }) => (
+          <a key={category} href={`#${categoryId(category)}`}>
+            {category} <span aria-hidden="true">({posts.length})</span>
+          </a>
+        ))}
+      </nav>
+
+      {postsByCategory.map(({ category, posts }) => (
+        <section
+          key={category}
+          id={categoryId(category)}
+          aria-labelledby={`${categoryId(category)}-heading`}
+          style={{ marginTop: "40px" }}
+        >
+          <div className="zd-blog-section-head">
+            <h2 id={`${categoryId(category)}-heading`}>{category}</h2>
+            <p>
+              {posts.length} {posts.length === 1 ? "guide" : "guides"}
+            </p>
+          </div>
+
+          <div
             style={{
-              display: "block",
-              padding: "24px",
-              background: "var(--bg-card)",
-              border: "1px solid var(--border)",
-              borderRadius: "16px",
-              textDecoration: "none",
-              color: "inherit",
-              transition: "border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "rgba(7, 140, 145, 0.35)";
-              e.currentTarget.style.boxShadow = "0 8px 24px rgba(32, 43, 54, 0.08)";
-              e.currentTarget.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "var(--border)";
-              e.currentTarget.style.boxShadow = "none";
-              e.currentTarget.style.transform = "translateY(0)";
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
+              gap: "20px",
             }}
           >
-            <span style={{
-              display: "inline-block",
-              fontSize: "11px",
-              fontWeight: 600,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "var(--primary-teal)",
-              background: "var(--teal-light)",
-              padding: "4px 10px",
-              borderRadius: "99px",
-              marginBottom: "12px",
-            }}>
-              {post.category}
-            </span>
-            <h2 style={{
-              fontSize: "18px",
-              fontWeight: 600,
-              lineHeight: 1.3,
-              color: "var(--text-primary)",
-              margin: "0 0 10px 0",
-            }}>
-              {post.title}
-            </h2>
-            <p style={{
-              fontSize: "14px",
-              color: "var(--text-secondary)",
-              lineHeight: 1.6,
-              margin: 0,
-            }}>
-              {post.description}
-            </p>
-          </Link>
-        ))}
-      </div>
+            {posts.map((post) => (
+              <Link key={post.slug} href={`/blog/${post.slug}`} className="zd-blog-card">
+                <span className="zd-blog-card-badge">{post.category}</span>
+                <h3 className="zd-blog-card-title">{post.title}</h3>
+                <p className="zd-blog-card-desc">{post.description}</p>
+                <span className="zd-blog-card-meta">
+                  {post.readingTime} min read
+                  {post.modified ? ` · Updated ${post.modified}` : ""}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
     </main>
   );
 }

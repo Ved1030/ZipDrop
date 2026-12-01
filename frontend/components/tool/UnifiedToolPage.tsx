@@ -2,8 +2,10 @@
 
 import { ReactNode } from "react";
 import { Lock } from "lucide-react";
+import Link from "next/link";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import AddToHomeScreenTip from "@/components/AddToHomeScreenTip";
+import { TOOL_GUIDES } from "@/data/toolGuides";
 
 interface UnifiedToolPageProps {
   header: ReactNode;
@@ -30,6 +32,8 @@ export default function UnifiedToolPage({
   showFooterMessage = true,
   toolId,
 }: UnifiedToolPageProps) {
+  const guides = toolId ? TOOL_GUIDES[toolId] : undefined;
+
   return (
     <main className="zd-tool-shell">
       <div className="zd-tool-container">
@@ -61,6 +65,18 @@ export default function UnifiedToolPage({
           </div>
         )}
         {footer}
+        {guides && guides.length > 0 && (
+          <nav className="zd-tool-guides" aria-label="Related guides">
+            <h2>Related guides</h2>
+            <ul>
+              {guides.map((guide) => (
+                <li key={guide.href}>
+                  <Link href={guide.href}>{guide.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         {toolId && <RecommendedTools toolId={toolId} />}
         <AddToHomeScreenTip />
       </div>

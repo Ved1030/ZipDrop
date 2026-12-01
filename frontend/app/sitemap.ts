@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { canonicalUrl } from "@/lib/site";
+import { BLOG_POSTS } from "@/data/blogPosts";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
@@ -52,47 +53,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/conversion/word-to-html",
     "/conversion/word-to-pdf",
     "/conversion/word-to-txt",
-    "/blog/airdrop-alternative",
-    "/blog/airdrop-alternative-android",
-    "/blog/airdrop-alternative-windows",
-    "/blog/android-file-transfer-windows",
-    "/blog/best-file-sharing-website",
-    "/blog/file-sharing-websites",
-    "/blog/file-transfer-website",
-    "/blog/file-transfer-without-usb",
-    "/blog/free-file-transfer-online",
-    "/blog/how-to-share-files-between-phone-and-pc",
-    "/blog/how-to-transfer-files-phone-to-laptop",
-    "/blog/mobile-to-pc-file-transfer",
-    "/blog/online-clipboard",
-    "/blog/online-clipboard-alternatives",
-    "/blog/online-clipboard-without-login",
-    "/blog/phone-to-pc-file-transfer",
-    "/blog/send-files-online-free",
-    "/blog/send-files-via-link",
-    "/blog/send-large-files-online",
-    "/blog/send-photos-from-phone-to-laptop",
-    "/blog/share-files-between-devices",
-    "/blog/share-files-online",
-    "/blog/share-files-without-login",
-    "/blog/share-large-files-online",
-    "/blog/share-text-files-between-devices",
-    "/blog/snapdrop-alternative",
-    "/blog/transfer-files-android-to-pc",
-    "/blog/transfer-files-from-android-to-pc-wireless",
-    "/blog/transfer-files-from-phone-to-pc-wireless",
-    "/blog/transfer-files-iphone-to-android",
-    "/blog/transfer-files-iphone-to-windows",
-    "/blog/transfer-files-online",
-    "/blog/upload-and-share-files",
-    "/blog/web-file-transfer",
-    "/blog/wetransfer-alternative",
-    "/blog/zipdrop-vs-online-clipboard",
   ];
-  return paths.map((p) => ({
+
+  const pages: MetadataRoute.Sitemap = paths.map((p) => ({
     url: canonicalUrl(p),
     lastModified,
     changeFrequency: p === "/" ? "weekly" : "monthly",
     priority: p === "/" ? 1 : 0.7,
   }));
+
+  const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
+    url: canonicalUrl(`/blog/${post.slug}`),
+    lastModified: post.modified ? new Date(`${post.modified}T00:00:00.000Z`) : lastModified,
+    changeFrequency: "monthly",
+    priority: post.featured ? 0.8 : 0.7,
+  }));
+
+  return [...pages, ...blogPages];
 }

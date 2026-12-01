@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AUTHORS, SITE_URL } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 
 const url = `${SITE_URL}/blog/share-files-between-devices`;
 const title = "How to Share Files Between Devices – Free 4-character code Method";
@@ -35,35 +35,10 @@ export const metadata: Metadata = {
   },
 };
 
-const articleData = {
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  headline: title,
-  description,
-  url,
-  mainEntityOfPage: { "@type": "WebPage", "@id": url },
-  author: AUTHORS.map((author) => ({
-    "@type": "Person",
-    name: author.name,
-    url: author.linkedin,
-  })),
-  publisher: { "@type": "Organization", name: "ZipDrop", url: SITE_URL },
-  image: `${SITE_URL}/og-image.png`,
-  isPartOf: { "@type": "Blog", name: "ZipDrop Blog", url: `${SITE_URL}/blog` },
-};
-
 export default function ShareFilesBetweenDevicesLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleData) }}
-      />
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }

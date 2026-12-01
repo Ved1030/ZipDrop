@@ -1,0 +1,102 @@
+[dotenv@17.3.1] injecting env (6) from backend\.env -- tip: ⚡️ secrets for agents: https://dotenvx.com/as2
+=== ZipDrop Runtime Verification Suite ===
+Requested groups: [ 'quota-concurrent' ]
+Blocked env keys: MONGO_URI,MONGODB_URI,SUPABASE_URL,SUPABASE_KEY,SUPABASE_SERVICE_KEY,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,DATABASE_URL,REDIS_URL,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,S3_BUCKET,R2_ACCESS_KEY_ID,R2_SECRET_ACCESS_KEY,CLOUDFLARE_API_TOKEN
+
+>>> RUN GROUP: quota-concurrent
+
+=== TEST: Concurrent Quota Reservation (isolated) ===
+[PROGRESS] Creating isolated MongoDB for C:\Users\VEDMEH~1\AppData\Local\Temp\zipdrop-runtime-verify-bLmrZI
+[PROGRESS] Starting backend (storage=C:\Users\VEDMEH~1\AppData\Local\Temp\zipdrop-runtime-verify-bLmrZI)
+[PROGRESS] Backend started and healthy
+[PROGRESS] Launching 7 genuinely concurrent 10MB uploads against 64MiB quota...
+[DEBUG] uploadFiles: expectedStatus=200, actualStatus=507
+[DEBUG] uploadFiles: expectedStatus=200, actualStatus=507
+[DEBUG] uploadFiles: expectedStatus=200, actualStatus=200
+[DEBUG] uploadFiles: expectedStatus=200, actualStatus=200
+[DEBUG] uploadFiles: expectedStatus=200, actualStatus=200
+[DEBUG] uploadFiles: expectedStatus=200, actualStatus=200
+[DEBUG] concurrent quota results: success=4 failure=3
+[DEBUG] failures: [
+  'Request timeout after 120000ms: http://127.0.0.1:62694/upload',
+  'Expected 200, got 507: {"error":"Storage quota exceeded","code":"QUOTA_EXCEEDED"}',
+  'Expected 200, got 507: {"error":"Storage quota exceeded","code":"QUOTA_EXCEEDED"}'
+]
+[DEBUG] Unexpected non-507 failures: [
+  {
+    ok: false,
+    error: 'Request timeout after 120000ms: http://127.0.0.1:62694/upload'
+  }
+]
+[DEBUG] Backend log tail:
+[dotenv@17.3.1] injecting env (2) from .env -- tip: 🤖 agentic secret storage: https://dotenvx.com/as2
+[Supabase] Client initialized for legacy migration
+[WARN] Test endpoints enabled (ENABLE_TEST_ENDPOINTS=true)
+[Background Remover] Starting persistent worker...
+[LibreOffice] OS: win32 x64
+[LibreOffice] Temp directory: C:\Users\VEDMEH~1\AppData\Local\Temp
+[LibreOffice] Executable: C:\Program Files\LibreOffice\program\soffice.exe (found via common path)
+MongoDB Connected
+[Storage] Local storage service initialized
+[Storage] Root: C:\Users\VEDMEH~1\AppData\Local\Temp\zipdrop-runtime-verify-bLmrZI
+[Storage] Quota: 0.1 GB
+[Storage] Max file size: 10 MB
+[Storage] Min free disk: 0.0 GB
+[Storage] Max concurrent uploads: 20
+[Storage] Max concurrent downloads: 5
+[Storage] Max concurrent processing jobs: 2
+[Cleanup] Running scheduled expiry cleanup...
+Server running on port 62694
+[Cleanup] Completed: 0 expired files deleted, 0 local files removed
+{"type":"request","requestId":"5tgvwvqr","method":"GET","path":"/health","statusCode":200,"durationMs":4.59,"contentLength":"238","userAgent":"node"}
+[PDF-to-DOCX] Python interpreter: D:\Projects\ZipDrop\backend\.venv\Scripts\python.exe
+[PDF-to-DOCX] pdf2docx 0.5.13 import OK (Python 3.13.5)
+[LibreOffice] Version: 26.8.3.1
+[Upload] Error: QuotaExceededError [StorageError]: Storage quota exceeded. Used: 14221095, Reserved: 52429475, Quota: 67108864, Required: 10485895
+    at evaluateQuota (D:\Projects\ZipDrop\backend\services\localStorage.js:207:11)
+    at async D:\Projects\ZipDrop\backend\services\localStorage.js:260:5 {
+  code: 'QUOTA_EXCEEDED',
+  allStorageKeys: [
+    'bbe736a08b7d7380c209a63e939d9dc5ec919af31495aaa4153705182fd7a6a9'
+  ],
+  allReservations: []
+}
+[Upload] Error: QuotaExceededError [StorageError]: Storage quota exceeded. Used: 18480935, Reserved: 52429475, Quota: 67108864, Required: 10485895
+    at evaluateQuota (D:\Projects\ZipDrop\backend\services\localStorage.js:207:11)
+    at async D:\Projects\ZipDrop\backend\services\localStorage.js:260:5 {
+  code: 'QUOTA_EXCEEDED',
+  allStorageKeys: [
+    '96dc7cfb1eb5d9a769e2689fe981687eecdea99d0465faf3554953de826f21b1'
+  ],
+  allReservations: []
+}
+{"type":"request","requestId":"b0op7twr","method":"POST","path":"/upload","statusCode":507,"durationMs":208.3,"contentLength":"58","userAgent":"node"}
+{"type":"request","requestId":"3h32cz5t","method":"POST","path":"/upload","statusCode":507,"durationMs":205.32,"contentLength":"58","userAgent":"node"}
+{"type":"request","requestId":"04he2acg","method":"POST","path":"/upload","statusCode":200,"durationMs":549.03,"contentLength":"178","userAgent":"node"}
+{"type":"request","requestId":"01xx9sdb","method":"POST","path":"/upload","statusCode":200,"durationMs":540.6,"contentLength":"178","userAgent":"node"}
+{"type":"request","requestId":"cif4w8et","method":"POST","path":"/upload","statusCode":200,"durationMs":524.39,"contentLength":"178","userAgent":"node"}
+{"type":"request","requestId":"uu22z3b8","method":"POST","path":"/upload","statusCode":200,"durationMs":541.15,"contentLength":"178","userAgent":"node"}
+[Background Remover] Worker ready (PID: 6084)
+[Background Remover] Python interpreter: D:\Projects\ZipDrop\backend\.venv\Scripts\python.exe
+[Background Remover] rembg 2.0.87, Pillow 13.0.0 import OK (Python 3.13.5)
+[Background Remover] Supported models: birefnet-general, birefnet-general-lite, birefnet-general-fp16, birefnet-portrait, birefnet-dis, birefnet-hrsod, birefnet-cod, birefnet-massive, isnet-anime, dis_custom, isnet-general-use, sam, silueta, u2net_cloth_seg, u2net_custom, u2net_human_seg, u2net, u2netp, bria-rmbg, ben_custom, withoutbg, atlascloud
+[Cleanup] Running scheduled expiry cleanup...
+[Cleanup] Completed: 0 expired files deleted, 0 local files removed
+[Cleanup] Running scheduled expiry cleanup...
+[Cleanup] Completed: 0 expired files deleted, 0 local files removed
+
+[FAIL] No unexpected non-507 failures during concurrent quota — unexpected=1
+[PASS] Reservations exceeding quota return HTTP 507 — 507=true failures=3
+[PASS] At least some reservations within quota succeed — successes=4
+[PASS] Not all concurrent reservations succeed — failures=3
+[DEBUG] post-concurrent storage: used=41943580 reserved=0 total=41943580 quota=67108864
+[PASS] Total reserved and occupied never exceed quota — used+reserved=41943580 quota=67108864
+[PROGRESS] Aborting upload to verify reservation release...
+[PASS] Aborted upload releases reservations (concurrent context) — reserved=0
+[DEBUG] uploadFiles: expectedStatus=200, actualStatus=200
+[PASS] Subsequent valid upload succeeds after quota release/abort — sha match
+[PASS] Concurrent quota reservation tests completed
+<<< GROUP PASS: quota-concurrent
+
+=== RUNTIME VERIFICATION COMPLETE ===
+RUNTIME_VERIFY_EXIT_CODE 1

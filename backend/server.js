@@ -62,22 +62,20 @@ const {
   commitReservation,
   getStorageStats,
   initializeStorage,
+  listFiles,
+  getActiveReservationStorageKeys,
   getStoragePath,
   getPartialPath,
-  listFiles,
-  validateStorageKey,
-  validateLegacyKey,
-  StorageError,
-  QuotaExceededError,
-  FileTooLargeError,
-  PathTraversalError,
-  ReservationError,
-  DiskSpaceError,
-  MAX_FILE_SIZE,
-  MAX_CONCURRENT_PROCESSING_JOBS,
   reserveQuota: reserveStorageQuota,
   releaseReservation: releaseStorageReservation,
   commitReservation: commitStorageReservation,
+  MAX_FILE_SIZE,
+  MAX_CONCURRENT_PROCESSING_JOBS,
+  QuotaExceededError,
+  DiskSpaceError,
+  StorageError,
+  FileTooLargeError,
+  validateStorageKey,
 } = require("./services/localStorage");
 const { StreamingUploadHandler, StreamingUploadError } = require("./services/streamingUpload");
 
@@ -754,19 +752,20 @@ async function cleanupExpiredFiles() {
 }
 
 async function cleanupOrphanedLocalFiles() {
-  // List all files in local storage and check against MongoDB
+  // Prevent overlapping cleanup runs
+  if (cleanupRunning) {
+    console.log("[Cleanup] Skipping orphan cleanup: previous cleanup still running");
+    return { deletedCount: 0, error: "CLEANUP_OVERLAP" };
+  }
+  cleanupRunning = true;
+
   try {
+    // List all files in local storage and check against MongoDB
     const localFiles = await listFiles();
     let deletedCount = 0;
     
     // Get active reservations to protect files being uploaded
-    const { reservations } = require("./services/localStorage");
-    const activeReservationKeys = new Set();
-    for (const [, reservation] of reservations.entries()) {
-      if (reservation.storageKey) {
-        activeReservationKeys.add(reservation.storageKey);
-      }
-    }
+    const activeReservationKeys = getActiveReservationStorageKeys();
     
     // Get active upload sessions to protect files being uploaded
     const activeUploadSessionKeys = new Set();
@@ -800,7 +799,11 @@ async function cleanupOrphanedLocalFiles() {
         const keys = await collectShareStorageKeys(record);
         keys.forEach(k => activeRecordKeys.add(k));
       } catch (e) {
-        // If we can't resolve keys, be conservative
+        // If we can't resolve keys (e.g., decryption failure), be conservative
+        // and protect all local files that might belong to this record
+        console.warn(`[Cleanup] Failed to resolve keys for record ${record.file_id}, protecting all local files`);
+        const allLocalFiles = await listFiles();
+        allLocalFiles.forEach(k => activeRecordKeys.add(k));
       }
     }
     
@@ -840,7 +843,10 @@ async function cleanupOrphanedLocalFiles() {
     return { deletedCount };
   } catch (err) {
     console.error("[Cleanup] Orphaned file scan failed:", err);
-    return { deletedCount: 0 };
+    // Fail closed - report error instead of silent success
+    return { deletedCount: 0, error: err.message };
+  } finally {
+    cleanupRunning = false;
   }
 }
 
@@ -973,6 +979,82 @@ app.get("/health/concurrency", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+/* --------------------------------
+   Test-only: Trigger orphan cleanup manually
+------------------------------- */
+
+if (process.env.ENABLE_TEST_ENDPOINTS === 'true') {
+  if (process.env.NODE_ENV === 'production') {
+    console.error("FATAL: ENABLE_TEST_ENDPOINTS cannot be enabled in production");
+    process.exit(1);
+  }
+  app.get("/health/storage", async (req, res) => {
+    try {
+      const stats = await getStorageStats();
+      res.json(stats);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+  app.post("/test/cleanup-orphans", async (req, res) => {
+    try {
+      const result = await cleanupOrphanedLocalFiles();
+      res.json({ success: true, ...result });
+    } catch (err) {
+      console.error("[Test Cleanup] Failed:", err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+  app.post("/test/cleanup-expired", async (req, res) => {
+    try {
+      const result = await cleanupExpiredFiles();
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+  app.post("/test/delete-share/:code", async (req, res) => {
+    try {
+      const code = req.params.code;
+      const file = await store.findOne({ file_id: code });
+      if (!file) return res.status(404).json({ error: "not found" });
+      const keys = await collectShareStorageKeys(file).catch(() => []);
+      for (const k of keys) await deleteFile(k).catch(() => {});
+      await store.deleteOne({ file_id: code });
+      res.json({ success: true, deletedKeys: keys.length });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+  app.post("/test/fail-delete/:storageKey", async (req, res) => {
+    try {
+      const { storageKey } = req.params;
+      if (!/^[a-f0-9]{64}$/.test(storageKey)) return res.status(400).json({ error: "invalid key" });
+      const marker = path.join(STORAGE_ROOT, "metadata", `fail-delete-${storageKey}`);
+      await fs.promises.mkdir(path.dirname(marker), { recursive: true });
+      await fs.promises.writeFile(marker, "1");
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+  app.post("/test/clear-fail-delete/:storageKey", async (req, res) => {
+    try {
+      const { storageKey } = req.params;
+      const marker = path.join(STORAGE_ROOT, "metadata", `fail-delete-${storageKey}`);
+      await fs.promises.rm(marker, { force: true });
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+  console.log("[WARN] Test endpoints enabled (ENABLE_TEST_ENDPOINTS=true)");
+} else if (process.env.NODE_ENV === 'production') {
+  // Explicit 404 for test endpoints in production
+  app.use('/test', (req, res) => res.status(404).json({ error: 'Not found' }));
+  app.get('/health/storage', (req, res) => res.status(404).json({ error: 'Not found' }));
+}
 
 /* --------------------------------
    Test Route
@@ -3855,6 +3937,7 @@ app.get("/download-zip/:code", async (req, res) => {
 app.get("/download/:code/:index", async (req, res) => {
   let downloadSlotAcquired = false;
   let verifiedReservationId = null;
+  let verifiedTempPath = null;
   let resourcesReleased = false;
   const releaseResources = () => {
     if (resourcesReleased) return;
@@ -3930,7 +4013,6 @@ app.get("/download/:code/:index", async (req, res) => {
     
     let responseStream;
     let contentLength;
-    let verifiedTempPath = null;
 
     if (file.is_encrypted) {
       try {

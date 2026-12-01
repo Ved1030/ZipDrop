@@ -277,6 +277,20 @@ function removeReservation(reservationId) {
 }
 
 /**
+ * Get storage keys of all active reservations (for orphan cleanup protection)
+ * Returns a read-only snapshot to prevent external mutation.
+ */
+function getActiveReservationStorageKeys() {
+  const keys = new Set();
+  for (const reservation of reservations.values()) {
+    if (reservation.storageKey) {
+      keys.add(reservation.storageKey);
+    }
+  }
+  return keys;
+}
+
+/**
  * Release a quota reservation (operation failed or was aborted)
  */
 function releaseReservation(reservationId) {
@@ -664,4 +678,5 @@ module.exports = {
   getMetadataPath,
   validateStorageKey,
   validateLegacyKey,
+  getActiveReservationStorageKeys,
 };

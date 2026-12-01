@@ -69,6 +69,7 @@ class StreamingUploadHandler {
       const fileResults = [];
       const fileErrors = [];
       const allStorageKeys = [];
+      const allReservations = [];
       let filesCompleted = 0;
       let filesExpected = 0;
       let fileIndex = 0;
@@ -78,6 +79,7 @@ class StreamingUploadHandler {
       }, this.timeout);
 
       let settled = false;
+      let aborted = false;
       const fail = (error) => {
         if (settled) return;
         settled = true;
@@ -85,9 +87,40 @@ class StreamingUploadHandler {
         reject(error);
       };
 
-      const completeFile = (index, resultOrError, storageKey) => {
+// Track in-flight processFile calls and their reservations
+      const inFlightProcessFiles = new Map(); // fileIndex -> { reservations, storageKey, req }
+
+      // Cleanup function for abort/disconnect/timeout
+      const cleanupOnAbort = async () => {
+        // Wait for in-flight processFile calls to register their reservations
+        // Give them a brief moment to start and create reservations
+        await new Promise(resolve => setTimeout(resolve, 50));
+        
+        // Release all reservations from completed files
+        for (const reservationId of allReservations) {
+          releaseReservation(reservationId);
+        }
+        // Release reservations from in-flight processFile calls
+        for (const [, info] of inFlightProcessFiles) {
+          for (const reservationId of info.reservations) {
+            releaseReservation(reservationId);
+          }
+        }
+        // Delete all partial files from completed and in-flight files
+        for (const storageKey of allStorageKeys) {
+          await abortUpload(storageKey).catch(() => {});
+        }
+        for (const [, info] of inFlightProcessFiles) {
+          await abortUpload(info.storageKey).catch(() => {});
+        }
+      };
+
+      const completeFile = (index, resultOrError, storageKey, reservations) => {
         if (storageKey) {
           allStorageKeys.push(storageKey);
+        }
+        if (reservations) {
+          allReservations.push(...reservations);
         }
         filesCompleted++;
         if (resultOrError instanceof Error) {
@@ -99,9 +132,11 @@ class StreamingUploadHandler {
           if (fileErrors.length > 0) {
             const err = fileErrors[0].error;
             err.allStorageKeys = allStorageKeys;
+            err.allReservations = allReservations;
             fail(err);
           } else {
-            resolve({ files: fileResults, allStorageKeys });
+            const denseResults = fileResults.filter(r => r !== undefined && r !== null);
+            resolve({ files: denseResults, allStorageKeys, allReservations });
           }
         }
       };
@@ -133,9 +168,23 @@ class StreamingUploadHandler {
 
         const currentIndex = fileIndex++;
         filesExpected++;
-        this.processFile(fileStream, info, budget, aadId)
-          .then((result) => completeFile(currentIndex, result, result.storageKey))
-          .catch((error) => completeFile(currentIndex, error, error.storageKey));
+        // Track storage key immediately for abort cleanup
+        const storageKey = generateStorageKey();
+        allStorageKeys.push(storageKey);
+        
+        // Create a placeholder for in-flight tracking with req reference
+        const inFlightInfo = { reservations: [], storageKey, req };
+        inFlightProcessFiles.set(currentIndex, inFlightInfo);
+        
+        this.processFile(fileStream, info, budget, aadId, storageKey, inFlightInfo)
+          .then((result) => {
+            inFlightProcessFiles.delete(currentIndex);
+            completeFile(currentIndex, result, result.storageKey, result.reservations);
+          })
+          .catch((error) => {
+            inFlightProcessFiles.delete(currentIndex);
+            completeFile(currentIndex, error, error.storageKey, error.reservations);
+          });
       });
 
       busboy.on("field", () => undefined);
@@ -145,22 +194,30 @@ class StreamingUploadHandler {
         if (filesExpected === 0) {
           settled = true;
           clearTimeout(timer);
-          resolve({ files: [], allStorageKeys: [] });
+          resolve({ files: [], allStorageKeys: [], allReservations: [] });
         }
       });
 
-      req.on("aborted", () => {
+      // Handle request abort/disconnect
+      req.on("aborted", async () => {
+        await cleanupOnAbort();
         fail(new StreamingUploadError("Upload aborted", "UPLOAD_ABORTED", 408));
+      });
+
+      // Handle request close (client disconnect)
+      req.on("close", async () => {
+        if (!settled) {
+          await cleanupOnAbort();
+        }
       });
 
       req.pipe(busboy);
     });
   }
 
-  async processFile(fileStream, info, budget, aadId) {
+  async processFile(fileStream, info, budget, aadId, storageKey, inFlightInfo) {
     const originalName = sanitizeFilename(info.filename);
     const mimeType = info.mimeType || "application/octet-stream";
-    const storageKey = generateStorageKey();
     const associatedData = fileContentAad(aadId, FILE_AAD_VERSION);
     const reservations = [];
 
@@ -182,7 +239,11 @@ class StreamingUploadHandler {
     const prefix = Buffer.concat([header, keyIdLengthBuffer, keyIdBuffer, nonce]);
 
     const worstCaseBytes = this.maxFileSize + prefix.length + TAG_SIZE + wrappedKey.length;
-    reservations.push(await reserveQuota(worstCaseBytes, { storageKey, purpose: 'upload' }));
+    const reservationId = await reserveQuota(worstCaseBytes, { storageKey, purpose: 'upload' });
+    reservations.push(reservationId);
+    
+    // Register reservation in in-flight tracker for abort cleanup
+    if (inFlightInfo) inFlightInfo.reservations.push(reservationId);
 
     let fileSize = 0;
     let ciphertextLength = 0;
@@ -196,12 +257,14 @@ class StreamingUploadHandler {
         if (fileSize + chunkSize > maxFileSize) {
           const err = new StreamingUploadError(`File ${originalName} exceeds the maximum size of ${maxFileSize} bytes`, "FILE_TOO_LARGE", 413);
           err.storageKey = storageKey;
+          err.reservations = reservations;
           callback(err);
           return;
         }
         if (budget.used + chunkSize > maxTotalSize) {
           const err = new StreamingUploadError("Total upload size exceeded", "UPLOAD_TOO_LARGE", 413);
           err.storageKey = storageKey;
+          err.reservations = reservations;
           callback(err);
           return;
         }
@@ -217,6 +280,17 @@ class StreamingUploadHandler {
 
     const partialPath = getPartialPath(storageKey);
     let appendStream = null;
+    let committed = false;
+
+    // Check if request was aborted before proceeding
+    const checkAborted = () => {
+      if (inFlightInfo && inFlightInfo.req && inFlightInfo.req.aborted) {
+        const err = new StreamingUploadError("Upload aborted", "UPLOAD_ABORTED", 408);
+        err.storageKey = storageKey;
+        err.reservations = reservations;
+        throw err;
+      }
+    };
 
     try {
       await fs.promises.writeFile(partialPath, prefix, { flag: "w", mode: 0o600 });
@@ -224,20 +298,28 @@ class StreamingUploadHandler {
 
       await pipeline(fileStream, encryptTransform, appendStream);
 
+      checkAborted();
+
       if (fileStream.truncated) {
         const err = new StreamingUploadError(`File ${originalName} was truncated (exceeds maximum size)`, "FILE_TOO_LARGE", 413);
         err.storageKey = storageKey;
+        err.reservations = reservations;
         throw err;
       }
+
+      checkAborted();
 
       const finalChunk = cipher.final();
       ciphertextLength += finalChunk.length;
       await fs.promises.appendFile(partialPath, Buffer.concat([finalChunk, cipher.getAuthTag(), wrappedKey]), { mode: 0o600 });
 
+      checkAborted();
+
       await this.updateHeaderCiphertextLength(storageKey, ciphertextLength);
       await finalizeUpload(storageKey, prefix.length + ciphertextLength + TAG_SIZE + wrappedKey.length);
 
       for (const reservationId of reservations) commitReservation(reservationId);
+      committed = true;
 
       return {
         storageKey,
@@ -248,13 +330,19 @@ class StreamingUploadHandler {
         keyId,
         associatedData,
         aadVersion: FILE_AAD_VERSION,
+        reservations: [], // Empty because committed
       };
     } catch (error) {
       if (appendStream) {
         appendStream.destroy();
+        await new Promise((r) => appendStream.on('close', r));
       }
       for (const reservationId of reservations) releaseReservation(reservationId);
-      await abortUpload(storageKey).catch(() => {});
+      if (!committed) {
+        await abortUpload(storageKey).catch(() => {});
+      }
+      if (!error.storageKey) error.storageKey = storageKey;
+      if (!error.reservations) error.reservations = reservations;
       throw error;
     }
   }

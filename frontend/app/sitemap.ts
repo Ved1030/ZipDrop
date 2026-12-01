@@ -25,7 +25,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Compression tools
   const compressionPaths = [
     "/compression/compress-image",
-    "/compression/compress-pdf",
     "/compression/jpg",
     "/compression/pdf",
     "/compression/png",

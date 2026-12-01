@@ -173,17 +173,18 @@ export default function RootLayout({
   };
 
   const webSiteData = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "@id": `${SITE_URL}/#website`,
-    name: SITE_NAME,
-    url: `${SITE_URL}/`,
-    description: BRAND_DESCRIPTION,
-    inLanguage: "en",
-    publisher: {
-      "@id": `${SITE_URL}/#organization`,
-    },
-  };
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE_URL}/#website`,
+  name: SITE_NAME,
+  alternateName: "getzipdrop.com",
+  url: `${SITE_URL}/`,
+  description: BRAND_DESCRIPTION,
+  inLanguage: "en",
+  publisher: {
+    "@id": `${SITE_URL}/#organization`,
+  },
+};
 
   return (
     <html lang="en">

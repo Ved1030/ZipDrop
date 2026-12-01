@@ -91,6 +91,7 @@ class StreamingUploadHandler {
       let fileIndex = 0;
       let batchReservationId = null;
       let useBatchReservation = contentLength > 0 && contentLength <= this.maxTotalSize * 2;
+      let busboyFinished = false;
       const timer = setTimeout(() => {
         reject(new StreamingUploadError("Upload timeout", "UPLOAD_TIMEOUT", 408));
         req.destroy();
@@ -104,6 +105,8 @@ class StreamingUploadHandler {
         settled = true;
         clearTimeout(timer);
         trace("fail", { code: error?.code, status: error?.statusCode, message: error?.message, filesCompleted, filesExpected, allStorageKeys: allStorageKeys.length, allReservations: allReservations.size, inFlight: inFlightProcessFiles.size });
+        // Ensure all reservations (including batch) are released on any failure
+        cleanupOnAbort("fail").catch(() => {});
         reject(error);
       };
 
@@ -151,27 +154,37 @@ class StreamingUploadHandler {
           fileResults[index] = resultOrError;
           if (storageKey) committedStorageKeys.add(storageKey);
         }
-        if (filesCompleted >= filesExpected) {
-          if (fileErrors.length > 0) {
-            const err = fileErrors[0].error;
-            // On any error, clean up ALL storage keys (including committed ones)
-            err.allStorageKeys = [...new Set(allStorageKeys)];
-            err.allReservations = [...new Set(allReservations)];
-            if (batchReservationId) err.allReservations.push(batchReservationId);
-            fail(err);
-          } else {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            // Commit batch reservation on full success
-            if (batchReservationId) {
-              commitReservation(batchReservationId);
-              batchReservationId = null;
-            }
-            trace("resolve", { files: fileResults.filter(Boolean).length, filesCompleted, filesExpected });
-            const denseResults = fileResults.filter(r => r !== undefined && r !== null);
-            resolve({ files: denseResults, allStorageKeys: [...new Set(allStorageKeys)], allReservations: [...new Set(allReservations)] });
+        // Check if all files have completed
+        if (filesCompleted >= filesExpected && busboyFinished) {
+          finalizeUpload();
+        }
+      };
+
+      const finalizeUpload = () => {
+        if (settled) return;
+        // Only resolve if all files have completed processing
+        if (filesCompleted < filesExpected) {
+          trace("finalize-wait", { filesCompleted, filesExpected });
+          return;
+        }
+        if (fileErrors.length > 0) {
+          const err = fileErrors[0].error;
+          // On any error, clean up ALL storage keys (including committed ones)
+          err.allStorageKeys = [...new Set(allStorageKeys)];
+          err.allReservations = [...new Set(allReservations)];
+          if (batchReservationId) err.allReservations.push(batchReservationId);
+          fail(err);
+        } else {
+          settled = true;
+          clearTimeout(timer);
+          // Commit batch reservation on full success
+          if (batchReservationId) {
+            commitReservation(batchReservationId);
+            batchReservationId = null;
           }
+          trace("resolve", { files: fileResults.filter(Boolean).length, filesCompleted, filesExpected });
+          const denseResults = fileResults.filter(r => r !== undefined && r !== null);
+          resolve({ files: denseResults, allStorageKeys: [...new Set(allStorageKeys)], allReservations: [...new Set(allReservations)] });
         }
       };
 
@@ -240,6 +253,7 @@ class StreamingUploadHandler {
 
       busboy.on("finish", () => {
         trace("busboy-finish", { filesExpected, filesCompleted, settled });
+        busboyFinished = true;
         if (settled) return;
         if (filesExpected === 0) {
           settled = true;
@@ -250,6 +264,9 @@ class StreamingUploadHandler {
             batchReservationId = null;
           }
           resolve({ files: [], allStorageKeys: [], allReservations: [] });
+        } else {
+          // All files have been seen by busboy, check if all completed
+          finalizeUpload();
         }
       });
 
@@ -343,31 +360,22 @@ const encryptTransform = new Transform({
           callback(err);
           return;
         }
-        // Allow exact maxTotalSize: if adding this chunk would exceed, only process remaining budget
+        // Reject entire request when combined limit exceeded - no truncation
         const remainingBudget = maxTotalSize - budget.used;
-        if (remainingBudget <= 0) {
+        if (chunkSize > remainingBudget) {
           const err = new StreamingUploadError("Total upload size exceeded", "UPLOAD_TOO_LARGE", 413);
           err.storageKey = storageKey;
           err.reservations = reservations;
           callback(err);
           return;
         }
-        let processChunk = chunk;
-        let processChunkSize = chunkSize;
-        if (chunkSize > remainingBudget) {
-          // Truncate chunk to remaining budget
-          processChunk = chunk.subarray(0, remainingBudget);
-          processChunkSize = remainingBudget;
-        }
 
-        fileSize += processChunkSize;
-        budget.used += processChunkSize;
+        fileSize += chunkSize;
+        budget.used += chunkSize;
 
-        const encrypted = cipher.update(processChunk);
+        const encrypted = cipher.update(chunk);
         ciphertextLength += encrypted.length;
         callback(null, encrypted);
-
-        // If we truncated, the next chunk will hit remainingBudget <= 0 and be rejected
       },
     });
 

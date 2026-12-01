@@ -72,7 +72,7 @@ export default function PrivacyPage() {
             share, along with file names and sizes.
           </li>
           <li>
-            <strong>Transfer details:</strong> the 4-character code generated for a
+            <strong>Transfer details:</strong> the 4-character alphanumeric code generated for a
             transfer, the upload time, and an expiry timestamp.
           </li>
           <li>
@@ -95,10 +95,6 @@ export default function PrivacyPage() {
         <h2>Where your data is processed</h2>
         <ul>
           <li>
-            <strong>Supabase</strong> stores uploaded files and the database records
-            that connect a 4-character code to a transfer.
-          </li>
-          <li>
             <strong>Vercel</strong> hosts the website, runs the server functions,
             and provides Vercel Analytics and Speed Insights.
           </li>
@@ -110,6 +106,10 @@ export default function PrivacyPage() {
             <strong>Google Fonts</strong> serves the fonts used on the site; your
             browser connects to Google&rsquo;s servers to load them.
           </li>
+          <li>
+            <strong>Private server storage</strong> holds files shared via a code.
+            Files are stored on our own server infrastructure, not in a public bucket.
+          </li>
         </ul>
 
         <p>
@@ -118,32 +118,45 @@ export default function PrivacyPage() {
           States.
         </p>
 
-        <h2>Uploaded files are stored in a public storage bucket</h2>
+        <h2>How file sharing storage works</h2>
         <p>
-          Files are stored in a Supabase storage bucket that is publicly readable.
-          That means each uploaded file has a direct URL that can be opened by
-          anyone who has it, without entering the 4-character code. The code is how
-          people normally find a transfer, but it is not the only way a file can be
-          reached. ZipDrop is not a private vault, and you should not upload
-          confidential documents, identity papers, financial records, or anything
-          else you would not want to be publicly reachable.
+          Files shared with a 4-character code are uploaded to ZipDrop&apos;s private
+          server storage. They are not placed in a publicly readable storage bucket.
+          The code is the primary way to access a transfer, and the code space is
+          alphanumeric (roughly 1.6 million combinations), not limited to four digits.
+        </p>
+        <p>
+          While the code is the access control, it can still be guessed. Do not use
+          ZipDrop for confidential, financial, medical, identity, or otherwise
+          sensitive material.
         </p>
 
-        <h2>How access works</h2>
-        <p>
-          A 4-character code has only 10,000 possible values, and ZipDrop does not
-          currently rate-limit attempts to look up a code. Someone could guess a
-          code, and files can be found through their storage URL as described above.
-          For these reasons, upload only content you are comfortable sharing with a
-          stranger.
-        </p>
+        <h2>Encryption</h2>
+        <ul>
+          <li>
+            <strong>In transit:</strong> All traffic between your browser and ZipDrop
+            uses HTTPS (TLS).
+          </li>
+          <li>
+            <strong>At rest (retained shares):</strong> Shared files that are retained
+            use server-managed AES-256-GCM encryption. This is not end-to-end
+            encryption; the service holds the keys and can read the content.
+          </li>
+          <li>
+            <strong>Tool processing files:</strong> Files uploaded for conversion,
+            compression, or editing are processed on our servers and temporary working
+            files are cleaned up after processing. These temporary files do not follow
+            the same retention or encryption policy as retained file-sharing transfers.
+          </li>
+        </ul>
 
         <h2>Retention and deletion</h2>
         <p>
-          Each transfer is given a 15-minute expiry timestamp, but{" "}
-          <strong>automatic deletion is not implemented yet</strong>. Files are not
-          removed automatically when that time passes. They stay in storage until we
-          remove them manually.
+          Each file-sharing transfer is given a 15-minute expiry timestamp.
+          <strong>Automatic deletion is not yet enforced.</strong> Expired shares
+          remain in storage until removed by cleanup processes. We cannot guarantee
+          permanent erasure; copies may persist in provider backups for a limited
+          period.
         </p>
         <p>
           If you want a file or transfer removed, email{" "}
@@ -151,9 +164,8 @@ export default function PrivacyPage() {
             {CONTACT_EMAIL}
           </a>{" "}
           with the 4-character code or the file URL and enough detail for us to identify
-          it. We will remove it as soon as we reasonably can. Copies may remain in
-          provider backups for a limited period. This policy will be updated when
-          automatic cleanup is added.
+          it. We will remove it as soon as we reasonably can. This policy will be
+          updated when automatic cleanup is added.
         </p>
 
         <h2>Cookies and analytics</h2>
@@ -176,10 +188,8 @@ export default function PrivacyPage() {
           <li>We do not sell your data.</li>
           <li>We do not require an account or email address to share a file.</li>
           <li>We do not use your files to train machine-learning models.</li>
-          <li>
-            We do not provide server-managed AES-256-GCM encryption at rest. Files are readable by the
-            service while they are stored.
-          </li>
+          <li>We do not provide end-to-end encryption. Retained shares use server-managed AES-256-GCM encryption at rest, but the service holds the keys.</li>
+          <li>We do not guarantee 100% security, zero data collection, guaranteed permanent erasure, or complete anonymity.</li>
         </ul>
 
         <h2>When we may share information</h2>

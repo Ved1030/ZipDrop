@@ -17,7 +17,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
       { type: "link", text: "online file converter", href: "/conversion" },
       {
         type: "text",
-        text: " and file-sharing tool at www.getzipdrop.com. Use it to transfer files from phone to laptop with a 4-character code, convert PDFs and office documents, compress files, remove image backgrounds and edit documents — without an app or sign-up.",
+        text: " and file-sharing tool at www.getzipdrop.com. Use it to transfer files from phone to laptop with a 4-character alphanumeric code, convert PDFs and office documents, compress files, remove image backgrounds and edit documents — without an app or sign-up.",
       },
     ],
   },
@@ -49,7 +49,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Open ZipDrop on the sending device, add up to 10 files or text, and share the 4-character code. On the receiving device, open ZipDrop and enter that code to download. The devices do not need to be on the same Wi-Fi network, and ZipDrop handles the transfer through its servers rather than directly between devices.",
+        text: "Open ZipDrop on the sending device, add up to 10 files or text (1 GB combined), and share the 4-character alphanumeric code. On the receiving device, open ZipDrop and enter that code to download. The devices do not need to be on the same Wi-Fi network, and ZipDrop handles the transfer through its private server storage rather than directly between devices. The sender can close the site after upload completes.",
       },
     ],
   },
@@ -142,10 +142,10 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Files uploaded for conversion or compression are processed on ZipDrop's servers and temporary working files are cleaned up after processing. Files shared with a code are stored so the recipient can download them. Files shared with a code are encrypted at rest on ZipDrop servers, transferred over HTTPS, and automatically deleted after 15 minutes. Tool processing files are temporary and cleaned up after processing. For removal requests, ",
+        text: "Files uploaded for conversion or compression are processed on ZipDrop's servers and temporary working files are cleaned up after processing. Files shared with a code are stored in private server storage so the recipient can download them. Retained shared files use server-managed AES-256-GCM encryption at rest (not end-to-end encryption), are transferred over HTTPS, and have a 15-minute expiry timestamp (automatic deletion not yet enforced). Tool processing files are temporary and cleaned up after processing; they do not follow the same retention or encryption policy as retained file-sharing transfers. For removal requests, ",
       },
       { type: "link", text: "contact us", href: "/contact" },
-      { type: "text", text: " if you need a removal request." },
+      { type: "text", text: "." },
     ],
   },
 ];

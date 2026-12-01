@@ -78,7 +78,7 @@ export default function Page() {
       <Table
         head={["Feature", "ZipDrop", "Online Clipboard"]}
         rows={[
-          ["Retrieval code", "4 digits", "6 digits"],
+          ["Retrieval code", "4-character", "6 digits"],
           ["Plain text", "Yes", "Yes"],
           ["Images", "Yes (as files)", "Yes"],
           ["Files", "Up to 10 per transfer", "Small files — no published size limit"],

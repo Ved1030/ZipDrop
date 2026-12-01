@@ -72,14 +72,14 @@ export default function ContactPage() {
         <h2>Feedback and bug reports</h2>
         <p>
           Tell us what you were trying to do, what happened instead, and which
-          browser and device you used. If a transfer failed, include the 4-digit
+          browser and device you used. If a transfer failed, include the 4-character
           code if you still have it.
         </p>
 
         <h2>Privacy and deletion requests</h2>
         <p>
           Because ZipDrop has no accounts, we need something that identifies the
-          transfer: the 4-digit code or the file URL. Read the{" "}
+          transfer: the 4-character code or the file URL. Read the{" "}
           <a href="/privacy">Privacy Policy</a> for what we store and how long it is
           kept.
         </p>
@@ -87,7 +87,7 @@ export default function ContactPage() {
         <h2>Misuse and removal requests</h2>
         <p>
           To report misuse or request removal of a file, email{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with the 4-digit
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with the 4-character
           code.
         </p>
 

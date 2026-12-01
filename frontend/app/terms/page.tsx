@@ -64,10 +64,10 @@ export default function TermsPage() {
         <ul>
           <li>ZipDrop is free to use and requires no account.</li>
           <li>
-            You can upload up to 10 files per transfer.
+            You can upload up to 10 files per transfer (1 GB combined).
           </li>
           <li>
-            Each upload produces a 4-character code. Anyone who enters that code can
+            Each upload produces a 4-character alphanumeric code. Anyone who enters that code can
             open the transfer.
           </li>
           <li>Text can also be shared through the same code-based flow.</li>
@@ -111,8 +111,8 @@ export default function TermsPage() {
           complying with the law.
         </p>
         <p>
-          ZipDrop is not a private storage service. Files are kept in a publicly
-          readable storage bucket, and a 4-character code can be guessed. Do not upload
+          ZipDrop is not a private storage service. Files are kept in private server
+          storage, and a 4-character code can be guessed. Do not upload
           confidential, financial, medical, identity, or otherwise sensitive
           material. You are responsible for deciding what is appropriate to share.
         </p>
@@ -135,18 +135,18 @@ export default function TermsPage() {
 
         <h2>Security</h2>
         <p>
-          Traffic between your browser and ZipDrop uses HTTPS. ZipDrop does not
-          provide server-managed AES-256-GCM encryption at rest: files are stored on our server in a form
-          the service can read, and access is controlled by the 4-character code. This
-          makes ZipDrop suitable for everyday, non-sensitive sharing, not for
-          confidential material.
+          Traffic between your browser and ZipDrop uses HTTPS. Retained shared files
+          use server-managed AES-256-GCM encryption at rest. This is not end-to-end
+          encryption: the service holds the keys and can read the content. Access is
+          controlled by the 4-character code. This makes ZipDrop suitable for
+          everyday, non-sensitive sharing, not for confidential material.
         </p>
 
         <h2>Third-party services</h2>
         <p>
-          ZipDrop relies on Supabase for storage and Vercel for hosting. The site
-          also loads Google Analytics and Google Fonts. These services have their
-          own terms, which apply to their processing.
+          ZipDrop relies on Vercel for hosting and private server infrastructure for
+          file storage. The site also loads Google Analytics and Google Fonts. These
+          services have their own terms, which apply to their processing.
         </p>
 
         <h2>Disclaimer</h2>

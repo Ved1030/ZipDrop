@@ -179,7 +179,7 @@ export default function Page() {
       <Table
         head={["Aspect", "ZipDrop", "Online Clipboard (online-clipboard.online)"]}
         rows={[
-          ["Share code", "4-digit number", "6-digit number"],
+          ["Share code", "4-character alphanumeric", "6-digit number"],
           ["Text", "Yes", "Yes"],
           ["Files", "Up to 10 files per transfer", "Small files (no published size limit)"],
           ["Expiry", "15-minute timestamp (cleanup not enforced)", "1000 seconds (~17 minutes)"],

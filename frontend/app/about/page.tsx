@@ -5,7 +5,7 @@ import { AUTHORS, CONTACT_EMAIL, GITHUB_URL, SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About ZipDrop – Free File Sharing, Conversion & Editing Platform",
   description:
-    "Learn about ZipDrop: a free, browser-based file utility platform built by Ved Mehta and Virti Panchamia. Share files with a 4-character code, convert 30+ formats, compress PDFs and images, remove backgrounds, and edit documents online — no account needed.",
+    "Learn about ZipDrop: a free, browser-based file utility platform built by Ved Mehta and Virti Panchamia. Share files with a 4-character alphanumeric code, convert 30+ formats, compress PDFs and images, remove backgrounds, and edit documents online — no account needed.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },
@@ -78,7 +78,7 @@ export default function AboutPage() {
       <PageShell title="About ZipDrop">
         <p>
           ZipDrop is a free file and text sharing site. You open it in a browser,
-          upload what you want to send, and get a 4-character code. The recipient opens
+          upload what you want to send, and get a 4-character alphanumeric code. The recipient opens
           the same site, enters the code, and downloads the files. There is no
           account, no app, and no fee.
         </p>
@@ -87,34 +87,35 @@ export default function AboutPage() {
         <p>
           Sharing a file between two devices should not require a login, a
           subscription, or a lesson in folder permissions. We wanted something as
-          simple as reading out four numbers, so we built it.
+          simple as reading out four characters, so we built it.
         </p>
 
         <h2>How it works</h2>
         <ol>
-          <li>Upload up to 10 files per transfer.</li>
-          <li>ZipDrop uploads them and gives you a 4-character code.</li>
+          <li>Upload up to 10 files per transfer (1 GB combined).</li>
+          <li>ZipDrop uploads them and gives you a 4-character alphanumeric code.</li>
           <li>You send the code to the person who needs the files.</li>
           <li>They open ZipDrop, enter the code, and download.</li>
         </ol>
         <p>
-          Files are uploaded to our server and downloaded from there. ZipDrop does
-          not make a direct device-to-device connection.
+          Files are uploaded to our private server storage and downloaded from there. ZipDrop does
+          not make a direct device-to-device connection. The sender can close the website after a
+          successful upload; the recipient can still download within the 15-minute window.
         </p>
 
         <h2>What ZipDrop does not do</h2>
         <ul>
           <li>
-            It does not provide server-managed AES-256-GCM encryption at rest. Traffic uses HTTPS, but files
-            are stored on our server in a form the service can read.
+            It does not provide end-to-end encryption. Retained shared files use server-managed
+            AES-256-GCM encryption at rest, but the service holds the keys.
           </li>
           <li>
-            It does not currently delete files automatically. Each transfer has a
-            15-minute expiry. Expired shares become unavailable and are removed by cleanup.
+            It does not currently enforce automatic deletion after the 15-minute expiry.
+            Expired shares remain in storage until removed by cleanup.
           </li>
           <li>
-            It does not use a private vault. Files sit in a publicly readable
-            storage bucket, and a 4-character code can be guessed. Please do not upload
+            It does not use a private vault in the sense of zero-access storage. Files are stored
+            on our server, and a 4-character code can be guessed. Please do not upload
             sensitive or confidential material.
           </li>
           <li>It does not sell data or use uploaded files to train models.</li>
@@ -148,7 +149,7 @@ export default function AboutPage() {
           <a href={`mailto:${CONTACT_EMAIL}?subject=ZipDrop%20feedback`}>
             {CONTACT_EMAIL}
           </a>
-          . The <a href="/contact">Contact</a> page explains what to include.
+          . The <a href="/contact">Contact page</a> explains what to include.
         </p>
 
         <div className="cta-row">

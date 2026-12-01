@@ -221,7 +221,7 @@ export default function Page() {
       </p>
 
       <p>
-        Your files are uploaded to ZipDrop's server over HTTPS, and the 4-digit
+        Your files are uploaded to ZipDrop's server over HTTPS, and the 4-character
         code is required to retrieve them. Automatic deletion is not yet
         enforced, so avoid uploading content you need removed immediately.
       </p>

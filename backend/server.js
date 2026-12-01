@@ -898,7 +898,7 @@ const upload = multer({
 const streamingUploadHandler = new StreamingUploadHandler({
   maxFileSize: MAX_FILE_SIZE,
   maxFiles: 10,
-  maxTotalSize: 1024 * 1024 * 1024 * 2,
+  maxTotalSize: 1000000000,
 });
 
 /* --------------------------------

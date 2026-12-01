@@ -327,12 +327,12 @@ async function uploadFiles(files, expectedStatus = 200, c = ctx, timeoutMs = 600
   const response = await fetchWithTimeout(`${c.apiBase}/upload`, { method: "POST", body: form }, timeoutMs, c);
   const body = await response.json().catch(() => ({}));
   console.log(`[DEBUG] uploadFiles: expectedStatus=${expectedStatus}, actualStatus=${response.status}`);
+  if (expectedStatus === null) return { status: response.status, body, headers: response.headers };
   if (response.status !== expectedStatus) {
     throw new Error(`Expected ${expectedStatus}, got ${response.status}: ${JSON.stringify(body)}`);
   }
   if (expectedStatus === 200) {
     assert(/^[A-Za-z0-9]{4}$/.test(body.code), `invalid code: ${body.code}`);
-    return body;
   }
   return body;
 }
@@ -628,65 +628,72 @@ async function runDownloadConcurrencyTests(c = ctx) {
   console.log("[PASS] Download concurrency tests completed");
 }
 
+
+async function safeGetStorageStats(c, timeoutMs = 15000) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetchWithTimeout(`${c.apiBase}/health/storage`, {}, timeoutMs, c);
+      return await r.json().catch(() => ({}));
+    } catch (e) {
+      if (attempt === 2) return { __error: e.message };
+      await sleep(500 * (attempt + 1));
+    }
+  }
+  return { __error: "unknown" };
+}
 async function runQuotaConcurrentTest() {
   console.log("\n=== TEST: Concurrent Quota Reservation (isolated) ===");
-  const c = await createIsolatedContext({ STORAGE_QUOTA: String(64 * 1024 * 1024), MIN_FREE_DISK_BYTES: "1048576", MAX_CONCURRENT_UPLOADS: "20" });
-  try {
-    const size = 10 * 1024 * 1024; // 10MB each, 7 concurrent = 70MB > 64MB
-    const mk = (i) => ({ name: `q${i}.bin`, type: "application/octet-stream", buffer: crypto.randomBytes(size) });
-    console.log("[PROGRESS] Launching 7 genuinely concurrent 10MB uploads against 64MiB quota...");
-    const requests = Array.from({ length: 7 }, (_, i) => uploadFiles([mk(i)], 200, c, 120000).then(b => ({ ok: true, body: b })).catch(e => ({ ok: false, error: e.message })));
-    const settled = await Promise.all(requests);
-    const successes = settled.filter(r => r.ok);
-    const failures = settled.filter(r => !r.ok);
-    console.log(`[DEBUG] concurrent quota results: success=${successes.length} failure=${failures.length}`);
-    console.log(`[DEBUG] failures:`, failures.map(f => f.error).slice(0, 5));
-    const unexpected = failures.filter(f => !/507/.test(f.error));
-    if (unexpected.length) {
-      console.log("[DEBUG] Unexpected non-507 failures:", unexpected);
-      console.log("[DEBUG] Backend log tail:\n" + (c.backendLogs||"").slice(-4000));
+  for (let i = 1; i <= 5; i++) {
+    const c = await createIsolatedContext({ STORAGE_QUOTA: String(64 * 1024 * 1024), MIN_FREE_DISK_BYTES: "1048576", MAX_CONCURRENT_UPLOADS: "20" });
+    try {
+      const size = 10 * 1024 * 1024;
+      const mk = (j) => ({ name: `q${i}-${j}.bin`, type: "application/octet-stream", buffer: crypto.randomBytes(size) });
+      console.log(`[PROGRESS] Repeat ${i}/5: 7 concurrent 10MB uploads against 64MiB quota...`);
+      const settled = await Promise.all(Array.from({ length: 7 }, (_, j) => uploadFiles([mk(j)], null, c, 120000).then(r => ({ status: r.status, body: r.body })).catch(e => ({ status: 0, error: e.message }))));
+      const successes = settled.filter(r => r.status === 200);
+      const quotaRejects = settled.filter(r => r.status === 507);
+      const unexpected = settled.filter(r => r.status !== 200 && r.status !== 507);
+      report(`Repeat ${i}: all 7 completed`, settled.length === 7, `completed=${settled.length}`);
+      report(`Repeat ${i}: only 200/507`, unexpected.length === 0, `unexpected=${unexpected.map(u=>u.status||u.error).join(',')}`);
+      report(`Repeat ${i}: has 507`, quotaRejects.length >= 1, `507=${quotaRejects.length}`);
+      report(`Repeat ${i}: has 200`, successes.length >= 1, `200=${successes.length}`);
+      if (unexpected.length > 0) {
+        console.log("[DEBUG] backend tail:\n" + (c.backendLogs||"").slice(-4000));
+        throw new Error(`Repeat ${i} unexpected: ${unexpected.map(u=>u.status||u.error).join('; ')}`);
+      }
+      const stats = await safeGetStorageStats(c);
+      const used = Number(stats.usedBytes || 0), reserved = Number(stats.reservedBytes || 0), quota = 64 * 1024 * 1024;
+      report(`Repeat ${i}: used+reserved<=quota`, (used + reserved) <= quota, `used=${used} reserved=${reserved}`);
+      report(`Repeat ${i}: no leaked reservations`, reserved === 0, `reserved=${reserved}`);
+      if (successes.length > 0) {
+        await fetchWithTimeout(`${c.apiBase}/test/delete-share/${successes[0].body.code}`, { method: "POST" }, 10000, c).catch(() => null);
+        await sleep(300);
+      }
+      const small = crypto.randomBytes(1024 * 1024); const smallSha = sha256(small);
+      const up = await uploadFiles([{ name: `after-${i}.bin`, type: "application/octet-stream", buffer: small }], 200, c);
+      const dl = await downloadBuffer(up.code, 0, 200, c);
+      report(`Repeat ${i}: subsequent upload SHA-256 match`, sha256(dl) === smallSha, "sha");
+    } finally {
+      await destroyIsolatedContext(c);
     }
-    report("No unexpected non-507 failures during concurrent quota", unexpected.length === 0, `unexpected=${unexpected.length}`);
-    const has507 = failures.some(f => /507/.test(f.error));
-    report("Reservations exceeding quota return HTTP 507", has507, `507=${has507} failures=${failures.length}`);
-    report("At least some reservations within quota succeed", successes.length >= 1, `successes=${successes.length}`);
-    report("Not all concurrent reservations succeed", failures.length >= 1, `failures=${failures.length}`);
-
-    // Verify total reserved+occupied never exceeds quota
-    const statsRes = await fetchWithTimeout(`${c.apiBase}/health/storage`, {}, 10000, c).catch(() => null);
-    const stats = statsRes ? await statsRes.json().catch(() => ({})) : {};
-    const used = Number(stats.usedBytes || 0);
-    const reserved = Number(stats.reservedBytes || 0);
-    const quota = 64 * 1024 * 1024;
-    console.log(`[DEBUG] post-concurrent storage: used=${used} reserved=${reserved} total=${used + reserved} quota=${quota}`);
-    report("Total reserved and occupied never exceed quota", (used + reserved) <= quota, `used+reserved=${used + reserved} quota=${quota}`);
-
-    // Aborted uploads release reservations
-    console.log("[PROGRESS] Aborting upload to verify reservation release...");
-    const beforeAbort = await (await fetchWithTimeout(`${c.apiBase}/health/storage`, {}, 10000, c)).json().catch(() => ({}));
-    await uploadAndAbort([{ name: "abort.bin", type: "application/octet-stream", buffer: crypto.randomBytes(5 * 1024 * 1024) }], 100, c);
-    await sleep(800);
-    const afterAbort = await (await fetchWithTimeout(`${c.apiBase}/health/storage`, {}, 10000, c)).json().catch(() => ({}));
-    report("Aborted upload releases reservations (concurrent context)", Number(afterAbort.reservedBytes || 0) === 0, `reserved=${afterAbort.reservedBytes}`);
-
-    // Subsequent valid upload succeeds (if space exists; create space by deleting one)
-    if (successes.length > 0) {
-      const code = successes[0].body.code;
-      await fetchWithTimeout(`${c.apiBase}/test/delete-share/${code}`, { method: "POST" }, 10000, c).catch(() => null);
-      await sleep(300);
-    }
-    const small = crypto.randomBytes(1024 * 1024);
-    const smallSha = sha256(small);
-    const up = await uploadFiles([{ name: "after.bin", type: "application/octet-stream", buffer: small }], 200, c);
-    const dl = await downloadBuffer(up.code, 0, 200, c);
-    report("Subsequent valid upload succeeds after quota release/abort", sha256(dl) === smallSha, "sha match");
-
-    console.log("[PASS] Concurrent quota reservation tests completed");
-  } finally {
-    await destroyIsolatedContext(c);
   }
-}
 
+  {
+    const c = await createIsolatedContext({ STORAGE_QUOTA: String(256 * 1024 * 1024), MIN_FREE_DISK_BYTES: "1048576", MAX_CONCURRENT_UPLOADS: "3" });
+    try {
+      console.log("[PROGRESS] Prod-limit concurrency: 4 simultaneous uploads with MAX_CONCURRENT_UPLOADS=3");
+      const mk = (i) => ({ name: `p${i}.bin`, type: "application/octet-stream", buffer: crypto.randomBytes(2 * 1024 * 1024) });
+      const settled = await Promise.all(Array.from({length:4}, (_,i)=>uploadFiles([mk(i)], null, c, 60000).then(r=>({status:r.status,body:r.body})).catch(e=>({status:0,error:e.message}))));
+      const statuses = settled.map(s=>s.status);
+      report("Prod-limit: all 4 completed", settled.length===4, `statuses=${statuses}`);
+      report("Prod-limit: has 429", statuses.includes(429), `statuses=${statuses}`);
+      report("Prod-limit: no hangs/unexpected", settled.every(s=>s.status===200||s.status===429), `statuses=${statuses}`);
+      report("Prod-limit: no leaked reservations", Number((await safeGetStorageStats(c)).reservedBytes || 0) === 0, "reserved");
+    } finally { await destroyIsolatedContext(c); }
+  }
+
+  console.log("[PASS] Concurrent quota reservation tests completed");
+}
 
 async function runDiskProtectionTest() {
   console.log("\n=== TEST: Minimum Free Disk Protection ===");

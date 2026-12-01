@@ -27,11 +27,13 @@ const MAX_CONCURRENT_DOWNLOADS = parseInt(process.env.MAX_CONCURRENT_DOWNLOADS |
 const MAX_CONCURRENT_PROCESSING_JOBS = parseInt(process.env.MAX_CONCURRENT_PROCESSING_JOBS || '2', 10);
 const CLEANUP_INTERVAL = parseInt(process.env.CLEANUP_INTERVAL || process.env.CLEANUP_INTERVAL_MS || '30000', 10);
 const PARTIAL_UPLOAD_MAX_AGE = parseInt(process.env.PARTIAL_UPLOAD_MAX_AGE || '3600000', 10); // 1 hour
+const TEMP_FILE_MAX_AGE = parseInt(process.env.TEMP_FILE_MAX_AGE || '3600000', 10); // 1 hour
 const MIN_FREE_DISK_BYTES = parseInt(process.env.MIN_FREE_DISK_BYTES || '20000000000', 10); // 20 GB
 
 const UPLOAD_DIR = path.join(STORAGE_ROOT, 'uploads');
 const PARTIAL_DIR = path.join(STORAGE_ROOT, 'partial');
 const METADATA_DIR = path.join(STORAGE_ROOT, 'metadata');
+const TEMP_DIR = path.join(STORAGE_ROOT, 'temp');
 const RESERVATION_FILE = path.join(METADATA_DIR, 'reservations.json');
 const RESERVATION_TMP_FILE = path.join(METADATA_DIR, 'reservations.json.tmp');
 
@@ -149,6 +151,7 @@ async function ensureDirectories() {
   await mkdirAsync(UPLOAD_DIR, { recursive: true, mode: 0o700 });
   await mkdirAsync(PARTIAL_DIR, { recursive: true, mode: 0o700 });
   await mkdirAsync(METADATA_DIR, { recursive: true, mode: 0o700 });
+  await mkdirAsync(TEMP_DIR, { recursive: true, mode: 0o700 });
 }
 
 /**
@@ -203,12 +206,21 @@ async function evaluateQuota(bytes) {
   await checkDiskSpace(bytes);
   const currentUsage = await getCurrentStorageUsage();
   const reservedTotal = reservedBytes();
-  if (currentUsage + reservedTotal + bytes > STORAGE_QUOTA) {
+  let accountedPartialBytes = 0;
+  for (const r of reservations.values()) {
+    if (!r || !r.storageKey) continue;
+    try {
+      const st = await statAsync(getPartialPath(r.storageKey));
+      if (st.isFile()) accountedPartialBytes += Math.min(Number(r.bytes || 0), st.size);
+    } catch (_) {}
+  }
+  const effectiveUsage = Math.max(0, currentUsage - accountedPartialBytes);
+  if (effectiveUsage + reservedTotal + bytes > STORAGE_QUOTA) {
     throw new QuotaExceededError(
-      `Storage quota exceeded. Used: ${currentUsage}, Reserved: ${reservedTotal}, Quota: ${STORAGE_QUOTA}, Required: ${bytes}`
+      `Storage quota exceeded. Used: ${currentUsage}, Reserved: ${reservedTotal}, AccountedPartial: ${accountedPartialBytes}, Quota: ${STORAGE_QUOTA}, Required: ${bytes}`
     );
   }
-  return { currentUsage, reservedTotal };
+  return { currentUsage, reservedTotal, accountedPartialBytes, effectiveUsage };
 }
 
 async function checkQuota(bytes) {
@@ -577,6 +589,35 @@ async function cleanupPartialUploads() {
   return cleaned;
 }
 
+async function cleanupTempFiles() {
+  let cleaned = 0;
+  try {
+    const entries = await readdirAsync(TEMP_DIR, { withFileTypes: true });
+    const now = Date.now();
+    
+    for (const entry of entries) {
+      const fullPath = path.join(TEMP_DIR, entry.name);
+      try {
+        const stat = await statAsync(fullPath);
+        if (now - stat.mtimeMs > TEMP_FILE_MAX_AGE) {
+          if (stat.isDirectory()) {
+            await fs.promises.rm(fullPath, { recursive: true, force: true });
+          } else {
+            await unlinkAsync(fullPath);
+          }
+          cleaned++;
+        }
+      } catch (e) {
+        // Ignore inaccessible files
+      }
+    }
+  } catch (e) {
+    // Temp directory doesn't exist
+  }
+  
+  return cleaned;
+}
+
 async function listFiles() {
   try {
     const entries = await readdirAsync(UPLOAD_DIR, { withFileTypes: true });
@@ -621,6 +662,10 @@ async function initializeStorage() {
       if (cleaned > 0) {
         console.log(`[Storage] Cleaned up ${cleaned} abandoned partial uploads`);
       }
+      const tempCleaned = await cleanupTempFiles();
+      if (tempCleaned > 0) {
+        console.log(`[Storage] Cleaned up ${tempCleaned} abandoned temp files`);
+      }
       cleanupReservations();
     } catch (e) {
       console.error('[Storage] Cleanup error:', e.message);
@@ -647,6 +692,8 @@ module.exports = {
   MAX_CONCURRENT_DOWNLOADS,
   MAX_CONCURRENT_PROCESSING_JOBS,
   MIN_FREE_DISK_BYTES,
+  TEMP_DIR,
+  TEMP_FILE_MAX_AGE,
   
   StorageError,
   QuotaExceededError,
@@ -672,6 +719,7 @@ module.exports = {
   getStorageStats,
   initializeStorage,
   cleanupPartialUploads,
+  cleanupTempFiles,
   recoverStaleReservations,
   getStoragePath,
   getPartialPath,

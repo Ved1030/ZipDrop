@@ -63,6 +63,7 @@ function formatRemaining(ms: number) {
 }
 
 const MAX_FILE_SIZE = 1_000_000_000;
+const MAX_TOTAL_SIZE = 1_000_000_000;
 
 export default function FileUpload() {
   const [files, setFiles] = useState<File[]>([]);
@@ -115,6 +116,8 @@ export default function FileUpload() {
     if (files.length === 0) { setError("Please select at least one file."); return; }
     const tooLarge = files.find((f) => f.size > MAX_FILE_SIZE);
     if (tooLarge) { setError(`"${tooLarge.name}" exceeds the 1 GB limit.`); return; }
+    const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+    if (totalSize > MAX_TOTAL_SIZE) { setError(`Combined file size exceeds the 1 GB limit per share.`); return; }
     setLoading(true); setError(""); setProgress(0); setCode(""); setLinks([]); setExpiresAt(null);
     try {
       const formData = new FormData();
@@ -140,7 +143,7 @@ export default function FileUpload() {
         <input ref={inputRef} type="file" multiple style={{ display: "none" }} onChange={(e) => addFiles(Array.from(e.target.files || []))} />
         <div style={{ color: dragging ? "var(--primary-teal)" : "var(--text-muted)", transition: "color 0.2s ease" }}><UploadIcon /></div>
         <p style={{ fontSize: "14px", fontWeight: 500, color: dragging ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease", textAlign: "center" }}>{dragging ? "Release to drop files" : "Drag & drop files here"}</p>
-        <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>or click to browse · up to 1 GB per file</p>
+        <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>or click to browse · up to 1 GB total per share</p>
       </div>
 
       {files.length > 0 && (

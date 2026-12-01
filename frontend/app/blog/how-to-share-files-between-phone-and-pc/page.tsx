@@ -1,112 +1,82 @@
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
-import { Metadata } from "next";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "How to Share Files Between Phone and PC",
+  title: "How to Share Files Between Phone and PC, No Cable | ZipDrop",
   description:
-    "Learn how to transfer files between your phone and PC without cables.",
-  alternates: {
-    canonical: `${SITE_URL}/blog/how-to-share-files-between-phone-and-pc`,
-  },
+    "Step-by-step ways to move files between your phone and PC without a cable or app, including quick sharing with a ZipDrop code.",
+  alternates: { canonical: `${SITE_URL}/blog/how-to-share-files-between-phone-and-pc` },
   openGraph: {
-    title: "How to Share Files Between Phone and PC",
-    description: "Learn how to transfer files between your phone and PC without cables.",
+    title: "How to Share Files Between Phone and PC, No Cable | ZipDrop",
+    description:
+      "Step-by-step ways to move files between your phone and PC without a cable or app, including quick sharing with a ZipDrop code.",
     url: `${SITE_URL}/blog/how-to-share-files-between-phone-and-pc`,
     siteName: "ZipDrop",
     type: "article",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "How to Share Files Between Phone and PC",
-      },
-    ],
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "How to Share Files Between Phone and PC" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "How to Share Files Between Phone and PC",
-    description: "Learn how to transfer files between your phone and PC without cables.",
+    title: "How to Share Files Between Phone and PC, No Cable | ZipDrop",
+    description:
+      "Step-by-step ways to move files between your phone and PC without a cable or app, including quick sharing with a ZipDrop code.",
     images: ["/og-image.png"],
   },
 };
 
+const FAQ = [
+  { q: "Can I share files without a cable?", a: "Yes, browser-based and cloud methods need no cable." },
+  { q: "Do I need an app for ZipDrop?", a: "No, ZipDrop runs in a browser." },
+  { q: "How many files can I send?", a: "ZipDrop supports up to 10 files per transfer." },
+  { q: "Does it work on both Android and iPhone?", a: "ZipDrop runs in modern browsers on both." },
+];
+
 export default function Page() {
+  const faqJsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="how-to-share-files-between-phone-and-pc" title={"How to Share Files Between Phone and PC"} description={"Learn how to transfer files between your phone and PC without cables."} />
-      <h1>How to Share Files Between Phone and PC</h1>
-
+      <BlogPostingJsonLd slug="how-to-share-files-between-phone-and-pc" title="How to Share Files Between Phone and PC, No Cable" description="Step-by-step ways to move files between your phone and PC without a cable or app, including quick sharing with a ZipDrop code." datePublished="2026-12-01" dateModified="2026-12-01" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <h1>How to Share Files Between Phone and PC, No Cable</h1>
+      <p>Last updated: December 1, 2026</p>
       <p>
-        Transferring files between phones and PCs is something millions of users
-        do every day. Whether you need to move photos, videos, PDFs, or
-        documents, the process should be simple and reliable.
+        You can move files between your phone and PC without a cable using cloud storage, messaging apps, or a browser-based code. This guide covers three methods and their trade-offs.
       </p>
-
-      <h2>Traditional Methods</h2>
-
+      <h2>Method 1: USB cable</h2>
       <p>
-        USB cables have long been used for file transfers, but they are not
-        always convenient. Users may not have the correct cable available, and
-        connecting devices can sometimes create compatibility issues.
+        Connect the phone to the PC with a cable and copy files. Pros: works offline and handles large files. Cons: needs the right cable and drivers, and can be slow to set up.
       </p>
-
-      <h2>Other Common Methods</h2>
-
-      <ul>
-        <li>Email attachments</li>
-        <li>Cloud storage services</li>
-        <li>Messaging applications</li>
-        <li>External storage devices</li>
-      </ul>
-
+      <h2>Method 2: Cloud or app</h2>
       <p>
-        While these methods work, they often require additional accounts,
-        software, or multiple steps.
+        Upload to a cloud service or send via a messaging app, then download on the PC. Pros: familiar and works anywhere. Cons: usually needs an account and extra steps.
       </p>
-
-      <h2>How ZipDrop Simplifies File Sharing</h2>
-
+      <h2>Method 3: Browser-based code sharing with ZipDrop</h2>
       <p>
-        ZipDrop allows users to share files and text between devices using a
-        4-character code.
+        ZipDrop needs no cable and no account. You upload on one device, get a code, and download on the other.
       </p>
-
       <ol>
         <li>Open ZipDrop on your phone.</li>
-        <li>Upload a file.</li>
-        <li>Receive a code.</li>
+        <li>Upload your files.</li>
+        <li>Get a short code.</li>
         <li>Open ZipDrop on your PC.</li>
         <li>Enter the code.</li>
-        <li>Download the file.</li>
+        <li>Download the files.</li>
       </ol>
-
-      <h2>Benefits</h2>
-
-      <ul>
-        <li>No cables required</li>
-        <li>No login needed</li>
-        <li>Works on modern browsers</li>
-        <li>Up to 10 files per transfer</li>
-        <li>Cross-platform compatibility</li>
-      </ul>
-
-      <h2>Conclusion</h2>
-
+      <p>ZipDrop supports up to 10 files per transfer.</p>
+      <h2>Android tip</h2>
+      <p>On Android, open ZipDrop in Chrome and allow file access when prompted so uploads work smoothly.</p>
+      <h2>iPhone tip</h2>
+      <p>On iPhone, use Safari and pick files from the Photos or Files app when uploading.</p>
+      <h2>Frequently asked questions</h2>
+      {FAQ.map((f) => (<div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>))}
       <p>
-        ZipDrop provides a quick and user-friendly way to share files between
-        phones and PCs without complicated setup or extra software.
+        Explore <a href="/blog/best-file-sharing-website">file sharing websites</a> and{" "}
+        <a href="/blog/snapdrop-alternative">Snapdrop alternatives</a>, plus{" "}
+        <a href="/conversion">conversion tools</a>.
       </p>
-      <div className="mt-10">
-  <a
-    href="/"
-    className="zd-blog-cta"
-  >
-    Try ZipDrop Now
-  </a>
-</div>
+      <div className="mt-10"><a href="/" className="zd-blog-cta">Try ZipDrop Now</a></div>
     </main>
   );
 }

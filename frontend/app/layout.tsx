@@ -200,11 +200,12 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-N4017QP0HN"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
-        <Script id="google-analytics" strategy="afterInteractive">
+        <Script id="google-analytics" strategy="lazyOnload">
           {`
         window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
         gtag('config', 'G-N4017QP0HN');

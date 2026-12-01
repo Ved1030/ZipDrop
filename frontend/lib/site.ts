@@ -1,4 +1,5 @@
 export const SITE_URL = "https://www.getzipdrop.com";
+export const canonicalUrl = (path = "/") => new URL(path, SITE_URL).toString();
 export const SITE_NAME = "ZipDrop";
 export const SITE_TITLE = "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools";
 export const SITE_DESCRIPTION =

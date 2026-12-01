@@ -1144,10 +1144,14 @@ app.post("/upload", async (req, res) => {
     });
   } catch (error) {
     console.error("[Upload] Error:", error);
-    const keysToCleanup = error.allStorageKeys || allStorageKeys;
-    for (const storageKey of keysToCleanup) {
-      if (storageKey) await deleteFile(storageKey).catch(() => {});
+    if (!error.uploadCleanupHandled) {
+      for (const storageKey of error.allStorageKeys || allStorageKeys) {
+        try { if (storageKey && !(await deleteFile(storageKey))) console.error("[Upload] Cleanup incomplete", storageKey); }
+        catch (e) { console.error("[Upload] Cleanup failed", e); }
+      }
     }
+    if (res.destroyed || res.headersSent) return;
+    if (!req.complete) res.set("Connection", "close");
     if (error instanceof StreamingUploadError) return res.status(error.statusCode || 400).json({ error: error.message, code: error.code });
     if (error instanceof EncryptionError) return res.status(500).json({ error: "Encryption failed", code: error.code });
     if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }

@@ -99,3 +99,22 @@
 {"t":"FILE","key":"e701e7f2","event":"append-opened","ms":73,"file":"f2.bin"}
 {"t":"FILE","key":"e701e7f2","event":"error","ms":6162,"file":"f2.bin","code":"UPLOAD_TOO_LARGE","status":413,"message":"Total upload size exceeded","committed":false,"appendClosed":true,"appendDestroyed":true}
 {"t":"FILE","key":"e701e7f2","event":"append-closed-after-error","ms":6163,"file":"f2.bin"}
+{"t":"REQ","id":"fd5d877a","event":"start","ms":0,"contentLength":"1100000326"}
+{"t":"REQ","id":"fd5d877a","event":"file","ms":609,"fieldname":"files","filename":"f1.bin","filesExpected":0,"fileIndex":0}
+{"t":"FILE","key":"4abc6089","event":"start","ms":0,"file":"f1.bin"}
+{"t":"FILE","key":"4abc6089","event":"prefix-written","ms":79,"file":"f1.bin"}
+{"t":"FILE","key":"4abc6089","event":"append-opened","ms":83,"file":"f1.bin"}
+{"t":"FILE","key":"4abc6089","event":"pipeline-done","ms":2584,"file":"f1.bin","fileSize":600000000,"ciphertextLength":600000000}
+{"t":"FILE","key":"4abc6089","event":"header-updated","ms":2594,"file":"f1.bin"}
+{"t":"FILE","key":"4abc6089","event":"finalized","ms":2602,"file":"f1.bin"}
+{"t":"FILE","key":"4abc6089","event":"committed","ms":2603,"file":"f1.bin"}
+{"t":"REQ","id":"fd5d877a","event":"file","ms":3326,"fieldname":"files","filename":"f2.bin","filesExpected":1,"fileIndex":1}
+{"t":"FILE","key":"3cac566c","event":"start","ms":0,"file":"f2.bin"}
+{"t":"FILE","key":"3cac566c","event":"prefix-written","ms":69,"file":"f2.bin"}
+{"t":"FILE","key":"3cac566c","event":"append-opened","ms":72,"file":"f2.bin"}
+{"t":"FILE","key":"3cac566c","event":"error","ms":1716,"file":"f2.bin","code":"UPLOAD_TOO_LARGE","status":413,"message":"Total upload size exceeded","committed":false,"appendClosed":true,"appendDestroyed":true}
+{"t":"FILE","key":"3cac566c","event":"append-closed-after-error","ms":1719,"file":"f2.bin"}
+{"t":"REQ","id":"fd5d877a","event":"busboy-error","ms":5048,"settling":false,"settled":false,"message":"Unexpected end of form"}
+{"t":"REQ","id":"fd5d877a","event":"fail","ms":5050,"code":"MULTIPART_ERROR","status":400,"message":"Multipart error: Unexpected end of form","filesCompleted":2,"filesExpected":2,"allStorageKeys":2,"allReservations":1,"inFlight":0}
+{"t":"REQ","id":"fd5d877a","event":"cleanup-start","ms":5051,"reason":"fail","settled":false,"allStorageKeys":2,"allReservations":1,"inFlight":0}
+{"t":"REQ","id":"fd5d877a","event":"cleanup-done","ms":5114,"reason":"fail"}

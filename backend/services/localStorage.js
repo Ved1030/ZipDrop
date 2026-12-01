@@ -251,15 +251,26 @@ async function loadReservations() {
 }
 
 function persistReservations() {
-  persistChain = persistChain.then(async () => {
+  const operation = persistChain.catch(() => {}).then(async () => {
     await mkdirAsync(METADATA_DIR, { recursive: true, mode: 0o700 });
     const entries = Array.from(reservations.entries()).map(([id, r]) => ({ id, ...r }));
     await writeFileAsync(RESERVATION_TMP_FILE, JSON.stringify(entries), { mode: 0o600 });
     await renameAsync(RESERVATION_TMP_FILE, RESERVATION_FILE);
-  }).catch((e) => {
-    console.error('[Storage] Could not persist reservation journal:', e.message);
   });
-  return persistChain;
+  persistChain = operation;
+  return operation;
+}
+
+// Await journal updates for standard streaming uploads.
+async function settleUploadReservation(id) {
+  if (!id) return;
+  return withQuotaLock(async () => {
+    const previous = reservations.get(id);
+    if (!previous) return;
+    reservations.delete(id);
+    try { await persistReservations(); }
+    catch (e) { reservations.set(id, previous); throw e; }
+  });
 }
 
 /**
@@ -277,14 +288,15 @@ async function reserveQuota(bytes, meta = {}) {
       storageKey: meta.storageKey || null,
       purpose: meta.purpose || 'unknown',
     });
-    await persistReservations();
+    try { await persistReservations(); }
+    catch (e) { reservations.delete(reservationId); throw e; }
     return reservationId;
   });
 }
 
 function removeReservation(reservationId) {
   if (!reservationId || !reservations.delete(reservationId)) return false;
-  persistReservations();
+  persistReservations().catch(e => console.error("[Storage] Journal update failed", e));
   return true;
 }
 
@@ -325,7 +337,10 @@ async function recoverStaleReservations() {
   let recovered = 0;
   for (const [id, reservation] of reservations.entries()) {
     if (now - Number(reservation.createdAt || 0) <= RESERVATION_TTL) continue;
-    if (reservation.storageKey) await abortUpload(reservation.storageKey).catch(() => {});
+    if (reservation.storageKey) {
+      try { await abortUpload(reservation.storageKey); }
+      catch (e) { console.error("[Storage] Stale cleanup failed", e); continue; }
+    }
     reservations.delete(id);
     recovered++;
   }
@@ -428,12 +443,15 @@ async function finalizeUpload(key, expectedSize, associatedData = null) {
   return storagePath;
 }
 
+async function unlinkIfPresent(filePath) {
+  try { await unlinkAsync(filePath); return true; }
+  catch (e) { if (e.code === 'ENOENT') return false; throw e; }
+}
+
 async function abortUpload(key) {
-  const partialPath = getPartialPath(key);
-  const metaPath = getMetadataPath(key);
-  
-  await unlinkAsync(partialPath).catch(() => {});
-  await unlinkAsync(metaPath).catch(() => {});
+  validateStorageKey(key);
+  await unlinkIfPresent(getPartialPath(key));
+  await unlinkIfPresent(getMetadataPath(key));
 }
 
 async function readStream(key, options = {}) {
@@ -459,11 +477,6 @@ async function readStream(key, options = {}) {
   }
   
   const readStream = fs.createReadStream(realStoragePath, { start, end });
-  readStream.on('error', (err) => {
-    // Don't throw here, emit error event instead
-    readStream.emit('error', new StorageError(`Read error: ${err.message}`, 'READ_ERROR'));
-  });
-  
   return { stream: readStream, size: stat.size, rangeStart: start, rangeEnd: end };
 }
 
@@ -477,39 +490,11 @@ async function deleteFile(key) {
     }
   }
 
-  const storagePath = getStoragePath(key);
-  const partialPath = getPartialPath(key);
-  const metaPath = getMetadataPath(key);
-  
-  let deleted = false;
-  
-  for (const filePath of [storagePath, partialPath, metaPath]) {
-    try {
-      const realPath = await realpathAsync(filePath);
-      
-      // Ensure the real path is within our allowed directories
-      const realUploadDir = await realpathAsync(UPLOAD_DIR);
-      const realPartialDir = await realpathAsync(PARTIAL_DIR);
-      const realMetadataDir = await realpathAsync(METADATA_DIR);
-      
-      const isAllowed = realPath.startsWith(realUploadDir + path.sep) ||
-                       realPath.startsWith(realPartialDir + path.sep) ||
-                       realPath.startsWith(realMetadataDir + path.sep);
-      
-      if (!isAllowed) {
-        console.warn(`[Storage] Refusing to delete file outside allowed directories: ${realPath}`);
-        continue;
-      }
-      
-      await accessAsync(realPath, fs.constants.F_OK);
-      await unlinkAsync(realPath);
-      deleted = true;
-    } catch (e) {
-      // File doesn't exist, continue
-    }
+  validateStorageKey(key);
+  for (const filePath of [getStoragePath(key), getPartialPath(key), getMetadataPath(key)]) {
+    await unlinkIfPresent(filePath);
   }
-  
-  return deleted;
+  return true; // All associated paths are absent, including already-deleted files.
 }
 
 async function fileExists(key) {
@@ -666,7 +651,7 @@ async function initializeStorage() {
       if (tempCleaned > 0) {
         console.log(`[Storage] Cleaned up ${tempCleaned} abandoned temp files`);
       }
-      cleanupReservations();
+      await cleanupReservations();
     } catch (e) {
       console.error('[Storage] Cleanup error:', e.message);
     }
@@ -727,4 +712,5 @@ module.exports = {
   validateStorageKey,
   validateLegacyKey,
   getActiveReservationStorageKeys,
+  settleUploadReservation,
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { FileText, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
@@ -10,6 +10,16 @@ import ToolUploadArea from "@/components/tool/ToolUploadArea";
 import ToolFilePreview from "@/components/tool/ToolFilePreview";
 import ToolActionButton from "@/components/tool/ToolActionButton";
 import ToolResultPanel from "@/components/tool/ToolResultPanel";
+import {
+  trackToolOpen,
+  trackFileSelected,
+  trackUploadStarted,
+  trackUploadCompleted,
+  trackConversionCompleted,
+  trackProcessingFailed,
+  trackFileDownloaded,
+  trackRelatedToolClicked,
+} from "@/utils/analytics";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
@@ -39,6 +49,11 @@ export default function WordToPdfPage() {
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Track tool open on mount
+  useEffect(() => {
+    trackToolOpen("Word to PDF", "conversion");
+  }, []);
+
   const validateFile = (f: File) => {
     const validTypes = ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"];
     const validExts = [".docx", ".doc"];
@@ -61,6 +76,7 @@ export default function WordToPdfPage() {
     setFile(f);
     setError(null);
     setResult(null);
+    trackFileSelected("Word to PDF", "conversion", "docx", f.size);
   };
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -87,6 +103,9 @@ export default function WordToPdfPage() {
     setError(null);
     setResult(null);
 
+    const startTime = Date.now();
+    trackUploadStarted("Word to PDF", "conversion", 1, file.size);
+
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -105,11 +124,19 @@ export default function WordToPdfPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        const durationMs = Date.now() - startTime;
+        trackProcessingFailed("Word to PDF", "conversion", "server_error", errorData.error);
+        trackUploadCompleted("Word to PDF", "conversion", 1, durationMs);
         throw new Error(errorData.error || `Conversion failed: ${response.status}`);
       }
 
       const blob = await response.blob();
       const filename = file.name.replace(/\.(docx|doc)$/i, ".pdf");
+
+      const durationMs = Date.now() - startTime;
+      trackUploadCompleted("Word to PDF", "conversion", 1, durationMs);
+      trackConversionCompleted("Word to PDF", "conversion", "docx", "pdf", blob.size, durationMs);
+
       setResult({ blob, filename });
     } catch (err: any) {
       setError(err.message || "Conversion failed. Please try again.");
@@ -128,6 +155,7 @@ export default function WordToPdfPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    trackFileDownloaded("Word to PDF", "conversion", "pdf", result.blob.size);
   };
 
   const reset = () => {

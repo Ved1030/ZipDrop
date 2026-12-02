@@ -2,8 +2,35 @@ const API =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://api.getzipdrop.com";
 
-/* Analytics Helper */
+/* Analytics - use new comprehensive analytics utility */
+import {
+  trackEvent as trackAnalyticsEvent,
+  trackFileUploadE2EE,
+  trackFileDownloadE2EE,
+  trackUploadSessionCreated,
+  trackChunkUploaded,
+  trackUploadFinalized,
+  trackCodeGenerated,
+  trackToolOpen,
+  trackFileSelected,
+  trackUploadStarted,
+  trackUploadCompleted,
+  trackConversionStarted,
+  trackConversionCompleted,
+  trackCompressionStarted,
+  trackCompressionCompleted,
+  trackProcessingFailed,
+  trackFileDownloaded,
+  trackFileShared,
+  trackTextShared,
+  trackShareReceived,
+  trackEditorOpened,
+  trackBackgroundRemovalCompleted,
+  trackRelatedToolClicked,
+  getFileSizeBucket,
+} from "@/utils/analytics";
 
+/* Backward compatibility - re-export for existing imports */
 export const trackEvent = (eventName: string) => {
   if (typeof window === "undefined") return;
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
@@ -13,6 +40,15 @@ export const trackEvent = (eventName: string) => {
 /* Upload Files */
 
 export const uploadFile = async (formData: FormData, onProgress?: (percent: number) => void) => {
+  let totalSize = 0;
+  let fileCount = 0;
+  for (const value of formData.values()) {
+    if (value instanceof File) {
+      totalSize += value.size;
+      fileCount++;
+    }
+  }
+
   const result = await new Promise<any>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API}/api/upload`);
@@ -27,8 +63,11 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
     xhr.onerror = () => reject(new Error("Upload failed: network error"));
     xhr.send(formData);
   });
+
   trackEvent("file_upload");
   trackEvent("code_generated");
+  trackFileUploadE2EE(fileCount, totalSize);
+  trackCodeGenerated("share");
   return result;
 };
 
@@ -56,6 +95,9 @@ export interface E2EEUploadResult {
 }
 
 export const uploadFileE2EE = async (files: E2EEFileData[], code?: string): Promise<E2EEUploadResult> => {
+  const totalSize = files.reduce((sum, f) => sum + f.fileSize, 0);
+  const fileCount = files.length;
+
   const res = await fetch(`${API}/upload-e2ee`, {
     method: "POST",
     headers: {
@@ -71,6 +113,8 @@ export const uploadFileE2EE = async (files: E2EEFileData[], code?: string): Prom
 
   trackEvent("file_upload_e2ee");
   trackEvent("code_generated");
+  trackFileUploadE2EE(fileCount, totalSize);
+  trackCodeGenerated("e2ee");
 
   return res.json();
 };
@@ -99,6 +143,7 @@ export const downloadFileE2EE = async (code: string, index: number): Promise<E2E
   const chunkCount = parseInt(res.headers.get("X-Chunk-Count") || "1", 10);
 
   trackEvent("file_download_e2ee");
+  trackFileDownloadE2EE(blob.size);
 
   return { blob, filename, mimeType, chunkCount };
 };
@@ -157,6 +202,7 @@ export const createUploadSession = async (
   }
 
   trackEvent("upload_session_created");
+  trackUploadSessionCreated(payload.fileSize);
   return res.json();
 };
 
@@ -182,6 +228,7 @@ export const uploadChunk = async (
   }
 
   trackEvent("chunk_uploaded");
+  trackChunkUploaded(chunkIndex, chunk.byteLength);
   return res.json();
 };
 
@@ -206,6 +253,8 @@ export const finalizeUpload = async (
 
   trackEvent("upload_finalized");
   trackEvent("code_generated");
+  trackUploadFinalized(chunkCount, 0);
+  trackCodeGenerated("e2ee");
   return res.json();
 };
 
@@ -252,6 +301,8 @@ export const shareTextE2EE = async (
 
   trackEvent("text_shared_e2ee");
   trackEvent("code_generated");
+  trackTextShared("sharing", encrypted.originalLength);
+  trackCodeGenerated("text");
 
   return res.json();
 };
@@ -305,6 +356,8 @@ export const shareText = async (text: string) => {
 
   trackEvent("text_shared");
   trackEvent("code_generated");
+  trackTextShared("sharing", text.length);
+  trackCodeGenerated("share");
 
   return res.json();
 };
@@ -321,6 +374,7 @@ export const receiveData = async (code: string) => {
 
   trackEvent("code_entered");
   trackEvent("file_download");
+  trackShareReceived("sharing", 1);
 
   return res.json();
 };
@@ -383,6 +437,12 @@ async function compressFile(
   file: File,
   options: Record<string, string> = {}
 ): Promise<CompressionResult> {
+  const startTime = Date.now();
+  
+  const toolInfo = getToolInfoFromEndpoint(endpoint);
+  
+  trackCompressionStarted(toolInfo.name, toolInfo.category, toolInfo.inputFormat, file.size);
+
   const formData = new FormData();
   formData.append("file", file);
   
@@ -397,12 +457,13 @@ async function compressFile(
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
+    const durationMs = Date.now() - startTime;
+    trackProcessingFailed(toolInfo.name, toolInfo.category, "server_error", errorData.error);
     throw new Error(errorData.error || `Compression failed: ${res.status}`);
   }
 
   const blob = await res.blob();
   
-  // Extract stats from headers
   const stats = {
     originalSize: parseInt(res.headers.get("X-Original-Size") || "0"),
     compressedSize: parseInt(res.headers.get("X-Compressed-Size") || "0"),
@@ -416,9 +477,21 @@ async function compressFile(
     quality: res.headers.get("X-Quality") || undefined,
     method: res.headers.get("X-Compression-Method") || undefined,
     warning: res.headers.get("X-Warning") || undefined,
+    targetAchieved: res.headers.get("X-Target-Achieved") === "true",
   };
 
-  // Get filename from Content-Disposition or generate
+  const durationMs = Date.now() - startTime;
+  trackCompressionCompleted(
+    toolInfo.name,
+    toolInfo.category,
+    toolInfo.inputFormat,
+    stats.originalSize,
+    stats.compressedSize,
+    stats.reductionPercent,
+    durationMs,
+    stats.targetAchieved
+  );
+
   const contentDisposition = res.headers.get("Content-Disposition");
   let filename = file.name.replace(/\.[^.]+$/, `_compressed.${file.name.split('.').pop()}`);
   if (contentDisposition) {
@@ -427,6 +500,17 @@ async function compressFile(
   }
 
   return { blob, filename, stats };
+}
+
+function getToolInfoFromEndpoint(endpoint: string): { name: string; category: string; inputFormat: string } {
+  const endpointMap: Record<string, { name: string; category: string; inputFormat: string }> = {
+    "/compress/pdf": { name: "Compress PDF", category: "compression", inputFormat: "pdf" },
+    "/compress/jpg": { name: "Compress JPG", category: "compression", inputFormat: "jpg" },
+    "/compress/png": { name: "Compress PNG", category: "compression", inputFormat: "png" },
+    "/compress/webp": { name: "Compress WEBP", category: "compression", inputFormat: "webp" },
+    "/compress/images/bulk": { name: "Bulk Image Compressor", category: "compression", inputFormat: "mixed" },
+  };
+  return endpointMap[endpoint] ?? { name: "Unknown Tool", category: "unknown", inputFormat: "unknown" };
 }
 
 export const compressPdf = async (
@@ -678,10 +762,15 @@ export const removeBackground = async (
   file: File,
   options: Record<string, string> = {}
 ): Promise<BackgroundRemovalResult> => {
+  const startTime = Date.now();
+
+  trackToolOpen("Background Remover", "image-tools");
+  trackFileSelected("Background Remover", "image-tools", "image", file.size);
+  trackUploadStarted("Background Remover", "image-tools", 1, file.size);
+
   const formData = new FormData();
   formData.append("file", file);
   
-  // Default to auto mode, but allow override for testing
   formData.append("mode", options.mode || "auto");
 
   const res = await fetch(`${API}/image-tools/remove-background`, {
@@ -691,12 +780,14 @@ export const removeBackground = async (
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
+    const durationMs = Date.now() - startTime;
+    trackProcessingFailed("Background Remover", "image-tools", "server_error", errorData.error);
+    trackUploadCompleted("Background Remover", "image-tools", 1, durationMs);
     throw new Error(errorData.error || `Background removal failed: ${res.status}`);
   }
 
   const blob = await res.blob();
   
-  // Extract stats from headers
   const stats = {
     originalWidth: parseInt(res.headers.get("X-Original-Width") || "0") || undefined,
     originalHeight: parseInt(res.headers.get("X-Original-Height") || "0") || undefined,
@@ -704,7 +795,17 @@ export const removeBackground = async (
     processingMode: res.headers.get("X-Processing-Mode") || "auto",
   };
 
-  // Get filename from Content-Disposition or generate
+  const durationMs = Date.now() - startTime;
+  trackUploadCompleted("Background Remover", "image-tools", 1, durationMs);
+  trackConversionCompleted("Background Remover", "image-tools", "image", "png", blob.size, durationMs);
+  trackBackgroundRemovalCompleted(
+    stats.originalWidth ?? 0,
+    stats.originalHeight ?? 0,
+    blob.size,
+    durationMs
+  );
+  trackFileDownloaded("Background Remover", "image-tools", "png", blob.size);
+
   const contentDisposition = res.headers.get("Content-Disposition");
   let filename = file.name.replace(/\.[^.]+$/, "_nobg.png");
   if (contentDisposition) {
@@ -736,9 +837,15 @@ export interface MergeResult {
 export const mergePdf = async (
   files: File[]
 ): Promise<MergeResult> => {
+  const startTime = Date.now();
+  const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+
+  trackToolOpen("Merge PDF", "pdf-tools");
+  trackFileSelected("Merge PDF", "pdf-tools", "pdf", totalSize);
+  trackUploadStarted("Merge PDF", "pdf-tools", files.length, totalSize);
+
   const formData = new FormData();
 
-  // Append in the displayed order so the backend merges in that exact order.
   files.forEach((file) => formData.append("files", file));
 
   const res = await fetch(`${API}/pdf/merge`, {
@@ -748,6 +855,9 @@ export const mergePdf = async (
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
+    const durationMs = Date.now() - startTime;
+    trackProcessingFailed("Merge PDF", "pdf-tools", "server_error", errorData.error);
+    trackUploadCompleted("Merge PDF", "pdf-tools", files.length, durationMs);
     throw new Error(errorData.error || `Merge failed: ${res.status}`);
   }
 
@@ -759,6 +869,11 @@ export const mergePdf = async (
     originalTotalSize: parseInt(res.headers.get("X-Original-Size") || "0"),
     outputSize: parseInt(res.headers.get("X-Output-Size") || "0"),
   };
+
+  const durationMs = Date.now() - startTime;
+  trackUploadCompleted("Merge PDF", "pdf-tools", files.length, durationMs);
+  trackConversionCompleted("Merge PDF", "pdf-tools", "pdf", "pdf", blob.size, durationMs);
+  trackFileDownloaded("Merge PDF", "pdf-tools", "pdf", blob.size);
 
   const contentDisposition = res.headers.get("Content-Disposition");
   let filename = "merged.pdf";
@@ -800,6 +915,12 @@ export const splitPdf = async (
     everyN?: number;
   }
 ): Promise<SplitResult> => {
+  const startTime = Date.now();
+
+  trackToolOpen("Split PDF", "pdf-tools");
+  trackFileSelected("Split PDF", "pdf-tools", "pdf", file.size);
+  trackUploadStarted("Split PDF", "pdf-tools", 1, file.size);
+
   const formData = new FormData();
   formData.append("file", file);
   formData.append("splitConfig", JSON.stringify(config));
@@ -811,6 +932,9 @@ export const splitPdf = async (
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
+    const durationMs = Date.now() - startTime;
+    trackProcessingFailed("Split PDF", "pdf-tools", "server_error", errorData.error);
+    trackUploadCompleted("Split PDF", "pdf-tools", 1, durationMs);
     throw new Error(errorData.error || `Split failed: ${res.status}`);
   }
 
@@ -825,6 +949,11 @@ export const splitPdf = async (
     totalOutputSize: parseInt(res.headers.get("X-Total-Output-Size") || "0"),
   };
 
+  const durationMs = Date.now() - startTime;
+  trackUploadCompleted("Split PDF", "pdf-tools", 1, durationMs);
+  trackConversionCompleted("Split PDF", "pdf-tools", "pdf", "pdf", blob.size, durationMs);
+  trackFileDownloaded("Split PDF", "pdf-tools", "zip", blob.size);
+
   const contentDisposition = res.headers.get("Content-Disposition");
   let filename = "split.zip";
   if (contentDisposition) {
@@ -832,8 +961,6 @@ export const splitPdf = async (
     if (match) filename = match[1];
   }
 
-  // The server advertises the individual files inside the ZIP so the
-  // frontend can offer per-file downloads by extracting client-side.
   let outputs: SplitOutput[] = [];
   const outputsHeader = res.headers.get("X-Split-Outputs");
   if (outputsHeader) {
@@ -871,6 +998,12 @@ export const organizePdf = async (
   file: File,
   pages: OrganizePage[]
 ): Promise<OrganizeResult> => {
+  const startTime = Date.now();
+
+  trackToolOpen("Organize PDF", "pdf-tools");
+  trackFileSelected("Organize PDF", "pdf-tools", "pdf", file.size);
+  trackUploadStarted("Organize PDF", "pdf-tools", 1, file.size);
+
   const formData = new FormData();
   formData.append("file", file);
   formData.append("organizeConfig", JSON.stringify({ pages }));
@@ -882,6 +1015,9 @@ export const organizePdf = async (
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
+    const durationMs = Date.now() - startTime;
+    trackProcessingFailed("Organize PDF", "pdf-tools", "server_error", errorData.error);
+    trackUploadCompleted("Organize PDF", "pdf-tools", 1, durationMs);
     throw new Error(errorData.error || `PDF organization failed: ${res.status}`);
   }
 
@@ -895,6 +1031,11 @@ export const organizePdf = async (
     originalTotalSize: parseInt(res.headers.get("X-Original-Size") || "0"),
     outputSize: parseInt(res.headers.get("X-Output-Size") || "0"),
   };
+
+  const durationMs = Date.now() - startTime;
+  trackUploadCompleted("Organize PDF", "pdf-tools", 1, durationMs);
+  trackConversionCompleted("Organize PDF", "pdf-tools", "pdf", "pdf", blob.size, durationMs);
+  trackFileDownloaded("Organize PDF", "pdf-tools", "pdf", blob.size);
 
   const contentDisposition = res.headers.get("Content-Disposition");
   let filename = "organized.pdf";

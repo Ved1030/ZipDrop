@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { FileText, Loader2, Settings } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
@@ -19,6 +19,11 @@ import {
   compressPdfToTarget,
   type CompressionResult,
 } from "@/utils/api";
+import {
+  trackToolOpen,
+  trackFileSelected,
+  trackFileDownloaded,
+} from "@/utils/analytics";
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const CATEGORY = "COMPRESSION TOOLS";
@@ -54,6 +59,11 @@ export default function CompressPdfTool({
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<CompressionResult | null>(null);
 
+  // Track tool open on mount
+  useEffect(() => {
+    trackToolOpen("Compress PDF", "compression");
+  }, []);
+
   const validateFile = (f: File) => {
     if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) {
       return "Please select a PDF file.";
@@ -80,7 +90,11 @@ export default function CompressPdfTool({
     multiple: false,
     validateFile,
     onFilesChange: (newFiles) => {
-      if (newFiles.length === 0) setResult(null);
+      if (newFiles.length === 0) {
+        setResult(null);
+      } else if (newFiles[0]) {
+        trackFileSelected("Compress PDF", "compression", "pdf", newFiles[0].size);
+      }
     },
   });
 
@@ -122,6 +136,7 @@ export default function CompressPdfTool({
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
+    trackFileDownloaded("Compress PDF", "compression", "pdf", result.blob.size);
   };
 
   const reset = () => {

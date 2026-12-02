@@ -10,6 +10,9 @@ import {
   describeTransferError,
   getGeneratedFileTransfer,
 } from "@/utils/editorHandoff";
+import {
+  trackToolOpen,
+} from "@/utils/analytics";
 
 const EditorShell = dynamic(
   () => import("@/components/editor/EditorShell"),
@@ -67,6 +70,38 @@ function simpleMarkdownToHtml(md: string): string {
   html = html.replace(/<p>(<hr \/>)/g, "$1");
   return html;
 }
+
+const faqData = [
+  {
+    q: "What file types can I edit with ZipDrop's online editor?",
+    a: "You can open and edit DOCX, DOC, TXT, Markdown (.md), and HTML files directly. PDF files are converted to DOCX first, then opened for editing. The editor saves your work as DOCX or PDF.",
+  },
+  {
+    q: "Can I edit a PDF directly in the editor?",
+    a: "PDFs are converted to DOCX on the server before opening. You edit the converted Word document, then download it as DOCX or PDF. Complex PDF layouts may not convert perfectly.",
+  },
+  {
+    q: "Is there a file size limit?",
+    a: "Yes, the editor works best with files up to 10 MB. Larger files may load slowly or time out depending on your connection.",
+  },
+  {
+    q: "Do I need an account to use the editor?",
+    a: "No. The editor works without signing up. You can open a file from a shared code, upload one directly, or start a blank document.",
+  },
+];
+
+const jsonLdFaq = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqData.map((faq) => ({
+    "@type": "Question",
+    name: faq.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.a,
+    },
+  })),
+};
 
 function EditorPageInner() {
   const searchParams = useSearchParams();
@@ -256,42 +291,48 @@ function EditorPageInner() {
     };
   }, [transferId, processFile, retryCount]);
 
+  useEffect(() => {
+    if (!hasFileUrl && !recipientCode) {
+      trackToolOpen("Online Word Editor", "editor");
+    }
+  }, [hasFileUrl, recipientCode]);
+
   if (error) {
     return (
-    <div style={{ 
-      minHeight: "100dvh", 
-      background: "var(--editor-workspace)",
-      display: "flex",
-      flexDirection: "column",
-    }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100dvh", background: "var(--editor-workspace)", flexDirection: "column", gap: 16 }}>
-        <div style={{ width: 56, height: 56, borderRadius: 12, background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="15" y1="9" x2="9" y2="15" />
-            <line x1="9" y1="9" x2="15" y2="15" />
-          </svg>
+      <div style={{ 
+        minHeight: "100dvh", 
+        background: "var(--editor-workspace)",
+        display: "flex",
+        flexDirection: "column",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100dvh", background: "var(--editor-workspace)", flexDirection: "column", gap: 16 }}>
+          <div style={{ width: 56, height: 56, borderRadius: 12, background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          </div>
+          <p style={{ color: "var(--danger)", fontSize: 15, fontWeight: 600 }}>Unable to open this document</p>
+          <p style={{ color: "var(--text-secondary)", fontSize: 13, maxWidth: 400, textAlign: "center", padding: "0 16px", overflowWrap: "anywhere" }}>{error}</p>
+          {transferId && (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setLoading(true);
+                setRetryCount((count) => count + 1);
+              }}
+              className="btn-cyan"
+              style={{ padding: "10px 18px", marginTop: 4 }}
+            >
+              Retry
+            </button>
+          )}
+          <Link href="/" style={{ color: "#078C91", fontSize: 13, marginTop: 8 }}>Go to ZipDrop</Link>
         </div>
-        <p style={{ color: "var(--danger)", fontSize: 15, fontWeight: 600 }}>Unable to open this document</p>
-        <p style={{ color: "var(--text-secondary)", fontSize: 13, maxWidth: 400, textAlign: "center", padding: "0 16px", overflowWrap: "anywhere" }}>{error}</p>
-        {transferId && (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setLoading(true);
-              setRetryCount((count) => count + 1);
-            }}
-            className="btn-cyan"
-            style={{ padding: "10px 18px", marginTop: 4 }}
-          >
-            Retry
-          </button>
-        )}
-        <Link href="/" style={{ color: "#078C91", fontSize: 13, marginTop: 8 }}>Go to ZipDrop</Link>
       </div>
-    </div>
-  );
+    );
   }
 
   if (loading) {
@@ -338,6 +379,45 @@ function EditorPageInner() {
       {!recipientCode && !hasFileUrl && (
         <div className="zd-tool-container">
           <RecommendedTools toolId="word-editor" />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdFaq) }}
+          />
+          <section style={{ marginTop: "40px", paddingTop: "24px", borderTop: "1px solid var(--border)" }}>
+            <h1 style={{ fontSize: "28px", fontWeight: 700, marginBottom: "16px" }}>Online Word Editor</h1>
+            <h2 style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px", marginTop: "32px" }}>About this tool</h2>
+            <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)", marginBottom: "12px" }}>
+              The <strong>Online Word Editor</strong> lets you open, edit and download DOCX documents directly in your browser
+              without installing Word or creating an account. You can also open plain text (.txt), Markdown (.md) and HTML
+              files; PDFs are converted to editable DOCX first. The editor supports full formatting—bold, italics, headings,
+              lists, tables, images, track changes—and exports to DOCX or PDF.
+            </p>
+            <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)", marginBottom: "12px" }}>
+              <strong>Supported formats:</strong> DOCX, DOC, TXT, Markdown, HTML, and PDF (converted to DOCX).
+              <strong>How to use:</strong> Upload a file or start a blank document, make your changes, then click Download to save
+              as DOCX or PDF. Files up to about 10 MB work best; larger files may load slowly.
+            </p>
+            <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)", marginBottom: "12px" }}>
+              <strong>Limitations:</strong> Complex PDF layouts (multi-column, heavy graphics) may not convert perfectly.
+              The editor does not support macros, form fields, or advanced Word features like mail merge.
+              Track changes and comments are preserved in the downloaded DOCX.
+            </p>
+            <h3 style={{ fontSize: "16px", fontWeight: 600, marginTop: "24px", marginBottom: "12px" }}>FAQ</h3>
+            {faqData.map((faq, idx) => (
+              <div key={idx} style={{ marginBottom: "16px" }}>
+                <h4 style={{ fontSize: "14px", fontWeight: 600, marginBottom: "4px" }}>{faq.q}</h4>
+                <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)" }}>{faq.a}</p>
+              </div>
+            ))}
+          </section>
+          <section style={{ marginTop: "24px", paddingTop: "16px", borderTop: "1px solid var(--border)" }}>
+            <p style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
+              <strong>Related tools:</strong>{" "}
+              <Link className="zd-blog-link" href="/conversion/word-to-pdf">Word to PDF</Link>{" "}
+              <Link className="zd-blog-link" href="/conversion/pdf-to-word">PDF to Word</Link>{" "}
+              <Link className="zd-blog-link" href="/blog/how-to-transfer-files-phone-to-laptop">Transfer files phone to laptop</Link>
+            </p>
+          </section>
         </div>
       )}
     </div>

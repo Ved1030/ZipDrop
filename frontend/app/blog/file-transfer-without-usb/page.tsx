@@ -4,15 +4,15 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "How to Transfer Files Without a USB Cable",
+  title: "How to Transfer Files Without a USB Cable | ZipDrop",
   description:
-    "Discover how to transfer files between devices without using USB cables.",
+    "Transfer files between devices without USB cables. Use ZipDrop's 4-character code in your browser—no apps, no cables, works across platforms.",
   alternates: {
     canonical: `${SITE_URL}/blog/file-transfer-without-usb`,
   },
   openGraph: {
-    title: "How to Transfer Files Without a USB Cable",
-    description: "Discover how to transfer files between devices without using USB cables.",
+    title: "How to Transfer Files Without a USB Cable | ZipDrop",
+    description: "Transfer files between devices without USB cables. Use ZipDrop's 4-character code in your browser—no apps, no cables, works across platforms.",
     url: `${SITE_URL}/blog/file-transfer-without-usb`,
     siteName: "ZipDrop",
     type: "article",
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "How to Transfer Files Without a USB Cable",
-    description: "Discover how to transfer files between devices without using USB cables.",
+    title: "How to Transfer Files Without a USB Cable | ZipDrop",
+    description: "Transfer files between devices without USB cables. Use ZipDrop's 4-character code in your browser—no apps, no cables, works across platforms.",
     images: ["/og-image.png"],
   },
 };
@@ -36,8 +36,12 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="file-transfer-without-usb" title={"How to Transfer Files Without a USB Cable"} description={"Discover how to transfer files between devices without using USB cables."} />
+      <BlogPostingJsonLd slug="file-transfer-without-usb" title={"How to Transfer Files Without a USB Cable | ZipDrop"} description={"Transfer files between devices without USB cables. Use ZipDrop's 4-character code in your browser—no apps, no cables, works across platforms."} />
       <h1>How to Transfer Files Without a USB Cable</h1>
+
+      <p style={{ marginBottom: "16px" }}>
+        <strong>Try it now:</strong> <a className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</a>
+      </p>
 
       <p>
         USB cables have been used for file transfers for years, but they are not
@@ -83,13 +87,17 @@ export default function Page() {
         with no account needed.
       </p>
       <div className="mt-10">
-  <a
-    href="/"
-    className="zd-blog-cta"
-  >
-    Try ZipDrop Now
-  </a>
-</div>
+        <a
+          href="/"
+          className="zd-blog-cta"
+        >
+          Try ZipDrop Now
+        </a>
+      </div>
+
+      <p style={{ marginTop: "24px", fontSize: "13px", color: "var(--text-muted)" }}>
+        Last updated: 2026-11-14
+      </p>
     </main>
   );
 }

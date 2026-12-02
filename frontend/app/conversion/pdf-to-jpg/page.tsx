@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Image,
   FileText,
@@ -16,6 +16,16 @@ import ToolUploadArea from "@/components/tool/ToolUploadArea";
 import ToolFilePreview from "@/components/tool/ToolFilePreview";
 import ToolActionButton from "@/components/tool/ToolActionButton";
 import ToolResultPanel from "@/components/tool/ToolResultPanel";
+import {
+  trackToolOpen,
+  trackFileSelected,
+  trackUploadStarted,
+  trackUploadCompleted,
+  trackConversionCompleted,
+  trackProcessingFailed,
+  trackFileDownloaded,
+  trackRelatedToolClicked,
+} from "@/utils/analytics";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -74,6 +84,11 @@ export default function PdfToJpgPage() {
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Track tool open on mount
+  useEffect(() => {
+    trackToolOpen("PDF to JPG", "conversion");
+  }, []);
+
   const validateFile = (f: File) => {
     if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) {
       return "Please select a PDF file.";
@@ -94,6 +109,7 @@ export default function PdfToJpgPage() {
     setFile(f);
     setError(null);
     setResultState(null);
+    trackFileSelected("PDF to JPG", "conversion", "pdf", f.size);
   };
 
   const convert = async () => {
@@ -102,6 +118,9 @@ export default function PdfToJpgPage() {
     setProgress(0);
     setError(null);
     setResultState(null);
+
+    const startTime = Date.now();
+    trackUploadStarted("PDF to JPG", "conversion", 1, file.size);
 
     try {
       const formData = new FormData();
@@ -125,6 +144,9 @@ export default function PdfToJpgPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        const durationMs = Date.now() - startTime;
+        trackProcessingFailed("PDF to JPG", "conversion", "server_error", errorData.error);
+        trackUploadCompleted("PDF to JPG", "conversion", 1, durationMs);
         throw new Error(errorData.error || `Conversion failed: ${response.status}`);
       }
 
@@ -136,6 +158,10 @@ export default function PdfToJpgPage() {
       const filename = isZip
         ? file.name.replace(/\.pdf$/i, "_jpg.zip")
         : file.name.replace(/\.pdf$/i, ".jpg");
+
+      const durationMs = Date.now() - startTime;
+      trackUploadCompleted("PDF to JPG", "conversion", 1, durationMs);
+      trackConversionCompleted("PDF to JPG", "conversion", "pdf", isZip ? "zip" : "jpg", blob.size, durationMs);
 
       setResultState({ blob, filename, isZip, pageCount });
     } catch (err: any) {
@@ -155,6 +181,7 @@ export default function PdfToJpgPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    trackFileDownloaded("PDF to JPG", "conversion", resultState.isZip ? "zip" : "jpg", resultState.blob.size);
   };
 
   const reset = () => {

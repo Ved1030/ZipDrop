@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useMemo } from "react";
+import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import {
   FileText,
   FilePenLine,
@@ -28,6 +28,11 @@ import {
 import { splitPdf } from "../../../utils/api";
 import JSZip from "jszip";
 import { PDFDocument } from "pdf-lib";
+import {
+  trackToolOpen,
+  trackFileSelected,
+  trackFileDownloaded,
+} from "@/utils/analytics";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB (existing PDF limit)
 
@@ -97,6 +102,11 @@ export default function SplitPdfPage() {
   const editingOutputRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Track tool open on mount
+  useEffect(() => {
+    trackToolOpen("Split PDF", "pdf-tools");
+  }, []);
+
 const formatBytes = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -149,6 +159,7 @@ const getErrorMessage = (err: unknown): string => {
       setPageCount(null);
       setError(null);
       setResult(null);
+      trackFileSelected("Split PDF", "pdf-tools", "pdf", f.size);
       readPageCount(f);
     },
     [readPageCount]
@@ -318,6 +329,7 @@ const getErrorMessage = (err: unknown): string => {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    trackFileDownloaded("Split PDF", "pdf-tools", "zip", blob.size);
   };
 
   const downloadAll = () => {

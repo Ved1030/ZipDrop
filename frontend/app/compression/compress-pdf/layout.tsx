@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { toolMetadata } from "@/lib/seo";
+import { toolMetadata, canonicalUrl } from "@/lib/seo";
 
 const TITLE = "Compress PDF Online Free – Reduce to 100KB, 200KB, 500KB (No Watermark)";
 const DESCRIPTION =

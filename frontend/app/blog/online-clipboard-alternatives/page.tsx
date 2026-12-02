@@ -3,9 +3,9 @@ import { blogMetadata } from "@/components/BlogArticleShared";
 
 const meta = {
   slug: "online-clipboard-alternatives",
-  title: "7 Online Clipboard Alternatives for Moving Text and Files",
+  title: "7 Online Clipboard Alternatives for Moving Text and Files | ZipDrop",
   description:
-    "Looking for an online clipboard alternative? Compare ZipDrop, Online Clipboard, Snapdrop, WeTransfer and clipboard-sync tools on files, expiry, login and editing — with facts, not hype.",
+    "Compare ZipDrop, Online Clipboard, Snapdrop, WeTransfer and clipboard-sync tools on files, expiry, login and editing — with facts, not hype.",
   published: "2026-11-13",
   modified: "2026-11-14",
   sections: [
@@ -61,6 +61,10 @@ export default function Page() {
         { href: "/blog/best-file-sharing-website", label: "Best file sharing websites" },
       ]}
     >
+      <p style={{ marginBottom: "16px" }}>
+        <strong>Try it now:</strong> <a className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</a>
+      </p>
+
       <h2>How to choose an online clipboard alternative</h2>
       <p>Four questions narrow the list quickly:</p>
       <ol>
@@ -152,6 +156,10 @@ export default function Page() {
         <li><strong>A 3 GB video for a client:</strong> WeTransfer.</li>
         <li><strong>Just me, all Apple or all Windows:</strong> OS clipboard sync.</li>
       </ul>
+
+      <p style={{ marginTop: "24px", fontSize: "13px", color: "var(--text-muted)" }}>
+        Last updated: 2026-11-14
+      </p>
     </BlogArticle>
   );
 }

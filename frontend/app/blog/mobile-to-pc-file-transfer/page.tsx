@@ -4,14 +4,14 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Mobile to PC File Transfer: Fastest Ways to Send Files in 2026",
+  title: "Mobile to PC File Transfer: Fastest Ways to Send Files | ZipDrop",
   description:
     "Need to transfer files from your mobile to PC? Learn the fastest ways to send photos, videos, and documents between devices without cables or cloud accounts.",
   alternates: {
     canonical: `${SITE_URL}/blog/mobile-to-pc-file-transfer`,
   },
   openGraph: {
-    title: "Mobile to PC File Transfer: Fastest Ways to Send Files in 2026",
+    title: "Mobile to PC File Transfer: Fastest Ways to Send Files | ZipDrop",
     description: "Need to transfer files from your mobile to PC? Learn the fastest ways to send photos, videos, and documents between devices without cables or cloud accounts.",
     url: `${SITE_URL}/blog/mobile-to-pc-file-transfer`,
     siteName: "ZipDrop",
@@ -21,13 +21,13 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Mobile to PC File Transfer: Fastest Ways to Send Files in 2026",
+        alt: "Mobile to PC File Transfer: Fastest Ways to Send Files",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mobile to PC File Transfer: Fastest Ways to Send Files in 2026",
+    title: "Mobile to PC File Transfer: Fastest Ways to Send Files | ZipDrop",
     description: "Need to transfer files from your mobile to PC? Learn the fastest ways to send photos, videos, and documents between devices without cables or cloud accounts.",
     images: ["/og-image.png"],
   },
@@ -36,8 +36,12 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="mobile-to-pc-file-transfer" title={"Mobile to PC File Transfer: Fastest Ways to Send Files in 2026"} description={"Need to transfer files from your mobile to PC? Learn the fastest ways to send photos, videos, and documents between devices without cables or cloud accounts."} />
-      <h1>Mobile to PC File Transfer: The Fastest Ways to Send Files in 2026</h1>
+      <BlogPostingJsonLd slug="mobile-to-pc-file-transfer" title={"Mobile to PC File Transfer: Fastest Ways to Send Files | ZipDrop"} description={"Need to transfer files from your mobile to PC? Learn the fastest ways to send photos, videos, and documents between devices without cables or cloud accounts."} />
+      <h1>Mobile to PC File Transfer: The Fastest Ways to Send Files</h1>
+
+      <p style={{ marginBottom: "16px" }}>
+        <strong>Try it now:</strong> <a className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</a>
+      </p>
 
       <p>
         Moving files between your phone and computer is one of the most common
@@ -287,6 +291,10 @@ export default function Page() {
           </li>
         </ul>
       </div>
+
+      <p style={{ marginTop: "24px", fontSize: "13px", color: "var(--text-muted)" }}>
+        Last updated: 2026-11-14
+      </p>
     </main>
   );
 }

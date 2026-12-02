@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Image, Download, Loader2, AlertCircle, Check, X, RotateCcw, Eye, Maximize2, Minimize2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { removeBackground, BackgroundRemovalResult } from "@/utils/api";
@@ -11,6 +11,12 @@ import ToolUploadArea from "@/components/tool/ToolUploadArea";
 import ToolFilePreview from "@/components/tool/ToolFilePreview";
 import ToolActionButton from "@/components/tool/ToolActionButton";
 import PostProcessingActions from "@/components/tool/PostProcessingActions";
+import {
+  trackToolOpen,
+  trackFileSelected,
+  trackFileDownloaded,
+  trackBackgroundRemovalCompleted,
+} from "@/utils/analytics";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -64,6 +70,11 @@ export default function BackgroundRemoverPage() {
   const originalImgRef = useRef<HTMLImageElement>(null);
   const resultImgRef = useRef<HTMLImageElement>(null);
 
+  // Track tool open on mount
+  useEffect(() => {
+    trackToolOpen("Background Remover", "image-tools");
+  }, []);
+
   const validateFile = useCallback((f: File): string | null => {
     if (!ACCEPTED_TYPES.includes(f.type)) return "Unsupported file type. Please upload JPG, PNG, or WEBP.";
     if (f.size > MAX_FILE_SIZE) return `File is too large. Maximum size is ${formatBytes(MAX_FILE_SIZE)}.`;
@@ -76,7 +87,7 @@ export default function BackgroundRemoverPage() {
     const preview = URL.createObjectURL(newFile);
     const img = document.createElement('img');
     img.src = preview;
-    img.onload = () => { setFile({ file: newFile, preview, originalName: newFile.name, size: newFile.size, format: getFileFormat(newFile), width: img.naturalWidth, height: img.naturalHeight }); setError(null); setResult(null); };
+    img.onload = () => { setFile({ file: newFile, preview, originalName: newFile.name, size: newFile.size, format: getFileFormat(newFile), width: img.naturalWidth, height: img.naturalHeight }); setError(null); setResult(null); trackFileSelected("Background Remover", "image-tools", "image", newFile.size); };
     img.onerror = () => { URL.revokeObjectURL(preview); setError("Failed to load image. The file may be corrupted."); };
   }, [validateFile]);
 
@@ -94,7 +105,7 @@ export default function BackgroundRemoverPage() {
     finally { setProcessing(false); }
   };
 
-  const downloadResult = () => { if (!result) return; const url = URL.createObjectURL(result.blob); const a = document.createElement("a"); a.href = url; a.download = result.filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); };
+  const downloadResult = () => { if (!result) return; const url = URL.createObjectURL(result.blob); const a = document.createElement("a"); a.href = url; a.download = result.filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); trackFileDownloaded("Background Remover", "image-tools", "png", result.blob.size); trackBackgroundRemovalCompleted(result.stats.originalWidth ?? 0, result.stats.originalHeight ?? 0, result.blob.size, 0); };
 
   const openZoom = (type: "original" | "result") => { setZoomedImage(type); };
 

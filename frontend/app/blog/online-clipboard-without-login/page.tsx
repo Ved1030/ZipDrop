@@ -4,7 +4,7 @@ import { blogMetadata } from "@/components/BlogArticleShared";
 
 const meta = {
   slug: "online-clipboard-without-login",
-  title: "Online Clipboard Without Login: Send Text and Files Instantly",
+  title: "Online Clipboard Without Login – Share Text Fast | ZipDrop",
   description:
     "Use a free online clipboard with no account or sign-up. Learn how ZipDrop's 4-character code moves text and files between phone and PC, and when no-login tools are the right choice.",
   published: "2026-11-13",
@@ -57,6 +57,10 @@ export default function Page() {
         { href: "/blog/send-files-online-free", label: "Send files online free" },
       ]}
     >
+      <p style={{ marginBottom: "16px" }}>
+        <strong>Try it now:</strong> <Link className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</Link>
+      </p>
+
       <h2>What no-login means in practice</h2>
       <p>
         Without a login, the service has no persistent identity for you. There is
@@ -121,6 +125,10 @@ export default function Page() {
       <p>
         Send the document, let them open it in the browser editor, and share the
         edited copy with a new code — still with no accounts on either side.
+      </p>
+
+      <p style={{ marginTop: "24px", fontSize: "13px", color: "var(--text-muted)" }}>
+        Last updated: 2026-11-14
       </p>
     </BlogArticle>
   );

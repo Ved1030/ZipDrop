@@ -84,6 +84,10 @@ export default function Page() {
         { href: "/blog/web-file-transfer", label: "Browser file sharing without an app" },
       ]}
     >
+      <p style={{ marginBottom: "16px" }}>
+        <strong>Try it now:</strong> <Link className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</Link>
+      </p>
+
       <h2 id="short-answer-use-the-browser-not-a-cable">
         Short answer: use the browser, not a cable
       </h2>
@@ -252,6 +256,10 @@ export default function Page() {
         <Link className="zd-blog-cta" href="/#share-receive">
           Transfer files to your PC
         </Link>
+      </p>
+
+      <p style={{ marginTop: "24px", fontSize: "13px", color: "var(--text-muted)" }}>
+        Last updated: 2026-12-01
       </p>
     </BlogArticle>
   );

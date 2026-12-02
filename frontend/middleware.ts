@@ -4,12 +4,22 @@ const LEGACY_HOST = "zip-drop.vercel.app";
 const APEX_HOST = "getzipdrop.com";
 const CANONICAL_HOST = "www.getzipdrop.com";
 
+const LEGACY_ROUTES: Record<string, string> = {
+  "/compression/compress-pdf": "/compression/pdf",
+};
+
 export function middleware(request: NextRequest) {
   const forwardedHost = request.headers.get("x-forwarded-host");
   const hostHeader = forwardedHost ?? request.headers.get("host") ?? "";
   const host = hostHeader.split(",")[0].trim().toLowerCase();
 
   if (host !== LEGACY_HOST && host !== APEX_HOST) {
+    const pathname = request.nextUrl.pathname;
+    if (LEGACY_ROUTES[pathname]) {
+      const url = request.nextUrl.clone();
+      url.pathname = LEGACY_ROUTES[pathname];
+      return NextResponse.redirect(url, 301);
+    }
     return NextResponse.next();
   }
 

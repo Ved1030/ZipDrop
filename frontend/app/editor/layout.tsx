@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Online Document Editor – Edit Word, PDF & Text Files Free";
+const TITLE = "Online Word Editor – Edit DOCX Documents Free | ZipDrop";
 const DESCRIPTION =
-  "Edit DOCX, PDF, TXT, Markdown and HTML documents in your browser with ZipDrop's free online editor. Full formatting, images, tables, and collaboration. No account required.";
+  "Edit Word (DOCX) documents online for free. Open a file, make changes in your browser and download it—no account required.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,
   description: DESCRIPTION,
   path: "/editor",
   keywords: [
-    "online document editor",
+    "online word editor",
     "edit docx online free",
-    "edit pdf online free",
-    "markdown editor online",
+    "edit word document online without signing up",
+    "free online docx editor",
     "zipdrop document editor",
   ],
 });
@@ -21,11 +21,12 @@ export const metadata: Metadata = toolMetadata({
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "ZipDrop Online Editor",
+  name: "ZipDrop Online Word Editor",
   url: "https://www.getzipdrop.com/editor",
   applicationCategory: "DocumentEditor",
   operatingSystem: "Web",
-  description: "Free online document editor for Word (DOCX), PDF, TXT, Markdown, and HTML files. Edit with full formatting, images, tables, and share edited copies. No account required.",
+  description:
+    "Free online Word (DOCX) document editor. Open a file, make changes in your browser and download it—no account required. Also opens TXT, Markdown, HTML, and converts PDF to editable DOCX.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -39,13 +40,12 @@ const structuredData = {
   },
   featureList: [
     "Edit DOCX documents",
-    "Convert and edit PDF",
-    "Plain text editing",
-    "Markdown support",
-    "HTML editing",
-    "Tables and images",
+    "Open TXT, Markdown, HTML",
+    "Convert and edit PDF (to DOCX)",
+    "Full formatting, images, tables",
     "Track changes",
     "Export to DOCX/PDF",
+    "No account required",
   ],
   breadcrumb: {
     "@context": "https://schema.org",
@@ -64,6 +64,7 @@ export default function EditorLayout({
 }) {
   return (
     <>
+      <h1 style={{ display: "none" }}>Online Word Editor</h1>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Image, Download, Check, X, Loader2, AlertCircle, FileText, Plus, Trash2, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
@@ -9,6 +9,16 @@ import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 import ToolUploadArea from "@/components/tool/ToolUploadArea";
 import ToolActionButton from "@/components/tool/ToolActionButton";
 import PostProcessingActions from "@/components/tool/PostProcessingActions";
+import {
+  trackToolOpen,
+  trackFileSelected,
+  trackUploadStarted,
+  trackUploadCompleted,
+  trackConversionCompleted,
+  trackProcessingFailed,
+  trackFileDownloaded,
+  trackRelatedToolClicked,
+} from "@/utils/analytics";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -36,6 +46,11 @@ export default function ImagesToPdfPage() {
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Track tool open on mount
+  useEffect(() => {
+    trackToolOpen("Images to PDF", "conversion");
+  }, []);
 
   const formatBytes = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -69,6 +84,7 @@ export default function ImagesToPdfPage() {
         errors.push(err);
       } else if (!files.some(f => f.name === file.name && f.size === file.size)) {
         validFiles.push(file);
+        trackFileSelected("Images to PDF", "conversion", file.type.split('/')[1] || "image", file.size);
       }
     }
     
@@ -121,6 +137,10 @@ export default function ImagesToPdfPage() {
     setError(null);
     setResult(null);
 
+    const startTime = Date.now();
+    const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+    trackUploadStarted("Images to PDF", "conversion", files.length, totalSize);
+
     try {
       const formData = new FormData();
       files.forEach(file => formData.append("files", file));
@@ -142,10 +162,18 @@ export default function ImagesToPdfPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        const durationMs = Date.now() - startTime;
+        trackProcessingFailed("Images to PDF", "conversion", "server_error", errorData.error);
+        trackUploadCompleted("Images to PDF", "conversion", files.length, durationMs);
         throw new Error(errorData.error || `Conversion failed: ${response.status}`);
       }
 
       const blob = await response.blob();
+
+      const durationMs = Date.now() - startTime;
+      trackUploadCompleted("Images to PDF", "conversion", files.length, durationMs);
+      trackConversionCompleted("Images to PDF", "conversion", "mixed", "pdf", blob.size, durationMs);
+
       setResult({ blob, filename: "images-to-pdf.pdf" });
     } catch (err: any) {
       setError(err.message || "Conversion failed. Please try again.");
@@ -164,6 +192,7 @@ export default function ImagesToPdfPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    trackFileDownloaded("Images to PDF", "conversion", "pdf", result.blob.size);
   };
 
   const reset = () => {

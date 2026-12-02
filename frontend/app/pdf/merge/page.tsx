@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import {
   FileText,
   Download,
@@ -17,6 +17,11 @@ import UnifiedToolHeader from "../../../components/tool/UnifiedToolHeader";
 import ToolActionButton from "../../../components/tool/ToolActionButton";
 import PostProcessingActions from "@/components/tool/PostProcessingActions";
 import { mergePdf } from "../../../utils/api";
+import {
+  trackToolOpen,
+  trackFileSelected,
+  trackFileDownloaded,
+} from "@/utils/analytics";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB (existing PDF limit)
@@ -47,6 +52,11 @@ export default function MergePdfPage() {
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Track tool open on mount
+  useEffect(() => {
+    trackToolOpen("Merge PDF", "pdf-tools");
+  }, []);
 
   const formatBytes = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -81,6 +91,7 @@ export default function MergePdfPage() {
         invalid.push(`${f.name}: ${err}`);
       } else {
         valid.push(f);
+        trackFileSelected("Merge PDF", "pdf-tools", "pdf", f.size);
       }
     }
 
@@ -193,6 +204,7 @@ export default function MergePdfPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    trackFileDownloaded("Merge PDF", "pdf-tools", "pdf", result.blob.size);
   };
 
   const reset = () => {

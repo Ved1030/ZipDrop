@@ -408,6 +408,292 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       { label: "Share files with a 4-character code", href: "/#share-receive" },
     ],
   },
+  "/conversion/pdf-to-jpg": {
+    name: "PDF to JPG",
+    path: "/conversion/pdf-to-jpg",
+    category: "Conversion Tools",
+    applicationCategory: "FileConverter",
+    intro:
+      "Convert PDF pages to high-quality JPG images online free. Choose DPI, page range, quality and grayscale options. Multi-page PDFs download as a ZIP. No login, maximum PDF size 50 MB.",
+    howTo: [
+      "Upload a PDF — Drag and drop a PDF up to 50 MB or browse from your device.",
+      "Set options — Choose DPI (72–300), page range, quality (10–100) and grayscale if needed.",
+      "Download the result — Single page = JPG, multiple pages = ZIP of JPGs.",
+    ],
+    features: [
+      "Adjustable DPI from 72 to 300",
+      "Page range selection (all, specific pages, even/odd)",
+      "Quality slider 10–100 for size vs quality balance",
+      "Grayscale option for smaller files",
+      "Multi-page PDFs delivered as ZIP",
+      "Maximum input size 50 MB, no account required",
+    ],
+    privacy:
+      "PDFs are processed and returned to your browser without permanent storage. Converted images are only sent to another device if you explicitly use the 4-character sharing flow.",
+    faqs: [
+      {
+        question: "Can I convert only specific pages of a PDF?",
+        answer:
+          "Yes. Choose the page range option and enter the pages you want, e.g., '1-3, 5' for pages 1 through 3 and page 5.",
+      },
+      {
+        question: "What DPI should I choose?",
+        answer:
+          "72 DPI is screen quality, 150 DPI is good for documents, 300 DPI is print quality. Higher DPI = larger files.",
+      },
+      {
+        question: "Will a multi-page PDF become one JPG or many?",
+        answer:
+          "Each PDF page becomes a separate JPG image. Multiple pages are delivered together as a ZIP file.",
+      },
+      {
+        question: "Does the converter add a watermark?",
+        answer: "No. ZipDrop does not add watermarks to converted images.",
+      },
+      {
+        question: "Can I convert a PDF on my phone and send the JPGs to my laptop?",
+        answer:
+          "Yes. Convert on your phone and use the 4-character code button on the result screen to send the files to your laptop.",
+      },
+      {
+        question: "Is there a file size limit?",
+        answer: "The PDF to JPG converter accepts PDFs up to 50 MB.",
+      },
+    ],
+    links: [
+      { label: "PDF to PNG", href: "/conversion/pdf-to-png" },
+      { label: "Compress PDF under 100KB", href: "/compress-pdf-under-100kb" },
+      { label: "Merge PDF files online", href: "/pdf/merge" },
+      { label: "Transfer files from phone to laptop", href: "/blog/how-to-transfer-files-phone-to-laptop" },
+    ],
+  },
+  "/conversion/word-to-pdf": {
+    name: "Word to PDF",
+    path: "/conversion/word-to-pdf",
+    category: "Conversion Tools",
+    applicationCategory: "FileConverter",
+    intro:
+      "Convert Word documents (DOCX, DOC) to PDF online free. Preserves fonts, formatting, images and layout. No login, maximum file size 100 MB.",
+    howTo: [
+      "Upload a Word file — Drag and drop a DOCX or DOC file up to 100 MB.",
+      "Convert — ZipDrop processes the document preserving fonts and layout.",
+      "Download the PDF — Open the result in any PDF viewer.",
+    ],
+    features: [
+      "Preserves fonts, formatting, images and layout",
+      "Supports both DOCX and legacy DOC formats",
+      "Standard PDF output accepted everywhere",
+      "No watermark and no sign-up",
+      "Maximum input size 100 MB",
+    ],
+    privacy:
+      "Documents are processed and returned to your browser without permanent storage. Converted PDFs are only sent to another device if you explicitly use the 4-character sharing flow.",
+    faqs: [
+      {
+        question: "Will the PDF look exactly like the Word document?",
+        answer:
+          "ZipDrop preserves fonts, images, tables and layout. Complex documents with unusual fonts may have minor differences if the font is not available on the server.",
+      },
+      {
+        question: "Can I convert DOC files (not just DOCX)?",
+        answer: "Yes. Both .docx and .doc (legacy Word) files are supported.",
+      },
+      {
+        question: "Does the converter add a watermark?",
+        answer: "No. ZipDrop does not add watermarks to converted PDFs.",
+      },
+      {
+        question: "Can I convert on my phone and send the PDF to my laptop?",
+        answer:
+          "Yes. Convert on your phone and use the 4-character code button on the result screen to send the PDF to your laptop.",
+      },
+      {
+        question: "What is the maximum file size?",
+        answer: "The Word to PDF converter accepts files up to 100 MB.",
+      },
+      {
+        question: "Are password-protected Word files supported?",
+        answer: "No. Remove the password before uploading, then convert the unlocked document.",
+      },
+    ],
+    links: [
+      { label: "PDF to Word (DOCX)", href: "/conversion/pdf-to-word" },
+      { label: "Merge PDF files online", href: "/pdf/merge" },
+      { label: "Compress PDF under 100KB", href: "/compress-pdf-under-100kb" },
+      { label: "Transfer files from phone to laptop", href: "/blog/how-to-transfer-files-phone-to-laptop" },
+    ],
+  },
+  "/conversion/images-to-pdf": {
+    name: "Images to PDF",
+    path: "/conversion/images-to-pdf",
+    category: "Conversion Tools",
+    applicationCategory: "FileConverter",
+    intro:
+      "Combine multiple images (JPG, PNG, WEBP, SVG) into a single PDF online free. Choose page size (A4, Letter, fit-to-image), orientation and margin. No login, up to 20 images, 25 MB each.",
+    howTo: [
+      "Add images — Upload up to 20 JPG, PNG, WEBP or SVG files (25 MB each).",
+      "Order and settings — Reorder images, pick page size (A4, Letter, fit-to-image), orientation and margin.",
+      "Download the PDF — Single multi-page PDF ready to share or print.",
+    ],
+    features: [
+      "Combine up to 20 images into one PDF",
+      "Supports JPG, PNG, WEBP and SVG",
+      "Page size: A4, Letter or fit-to-image",
+      "Portrait or landscape orientation",
+      "Adjustable page margin",
+      "Drag-and-drop reordering",
+      "No watermark and no sign-up",
+    ],
+    privacy:
+      "Images are processed and returned to your browser without permanent storage. The combined PDF is only sent to another device if you explicitly use the 4-character sharing flow.",
+    faqs: [
+      {
+        question: "How many images can I combine at once?",
+        answer: "You can add up to 20 images in a single PDF.",
+      },
+      {
+        question: "Which image formats are supported?",
+        answer: "JPG, PNG, WEBP and SVG are all supported. Each image becomes one page in the PDF.",
+      },
+      {
+        question: "Can I reorder the images before creating the PDF?",
+        answer: "Yes. Drag and drop the image thumbnails to change the page order.",
+      },
+      {
+        question: "What page sizes are available?",
+        answer: "A4, US Letter, or fit-to-image (page matches the image dimensions).",
+      },
+      {
+        question: "Does the tool add a watermark?",
+        answer: "No. ZipDrop does not add watermarks to created PDFs.",
+      },
+      {
+        question: "Can I create a PDF on my phone and send it to my laptop?",
+        answer:
+          "Yes. Create the PDF on your phone and use the 4-character code button on the result screen to send it to your laptop.",
+      },
+    ],
+    links: [
+      { label: "PDF to JPG", href: "/conversion/pdf-to-jpg" },
+      { label: "JPG to PDF", href: "/conversion/jpg-to-pdf" },
+      { label: "Compress PDF under 100KB", href: "/compress-pdf-under-100kb" },
+      { label: "Transfer files from phone to laptop", href: "/blog/how-to-transfer-files-phone-to-laptop" },
+    ],
+  },
+  "/pdf/merge": {
+    name: "Merge PDF",
+    path: "/pdf/merge",
+    category: "PDF Tools",
+    applicationCategory: "UtilitiesApplication",
+    intro:
+      "Merge multiple PDF files into one online free. Reorder files by drag-and-drop before merging. No login, up to 10 PDFs, 50 MB each.",
+    howTo: [
+      "Add PDFs — Upload up to 10 PDF files (50 MB each).",
+      "Reorder — Drag and drop to arrange the merge order.",
+      "Download the merged PDF — Single combined PDF ready to use.",
+    ],
+    features: [
+      "Merge up to 10 PDFs into one",
+      "Drag-and-drop reordering",
+      "Preserves all pages, bookmarks and content",
+      "Standard PDF output",
+      "No watermark and no sign-up",
+      "Maximum 50 MB per file",
+    ],
+    privacy:
+      "PDFs are processed and returned to your browser without permanent storage. The merged PDF is only sent to another device if you explicitly use the 4-character sharing flow.",
+    faqs: [
+      {
+        question: "How many PDFs can I merge at once?",
+        answer: "You can merge up to 10 PDF files in a single operation.",
+      },
+      {
+        question: "Can I change the order of the PDFs before merging?",
+        answer: "Yes. Drag and drop the file list to set the exact merge order.",
+      },
+      {
+        question: "Does merging preserve bookmarks and links?",
+        answer: "The merged PDF includes all pages. Bookmark and link preservation depends on the original PDF structure.",
+      },
+      {
+        question: "Does the tool add a watermark?",
+        answer: "No. ZipDrop does not add watermarks to merged PDFs.",
+      },
+      {
+        question: "Can I merge PDFs on my phone and send the result to my laptop?",
+        answer:
+          "Yes. Merge on your phone and use the 4-character code button on the result screen to send the merged PDF to your laptop.",
+      },
+      {
+        question: "What is the maximum file size per PDF?",
+        answer: "Each PDF can be up to 50 MB.",
+      },
+    ],
+    links: [
+      { label: "Split PDF by page range", href: "/pdf/split" },
+      { label: "Organize PDF pages", href: "/pdf/organize" },
+      { label: "Compress PDF under 100KB", href: "/compress-pdf-under-100kb" },
+      { label: "Transfer files from phone to laptop", href: "/blog/how-to-transfer-files-phone-to-laptop" },
+    ],
+  },
+  "/pdf/split": {
+    name: "Split PDF",
+    path: "/pdf/split",
+    category: "PDF Tools",
+    applicationCategory: "UtilitiesApplication",
+    intro:
+      "Split a PDF by page ranges, every N pages, or one page per file online free. Download individual PDFs or a ZIP of all parts. No login, maximum PDF size 50 MB.",
+    howTo: [
+      "Upload a PDF — Add a PDF up to 50 MB.",
+      "Choose split mode — Page ranges (e.g., 1-5, 6-10), every N pages, or every page as a separate file.",
+      "Download — Get individual PDFs or a ZIP containing all parts.",
+    ],
+    features: [
+      "Split by custom page ranges",
+      "Every N pages or every page as separate file",
+      "Download individual PDFs or all in a ZIP",
+      "Preserves original page content and quality",
+      "No watermark and no sign-up",
+      "Maximum input size 50 MB",
+    ],
+    privacy:
+      "PDFs are processed and returned to your browser without permanent storage. Split PDFs are only sent to another device if you explicitly use the 4-character sharing flow.",
+    faqs: [
+      {
+        question: "Can I split a PDF into specific page ranges?",
+        answer:
+          "Yes. Use the 'By Page Ranges' mode and enter ranges like '1-5, 6-10, 11-15' to create separate PDFs for each range.",
+      },
+      {
+        question: "What does 'Every N Pages' do?",
+        answer:
+          "Creates a new PDF every N pages. For example, 'Every 2 Pages' on a 10-page PDF creates 5 PDFs of 2 pages each.",
+      },
+      {
+        question: "Can I download individual split PDFs?",
+        answer: "Yes. Each split part can be downloaded separately, or you can download all parts as a single ZIP file.",
+      },
+      {
+        question: "Does the tool add a watermark?",
+        answer: "No. ZipDrop does not add watermarks to split PDFs.",
+      },
+      {
+        question: "Can I split a PDF on my phone and send the parts to my laptop?",
+        answer:
+          "Yes. Split on your phone and use the 4-character code button on the result screen to send the files to your laptop.",
+      },
+      {
+        question: "What is the maximum PDF size?",
+        answer: "The Split PDF tool accepts PDFs up to 50 MB.",
+      },
+    ],
+    links: [
+      { label: "Merge PDF files online", href: "/pdf/merge" },
+      { label: "Organize PDF pages", href: "/pdf/organize" },
+      { label: "Compress PDF under 100KB", href: "/compress-pdf-under-100kb" },
+      { label: "Transfer files from phone to laptop", href: "/blog/how-to-transfer-files-phone-to-laptop" },
+    ],
+  },
 };
 
 const CATEGORY_BY_PREFIX: Array<{ prefix: string; category: string; applicationCategory: string }> = [

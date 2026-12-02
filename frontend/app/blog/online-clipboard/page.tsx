@@ -4,9 +4,9 @@ import { blogMetadata } from "@/components/BlogArticleShared";
 
 const meta = {
   slug: "online-clipboard",
-  title: "Online Clipboard: Copy and Paste Text Between Devices",
+  title: "Online Clipboard – Share Text Between Devices | ZipDrop",
   description:
-    "An online clipboard lets you move copied text and files from your phone to your PC without messaging yourself. Learn how it works and how to use ZipDrop's free 4-character code clipboard.",
+    "Share text between devices online with ZipDrop. Paste text, get a short code and open it on another device—no account required.",
   published: "2026-11-13",
   modified: "2026-11-14",
   sections: [
@@ -69,6 +69,10 @@ export default function Page() {
       ]}
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdHowTo) }} />
+
+      <p style={{ marginBottom: "16px" }}>
+        <strong>Try it now:</strong> <Link className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</Link>
+      </p>
 
       <h2>What is an online clipboard?</h2>
       <p>
@@ -198,6 +202,10 @@ export default function Page() {
         online clipboard when the devices do not share an ecosystem, when one of
         them is borrowed or managed, or when you explicitly want a &ldquo;send&rdquo; step
         before anything crosses over.
+      </p>
+
+      <p style={{ marginTop: "24px", fontSize: "13px", color: "var(--text-muted)" }}>
+        Last updated: 2026-11-14
       </p>
     </BlogArticle>
   );

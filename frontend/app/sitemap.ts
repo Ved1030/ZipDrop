@@ -30,6 +30,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/compression/png",
     "/compression/webp",
     "/compress-pdf-under-100kb",
+    "/compress-pdf-under-50kb",
+    "/compress-pdf-under-200kb",
+    "/compress-pdf-under-500kb",
+    "/compress-image-to-50kb",
+    "/compress-image-to-100kb",
+    "/compress-image-to-200kb",
   ];
 
   // PDF tools

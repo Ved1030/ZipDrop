@@ -3449,6 +3449,21 @@ async function handleCompression(req, res, format) {
     if (result.stats.warning) {
       res.set("X-Warning", result.stats.warning);
     }
+    if (result.stats.targetAchieved !== undefined) {
+      res.set("X-Target-Achieved", String(result.stats.targetAchieved));
+    }
+    if (result.stats.targetSizeBytes != null) {
+      res.set("X-Target-Size-Bytes", String(result.stats.targetSizeBytes));
+    }
+    if (result.stats.attempts != null) {
+      res.set("X-Attempts", String(result.stats.attempts));
+    }
+    if (result.stats.processingTimeMs != null) {
+      res.set("X-Processing-Time-Ms", String(result.stats.processingTimeMs));
+    }
+    if (result.stats.qualityWarning) {
+      res.set("X-Quality-Warning", result.stats.qualityWarning);
+    }
 
     res.send(result.buffer);
   } catch (error) {

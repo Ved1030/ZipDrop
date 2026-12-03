@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { BaseCompressor } = require('./BaseCompressor');
-const { CompressionError, COMPRESSION_ERROR_CODES, PDF_COMPRESSION_LEVELS } = require('./types');
+const { CompressionError, COMPRESSION_ERROR_CODES, PDF_COMPRESSION_LEVELS, PDF_COMPRESSION_MODES, DEFAULT_COMPRESSION_MODE, DEFAULT_COMPRESSION_LEVEL, targetKbToBytes } = require('./types');
 
 const PDF_COMPRESSOR_SCRIPT = path.join(__dirname, 'pdf_compressor.py');
 
@@ -70,14 +70,32 @@ class PDFCompressor extends BaseCompressor {
       );
     }
 
-    // Get compression level
-    const level = options.level || 'medium';
+    // Get compression mode and level
+    const mode = options.mode && Object.values(PDF_COMPRESSION_MODES).includes(options.mode)
+      ? options.mode
+      : DEFAULT_COMPRESSION_MODE;
+    const level = options.level || DEFAULT_COMPRESSION_LEVEL;
     if (!Object.values(PDF_COMPRESSION_LEVELS).includes(level)) {
       throw new CompressionError(
         `Invalid compression level: ${level}. Must be one of: ${Object.values(PDF_COMPRESSION_LEVELS).join(', ')}`,
         COMPRESSION_ERROR_CODES.INVALID_INPUT
       );
     }
+
+    // Target size (decimal KB -> passed to Python which multiplies by 1,000)
+    let targetKb = null;
+    if (mode === 'target') {
+      targetKb = options.targetKb != null ? Number(options.targetKb) : null;
+      if (!Number.isFinite(targetKb) || targetKb < 1 || targetKb > 10240) {
+        throw new CompressionError(
+          `Invalid target size: must be between 1 and 10240 KB (decimal, 1 KB = 1,000 bytes)`,
+          COMPRESSION_ERROR_CODES.INVALID_INPUT
+        );
+      }
+    }
+
+    const allowGrayscale = options.allowGrayscale === 'true' || options.allowGrayscale === true;
+    const allowExtreme = options.allowExtreme === 'true' || options.allowExtreme === true;
 
     const inputPath = this.generateTempPath('pdf');
     const outputPath = this.generateTempPath('pdf');
@@ -88,12 +106,22 @@ class PDFCompressor extends BaseCompressor {
       await this.checkPDFCompressorToolingCached();
 
       const pythonBin = this.getPythonBin();
-      const result = await this.runCommand(pythonBin, [
+      const gsArgs = [
         PDF_COMPRESSOR_SCRIPT,
         inputPath,
         outputPath,
-        level
-      ], {
+        mode,
+        level,
+      ];
+      if (mode === 'target') {
+        gsArgs.push(String(targetKb));
+      } else {
+        gsArgs.push('');
+      }
+      gsArgs.push(allowGrayscale ? '1' : '0');
+      gsArgs.push(allowExtreme ? '1' : '0');
+
+      const result = await this.runCommand(pythonBin, gsArgs, {
         timeout: 180000,
       });
 
@@ -114,6 +142,7 @@ class PDFCompressor extends BaseCompressor {
         const errorCode = parsed.code === 'PASSWORD_PROTECTED' ? COMPRESSION_ERROR_CODES.PASSWORD_PROTECTED :
                          parsed.code === 'CORRUPTED_FILE' ? COMPRESSION_ERROR_CODES.CORRUPTED_FILE :
                          parsed.code === 'MISSING_DEPENDENCY' ? COMPRESSION_ERROR_CODES.MISSING_DEPENDENCY :
+                         parsed.code === 'TIMEOUT' ? COMPRESSION_ERROR_CODES.TIMEOUT :
                          COMPRESSION_ERROR_CODES.COMPRESSION_FAILED;
         throw new CompressionError(
           parsed.error || 'PDF compression failed',
@@ -133,10 +162,15 @@ class PDFCompressor extends BaseCompressor {
           reductionPercent: parsed.reduction_percent,
           pageCount: parsed.page_count,
           level: parsed.level,
+          mode: parsed.mode,
           method: parsed.method,
           smaller: parsed.smaller,
           warning: parsed.warning,
-          targetAchieved: parsed.target_achieved,
+          targetAchieved: parsed.target_achieved === true,
+          targetSizeBytes: parsed.target_size_bytes,
+          attempts: parsed.attempts,
+          processingTimeMs: parsed.processing_time_ms,
+          qualityWarning: parsed.quality_warning,
           analysis: parsed.analysis,
         },
       };

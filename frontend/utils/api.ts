@@ -390,13 +390,21 @@ export interface CompressionResult {
     bytesSaved: number;
     reductionPercent: number;
     method?: string;
+    mode?: string;
+    level?: string;
     warning?: string;
+    qualityWarning?: string;
     fallbackUsed?: boolean;
     targetAchieved?: boolean;
+    targetBytes?: number;
+    targetSizeBytes?: number;
     pageCount?: number;
     width?: number;
     height?: number;
     progressive?: boolean;
+    quality?: string;
+    attempts?: number;
+    processingTimeMs?: number;
   };
 }
 
@@ -477,7 +485,12 @@ async function compressFile(
     quality: res.headers.get("X-Quality") || undefined,
     method: res.headers.get("X-Compression-Method") || undefined,
     warning: res.headers.get("X-Warning") || undefined,
+    qualityWarning: res.headers.get("X-Quality-Warning") || undefined,
     targetAchieved: res.headers.get("X-Target-Achieved") === "true",
+    targetBytes: parseInt(res.headers.get("X-Target-Size-Bytes") || "0") || undefined,
+    targetSizeBytes: parseInt(res.headers.get("X-Target-Size-Bytes") || "0") || undefined,
+    attempts: parseInt(res.headers.get("X-Attempts") || "0") || undefined,
+    processingTimeMs: parseInt(res.headers.get("X-Processing-Time-Ms") || "0") || undefined,
   };
 
   const durationMs = Date.now() - startTime;
@@ -518,6 +531,7 @@ export const compressPdf = async (
   options: { level?: "low" | "medium" | "high" } = {}
 ): Promise<CompressionResult> => {
   return compressFile("/compress/pdf", file, {
+    mode: "quality",
     level: options.level || "medium",
   });
 };
@@ -590,15 +604,17 @@ function selectTargetResult(
 }
 
 function targetBytesFromKb(targetKb: number): number {
+  // Decimal units: 1 KB = 1,000 bytes
   if (!Number.isFinite(targetKb) || targetKb <= 0) {
     throw new Error("Enter a valid target size in KB");
   }
-  return Math.round(targetKb * 1024);
+  return Math.round(targetKb * 1000);
 }
 
 export const compressPdfToTarget = async (
   file: File,
-  targetKb: number
+  targetKb: number,
+  options: { allowGrayscale?: boolean; allowExtreme?: boolean } = {}
 ): Promise<TargetCompressionResult> => {
   const targetBytes = targetBytesFromKb(targetKb);
   if (file.size <= targetBytes) {
@@ -610,21 +626,21 @@ export const compressPdfToTarget = async (
         compressedSize: file.size,
         bytesSaved: 0,
         reductionPercent: 0,
+        mode: "target",
         targetBytes,
+        targetSizeBytes: targetBytes,
         targetAchieved: true,
+        qualityWarning: "Your PDF already meets the selected target size.",
       },
     };
   }
 
-  const candidates: CompressionResult[] = [];
-  for (const level of ["high", "medium", "low"] as const) {
-    try {
-      candidates.push(await compressPdf(file, { level }));
-    } catch {
-      // Try the next level so one failed strategy does not abort the request.
-    }
-  }
-  return selectTargetResult(candidates, targetBytes);
+  return compressFile("/compress/pdf", file, {
+    mode: "target",
+    targetKb: String(targetKb),
+    allowGrayscale: options.allowGrayscale === true ? "true" : "false",
+    allowExtreme: options.allowExtreme === true ? "true" : "false",
+  });
 };
 
 export const compressImageToTarget = async (

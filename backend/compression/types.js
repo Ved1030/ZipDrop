@@ -32,6 +32,25 @@ const PDF_COMPRESSION_LEVELS = {
   high: 'high',
 };
 
+const PDF_COMPRESSION_MODES = {
+  quality: 'quality',   // Low / Recommended / High (no mandatory target size)
+  target: 'target',     // Target file size in KB (adaptive pipeline)
+};
+
+const DEFAULT_COMPRESSION_MODE = 'quality';
+const DEFAULT_COMPRESSION_LEVEL = 'medium';
+
+const TARGET_PRESETS_KB = [100, 200, 500];
+const MIN_TARGET_KB = 1;
+const MAX_TARGET_KB = 10240;
+
+// Decimal units: 1 KB = 1,000 bytes
+const BYTES_PER_KB = 1000;
+
+function targetKbToBytes(targetKb) {
+  return Math.round(Number(targetKb) * BYTES_PER_KB);
+}
+
 const IMAGE_QUALITY_PRESETS = {
   high: 90,
   balanced: 80,
@@ -88,6 +107,14 @@ module.exports = {
   COMPRESSION_MIME_TYPES,
   COMPRESSION_FORMATS,
   PDF_COMPRESSION_LEVELS,
+  PDF_COMPRESSION_MODES,
+  DEFAULT_COMPRESSION_MODE,
+  DEFAULT_COMPRESSION_LEVEL,
+  TARGET_PRESETS_KB,
+  MIN_TARGET_KB,
+  MAX_TARGET_KB,
+  BYTES_PER_KB,
+  targetKbToBytes,
   IMAGE_QUALITY_PRESETS,
   CompressionError,
   COMPRESSION_ERROR_CODES,

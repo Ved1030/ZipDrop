@@ -469,6 +469,9 @@ export function SuccessDisplay({
 
   // Determine status message based on actual results
   const getStatusMessage = () => {
+    if (targetAchieved === true && isNotSmaller) {
+      return "Your PDF already meets the selected target size.";
+    }
     if (isNotSmaller) {
       return "File is already optimized. No further compression possible.";
     }

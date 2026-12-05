@@ -3,14 +3,14 @@ import PageShell from "@/components/PageShell";
 import { AUTHORS, CONTACT_EMAIL, GITHUB_URL, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "About ZipDrop – Free File Sharing, Conversion & Editing Platform",
+  title: "About ZipDrop – Free File Tools & Sharing",
   description:
     "Learn about ZipDrop: a free, browser-based file utility platform built by Ved Mehta and Virti Panchamia. Share files with a 4-character alphanumeric code, convert 30+ formats, compress PDFs and images, remove backgrounds, and edit documents online — no account needed.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },
   openGraph: {
-    title: "About ZipDrop – Free File Sharing, Conversion & Editing Platform",
+    title: "About ZipDrop – Free File Tools & Sharing",
     description:
       "Learn about ZipDrop: a free file utility platform for sharing, converting, compressing, and editing files online.",
     url: `${SITE_URL}/about`,
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "About ZipDrop – Free File Sharing, Conversion & Editing Platform",
+    title: "About ZipDrop – Free File Tools & Sharing",
     description: "Learn about ZipDrop: free file sharing, conversion, compression, and editing online.",
     images: ["/og-image.png"],
   },

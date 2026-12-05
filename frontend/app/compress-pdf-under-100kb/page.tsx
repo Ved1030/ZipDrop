@@ -5,20 +5,20 @@ import Link from "next/link";
 
 const faqData = [
   {
-    q: "Can every PDF be compressed to under 100KB?",
-    a: "Not always. Very long or image-heavy PDFs may not fit under 100KB without making text unreadable. ZipDrop tries progressively smaller settings and returns the smallest usable result, showing the exact final size on the result screen.",
+    q: "Can every PDF reach 100 KB?",
+    a: "No. The result depends on page count, images and existing compression. If 100 KB would harm readability, ZipDrop shows the smallest validated result instead.",
   },
   {
-    q: "Why do exam portals need a 100KB PDF?",
-    a: "Many SSC, UPSC and university application portals cap file size to keep uploads fast. Check the size limit on the form you are filling in before compressing.",
+    q: "Is text kept in a compressed PDF?",
+    a: "Normal compression keeps the PDF structure when a validated result is available. Optional extreme compression can rasterize pages and may remove selectable text and interactive features.",
   },
   {
-    q: "Can I try 200KB instead of 100KB?",
-    a: "Yes. Switch to the <Link className=\"zd-blog-link\" href=\"/compress-pdf-under-200kb\">200KB</Link> preset inside the tool for a higher-quality result that still fits many form limits. Also available: <Link className=\"zd-blog-link\" href=\"/compress-pdf-under-50kb\">50KB</Link> and <Link className=\"zd-blog-link\" href=\"/compress-pdf-under-500kb\">500KB</Link>.",
+    q: "What target sizes can I choose?",
+    a: "Choose 100 KB, 200 KB, 500 KB or enter a custom KB target in the tool.",
   },
   {
-    q: "Does the compressor add a watermark?",
-    a: "No. ZipDrop does not add watermarks to compressed PDFs.",
+    q: "What if my file is already under 100 KB?",
+    a: "The tool returns the original file unchanged when it already meets the selected target.",
   },
 ];
 

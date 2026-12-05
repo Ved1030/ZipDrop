@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "CSV to Excel Converter – Free Online CSV to XLSX";
+const TITLE = "CSV to Excel Converter – Free Online";
 const DESCRIPTION =
-  "Convert CSV data to Excel spreadsheets online for free with ZipDrop. CSV to XLSX conversion. No account required.";
+  "Convert CSV data to an Excel spreadsheet online with ZipDrop. Download an XLSX file. No account required.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,

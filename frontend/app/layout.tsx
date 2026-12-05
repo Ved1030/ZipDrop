@@ -6,6 +6,7 @@ import Script from "next/script";
 import SiteFooter from "@/components/SiteFooter";
 import SiteSeoAutoContent from "@/components/seo/SiteSeoAutoContent";
 import AutoProcessedFileShareCta from "@/components/seo/ProcessedFileShareCta";
+import InternalTrafficMarker from "@/components/analytics/InternalTrafficMarker";
 import {
   AUTHORS,
   BRAND_DESCRIPTION,
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
 
   title: {
-    default: "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools",
+    default: "ZipDrop – File Sharing, PDF & Image Tools",
     template: "%s | ZipDrop",
   },
 
@@ -75,7 +76,7 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools",
+    title: "ZipDrop – File Sharing, PDF & Image Tools",
     description: SITE_DESCRIPTION,
     url: `${SITE_URL}/`,
     siteName: SITE_NAME,
@@ -93,7 +94,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "ZipDrop – Free File Sharing, PDF, Image & Conversion Tools",
+    title: "ZipDrop – File Sharing, PDF & Image Tools",
     description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
   },
@@ -231,6 +232,7 @@ export default function RootLayout({
       </head>
 
       <body>
+        <InternalTrafficMarker />
         {adsenseClient && (
           <Script
             id="google-adsense"

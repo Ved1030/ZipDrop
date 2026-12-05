@@ -396,6 +396,7 @@ export interface CompressionResult {
     qualityWarning?: string;
     fallbackUsed?: boolean;
     targetAchieved?: boolean;
+    targetStatus?: "reached" | "reached_below_window" | "not_reached";
     targetBytes?: number;
     targetSizeBytes?: number;
     pageCount?: number;
@@ -405,6 +406,8 @@ export interface CompressionResult {
     quality?: string;
     attempts?: number;
     processingTimeMs?: number;
+    tierUsed?: string;
+    selectableTextPreserved?: boolean;
   };
 }
 
@@ -472,11 +475,17 @@ async function compressFile(
 
   const blob = await res.blob();
   
+  const reportedOriginalSize = parseInt(res.headers.get("X-Original-Size") || "0");
+  // The Blob is what will actually be downloaded.  Prefer its byte count to
+  // any transport header so the result card cannot report a stale/mismatched size.
+  const actualCompressedSize = blob.size;
   const stats = {
-    originalSize: parseInt(res.headers.get("X-Original-Size") || "0"),
-    compressedSize: parseInt(res.headers.get("X-Compressed-Size") || "0"),
-    bytesSaved: parseInt(res.headers.get("X-Bytes-Saved") || "0"),
-    reductionPercent: parseFloat(res.headers.get("X-Reduction-Percent") || "0"),
+    originalSize: reportedOriginalSize,
+    compressedSize: actualCompressedSize,
+    bytesSaved: reportedOriginalSize - actualCompressedSize,
+    reductionPercent: reportedOriginalSize > 0
+      ? Number((((reportedOriginalSize - actualCompressedSize) / reportedOriginalSize) * 100).toFixed(2))
+      : 0,
     pageCount: parseInt(res.headers.get("X-Page-Count") || "0") || undefined,
     width: parseInt(res.headers.get("X-Width") || "0") || undefined,
     height: parseInt(res.headers.get("X-Height") || "0") || undefined,
@@ -484,13 +493,36 @@ async function compressFile(
     mode: res.headers.get("X-Compression-Mode") || undefined,
     quality: res.headers.get("X-Quality") || undefined,
     method: res.headers.get("X-Compression-Method") || undefined,
-    warning: res.headers.get("X-Warning") || undefined,
-    qualityWarning: res.headers.get("X-Quality-Warning") || undefined,
+    warning: (() => {
+      const encoded = res.headers.get("X-Warning-Base64");
+      if (encoded && typeof window !== "undefined") {
+        try {
+          return decodeURIComponent(Array.from(atob(encoded), (char) =>
+            `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`
+          ).join(""));
+        } catch { /* use the safe ASCII fallback */ }
+      }
+      return res.headers.get("X-Warning") || undefined;
+    })(),
+    qualityWarning: (() => {
+      const encoded = res.headers.get("X-Quality-Warning-Base64");
+      if (encoded && typeof window !== "undefined") {
+        try {
+          return decodeURIComponent(Array.from(atob(encoded), (char) =>
+            `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`
+          ).join(""));
+        } catch { /* use the safe ASCII fallback */ }
+      }
+      return res.headers.get("X-Quality-Warning") || undefined;
+    })(),
     targetAchieved: res.headers.get("X-Target-Achieved") === "true",
+    targetStatus: res.headers.get("X-Target-Status") as "reached" | "reached_below_window" | "not_reached" | undefined,
     targetBytes: parseInt(res.headers.get("X-Target-Size-Bytes") || "0") || undefined,
     targetSizeBytes: parseInt(res.headers.get("X-Target-Size-Bytes") || "0") || undefined,
     attempts: parseInt(res.headers.get("X-Attempts") || "0") || undefined,
     processingTimeMs: parseInt(res.headers.get("X-Processing-Time-Ms") || "0") || undefined,
+    tierUsed: res.headers.get("X-Compression-Tier") || undefined,
+    selectableTextPreserved: res.headers.get("X-Selectable-Text-Preserved") === "true",
   };
 
   const durationMs = Date.now() - startTime;
@@ -635,12 +667,21 @@ export const compressPdfToTarget = async (
     };
   }
 
-  return compressFile("/compress/pdf", file, {
+  const result = await compressFile("/compress/pdf", file, {
     mode: "target",
     targetKb: String(targetKb),
     allowGrayscale: options.allowGrayscale === true ? "true" : "false",
     allowExtreme: options.allowExtreme === true ? "true" : "false",
   });
+  return {
+    ...result,
+    stats: {
+      ...result.stats,
+      targetBytes,
+      targetSizeBytes: targetBytes,
+      targetAchieved: result.stats.compressedSize <= targetBytes,
+    },
+  };
 };
 
 export const compressImageToTarget = async (

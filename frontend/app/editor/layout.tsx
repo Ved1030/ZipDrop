@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Online Word Editor – Edit DOCX Documents Free | ZipDrop";
+const TITLE = "Edit Word (DOCX) Online Free – No Sign-up";
 const DESCRIPTION =
   "Edit Word (DOCX) documents online for free. Open a file, make changes in your browser and download it—no account required.";
 
@@ -64,7 +64,7 @@ export default function EditorLayout({
 }) {
   return (
     <>
-      <h1 style={{ display: "none" }}>Online Word Editor</h1>
+      <h1 style={{ display: "none" }}>Edit Word DOCX Online</h1>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

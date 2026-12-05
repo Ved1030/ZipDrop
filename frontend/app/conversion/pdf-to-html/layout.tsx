@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "PDF to HTML Converter – Free Online, Layout Preserved";
+const TITLE = "PDF to HTML Converter – Free Online";
 const DESCRIPTION =
-  "Convert PDF to structured HTML with layout preservation online for free with ZipDrop. No account required.";
+  "Convert PDF to HTML online with ZipDrop. Download HTML generated from your PDF document. No account required.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,

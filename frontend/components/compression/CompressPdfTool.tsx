@@ -24,6 +24,7 @@ import {
   trackFileSelected,
   trackFileDownloaded,
 } from "@/utils/analytics";
+import { track as trackGa4 } from "@/lib/analytics";
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const ACCEPT = ".pdf";
@@ -39,7 +40,7 @@ const levelOptions = [
   { value: "high", label: "High", description: "Aggressive — stronger downsampling, lower JPEG quality" },
 ];
 
-const modeOptions = [
+const modeOptions: Array<{ value: "target" | "level"; label: string; description: string }> = [
   { value: "target", label: "Target File Size", description: "Compress to 100 KB, 200 KB, 500 KB or a custom KB target" },
   { value: "level", label: "Compression Level", description: "Low, Recommended or High — no mandatory target size" },
 ];
@@ -98,10 +99,12 @@ export default function CompressPdfTool({
     multiple: false,
     validateFile,
     onFilesChange: (newFiles) => {
-      if (newFiles.length === 0) {
-        setResult(null);
-        setStage(null);
-      } else if (newFiles[0]) {
+      // A replacement upload must never inherit a previous download/result or
+      // notification state, even when there is still exactly one file.
+      setResult(null);
+      setStage(null);
+      setError(null);
+      if (newFiles[0]) {
         trackFileSelected("Compress PDF", "compression", "pdf", newFiles[0].size);
       }
     },
@@ -117,6 +120,10 @@ export default function CompressPdfTool({
     setResult(null);
 
     try {
+      trackGa4("compress_pdf_start", { mode, target_kb: targetKb ?? 0 });
+      if (mode === "target" && targetKb) {
+        trackGa4("target_size_selected", { sizeBucket: targetKb <= 100 ? "up-to-100kb" : targetKb <= 500 ? "101-500kb" : "over-500kb" });
+      }
       setStage("Analyzing PDF structure and images…");
       const compressed = mode === "target"
         ? await compressPdfToTarget(file.file, targetKb!, {
@@ -127,6 +134,7 @@ export default function CompressPdfTool({
 
       setStage(null);
       setResult(compressed);
+      trackGa4("compress_pdf_success", { target_achieved: compressed.stats.targetAchieved ?? false });
     } catch (err) {
       setStage(null);
       setError(err instanceof Error ? err.message : "Compression failed. Please try again.");
@@ -146,6 +154,7 @@ export default function CompressPdfTool({
     anchor.remove();
     URL.revokeObjectURL(url);
     trackFileDownloaded("Compress PDF", "compression", "pdf", result.blob.size);
+    trackGa4("download_click", { tool: "compress_pdf" });
   };
 
   const reset = () => {
@@ -159,13 +168,21 @@ export default function CompressPdfTool({
 
   const isTargetMode = mode === "target";
   const hasTarget = isTargetMode && targetKb != null && targetKb > 0;
+  const requiredReduction = file && hasTarget
+    ? Math.max(0, 1 - ((targetKb! * 1000) / file.file.size))
+    : 0;
+  const feasibilityWarning = requiredReduction > 0.9
+    ? "Substantial quality loss may be required for this target."
+    : requiredReduction >= 0.7
+      ? "Significant compression may be required for this target."
+      : null;
 
   const header = (
     <UnifiedToolHeader
       breadcrumbs={breadcrumbItems}
       backHref="/compression"
       icon={<FileText size={28} strokeWidth={2} />}
-      title="Compress PDF"
+      title={defaultTargetKb === 100 ? "Compress PDF to 100KB" : "Compress PDF"}
       description="Compress PDF to 100 KB, 200 KB or 500 KB for exam and college uploads, or choose Low, Recommended and High compression. No login and no watermark."
     />
   );
@@ -324,10 +341,17 @@ export default function CompressPdfTool({
         </label>
       </div>
       {hasTarget && (
-        <p style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: "12px" }}>
-          ZipDrop will automatically search resolution and quality settings to reach {targetKb} KB
-          (1 KB = 1,000 bytes). Output is verified byte-for-byte against the target.
-        </p>
+        <>
+          <p style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: feasibilityWarning ? "5px" : "12px" }}>
+            ZipDrop will automatically search resolution and quality settings to reach {targetKb} KB
+            (1 KB = 1,000 bytes). Output is verified byte-for-byte against the target.
+          </p>
+          {feasibilityWarning && (
+            <p style={{ fontSize: "11px", color: "var(--warning)", margin: "0 0 12px" }}>
+              {feasibilityWarning}
+            </p>
+          )}
+        </>
       )}
       <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
         <label
@@ -521,7 +545,7 @@ export default function CompressPdfTool({
   const targetAchieved = stats?.targetAchieved;
   const targetNotAchieved = isTargetMode && targetAchieved === false;
 
-  const resultPanel = result && (
+  const resultPanel = result && stats && (
     <>
       <SuccessDisplay
         originalSize={stats.originalSize}
@@ -537,6 +561,7 @@ export default function CompressPdfTool({
         formatBytes={formatBytes}
         warning={stats.warning || stats.qualityWarning}
         targetAchieved={targetAchieved}
+        mode={stats.mode}
         level={level}
         extraStats={
           <>

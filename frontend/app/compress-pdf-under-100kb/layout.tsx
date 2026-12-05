@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Compress PDF Under 100KB Online Free – No Watermark | ZipDrop";
+const TITLE = "Compress PDF to 100KB Online – Free, No Sign-up";
 const DESCRIPTION =
-  "Reduce a PDF to under 100 KB for SSC, UPSC and college portal uploads. Pick the 100 KB preset, compress your PDF and download the result free without login or watermark.";
+  "Reduce a PDF to 100 KB or less for forms and portals. Pick a target size; if it can't stay readable, we show the smallest possible size. Free.";
 const PAGE_PATH = "/compress-pdf-under-100kb";
 const URL = `https://www.getzipdrop.com${PAGE_PATH}`;
 

@@ -3,7 +3,7 @@ import PageShell from "@/components/PageShell";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Contact ZipDrop – Feedback, Bug Reports & Privacy Requests",
+  title: "Contact ZipDrop – Feedback & Support",
   description:
     "Contact ZipDrop for feedback, bug reports, privacy requests, and file deletion requests. Email us at mehtaved12@gmail.com with details about your transfer.",
   alternates: {

@@ -3,7 +3,7 @@ import PageShell from "@/components/PageShell";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Terms of Use – ZipDrop File Sharing & Tools",
+  title: "Terms of Use – File Sharing & Tools",
   description:
     "The terms that apply when you use ZipDrop: acceptable use, file limits, storage and retention, and the limits of the service. Free file utility platform terms.",
   alternates: {

@@ -481,6 +481,13 @@ const corsOptions = {
     "X-Quality",
     "X-Compression-Method",
     "X-Warning",
+    "X-Warning-Base64",
+    "X-Quality-Warning",
+    "X-Quality-Warning-Base64",
+    "X-Target-Status",
+    "X-Compression-Engine",
+    "X-Compression-Tier",
+    "X-Selectable-Text-Preserved",
     "X-Total-Files",
     "X-Successful",
     "X-Failed",
@@ -3383,6 +3390,25 @@ app.get("/health/compression", async (req, res) => {
 });
 
 /* Generic compression endpoint */
+function setSafeCompressionHeader(res, name, value, { preserveUnicode = false } = {}) {
+  if (value === undefined || value === null) return;
+  const original = String(value);
+  const safe = original
+    .replace(/[\r\n\u0000-\u001F\u007F-\uFFFF]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Fail closed before Express writes a response: this catches every dynamic
+  // compression header in tests and prevents another late HTTP 500.
+  require("http").validateHeaderValue(name, safe);
+  res.set(name, safe);
+  if (preserveUnicode && safe !== original) {
+    const metadataName = `${name}-Base64`;
+    const encoded = Buffer.from(original, "utf8").toString("base64");
+    require("http").validateHeaderValue(metadataName, encoded);
+    res.set(metadataName, encoded);
+  }
+}
+
 async function handleCompression(req, res, format) {
   try {
     if (!req.file) {
@@ -3435,22 +3461,31 @@ async function handleCompression(req, res, format) {
       res.set("X-Height", result.stats.height);
     }
     if (result.stats.level) {
-      res.set("X-Compression-Level", result.stats.level);
+      setSafeCompressionHeader(res, "X-Compression-Level", result.stats.level);
     }
     if (result.stats.mode) {
-      res.set("X-Compression-Mode", result.stats.mode);
+      setSafeCompressionHeader(res, "X-Compression-Mode", result.stats.mode);
     }
     if (result.stats.quality) {
-      res.set("X-Quality", result.stats.quality);
+      setSafeCompressionHeader(res, "X-Quality", result.stats.quality);
+    }
+    if (result.stats.engine) {
+      setSafeCompressionHeader(res, "X-Compression-Engine", result.stats.engine);
     }
     if (result.stats.method) {
-      res.set("X-Compression-Method", result.stats.method);
+      setSafeCompressionHeader(res, "X-Compression-Method", result.stats.method, { preserveUnicode: true });
+    }
+    if (result.stats.validation && result.stats.validation.valid !== undefined) {
+      res.set("X-Validation-Valid", String(result.stats.validation.valid));
     }
     if (result.stats.warning) {
-      res.set("X-Warning", result.stats.warning);
+      setSafeCompressionHeader(res, "X-Warning", result.stats.warning, { preserveUnicode: true });
     }
     if (result.stats.targetAchieved !== undefined) {
       res.set("X-Target-Achieved", String(result.stats.targetAchieved));
+    }
+    if (result.stats.targetStatus) {
+      setSafeCompressionHeader(res, "X-Target-Status", result.stats.targetStatus);
     }
     if (result.stats.targetSizeBytes != null) {
       res.set("X-Target-Size-Bytes", String(result.stats.targetSizeBytes));
@@ -3462,7 +3497,13 @@ async function handleCompression(req, res, format) {
       res.set("X-Processing-Time-Ms", String(result.stats.processingTimeMs));
     }
     if (result.stats.qualityWarning) {
-      res.set("X-Quality-Warning", result.stats.qualityWarning);
+      setSafeCompressionHeader(res, "X-Quality-Warning", result.stats.qualityWarning, { preserveUnicode: true });
+    }
+    if (result.stats.tierUsed) {
+      setSafeCompressionHeader(res, "X-Compression-Tier", result.stats.tierUsed);
+    }
+    if (result.stats.selectableTextPreserved !== undefined) {
+      res.set("X-Selectable-Text-Preserved", String(result.stats.selectableTextPreserved));
     }
 
     res.send(result.buffer);

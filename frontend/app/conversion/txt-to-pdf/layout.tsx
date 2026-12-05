@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Text to PDF Converter – Free Online TXT to PDF";
+const TITLE = "TXT to PDF Converter – Free Online";
 const DESCRIPTION =
-  "Convert plain text files to PDF documents online for free with ZipDrop. TXT to PDF conversion. No account required.";
+  "Convert TXT files to PDF online with ZipDrop. Download a PDF version of your plain-text document. No account required.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,

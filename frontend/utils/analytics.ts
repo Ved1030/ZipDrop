@@ -47,6 +47,9 @@ export function trackEvent(eventName: EventName, params: EventParams = {}): void
   if (!gtag) return;
 
   const sanitizedParams = sanitizeParams(params);
+  if (window.localStorage.getItem("zd_internal") === "1") {
+    sanitizedParams.traffic_type = "internal";
+  }
   gtag("event", eventName, sanitizedParams);
   getDataLayer().push({ event: eventName, ...sanitizedParams });
 }

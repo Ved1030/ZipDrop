@@ -3,9 +3,9 @@ import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { toolMetadata } from "@/lib/seo";
 
 const PAGE_PATH = "/compression/pdf";
-const TITLE = "Compress PDF Online Free – Reduce to 100KB, 200KB, 500KB (No Watermark)";
+const TITLE = "Compress PDF Online Free – Set Any Target Size";
 const DESCRIPTION =
-  "Compress PDF files online for free with ZipDrop. Target size presets for 100 KB, 200 KB, 500 KB, or Low/Recommended/High compression levels. No login, no watermark, max 100 MB.";
+  "Compress PDF files online with a custom target size or Low, Recommended and High settings. Choose 100 KB, 200 KB, 500 KB or another target.";
 const URL = `${SITE_URL}${PAGE_PATH}`;
 
 export const metadata: Metadata = toolMetadata({

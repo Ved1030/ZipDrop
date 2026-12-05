@@ -5,7 +5,8 @@ export function track(event: string, params: Params = {}) {
   const g = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
   if (typeof g !== "function") return;
   try {
-    g("event", event, params);
+    const internal = window.localStorage.getItem("zd_internal") === "1";
+    g("event", event, { ...params, ...(internal ? { traffic_type: "internal" } : {}) });
   } catch {
     /* never break the app */
   }

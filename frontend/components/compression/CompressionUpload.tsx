@@ -36,9 +36,9 @@ export function useCompressionUpload({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const formatBytes = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1000) return `${bytes} B`;
+    if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(1)} KB`;
+    return `${(bytes / (1000 * 1000)).toFixed(1)} MB`;
   };
 
   const getFormatFromFile = (file: File): string => {
@@ -286,9 +286,9 @@ export function FilePreview({ file, index, onRemove, onReplace, showReplace = fa
           marginTop: "2px",
           margin: 0,
         }}>
-          {file.format.toUpperCase()} • {file.size > 1024 * 1024 
-            ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` 
-            : `${(file.size / 1024).toFixed(1)} KB`}
+          {file.format.toUpperCase()} • {file.size >= 1000 * 1000
+            ? `${(file.size / (1000 * 1000)).toFixed(1)} MB`
+            : `${(file.size / 1000).toFixed(1)} KB`}
         </p>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -442,6 +442,7 @@ interface SuccessDisplayProps {
   warning?: string;
   fallbackUsed?: boolean;
   targetAchieved?: boolean;
+  mode?: "target" | "quality" | string;
   level?: string;
 }
 
@@ -462,33 +463,30 @@ export function SuccessDisplay({
   warning,
   fallbackUsed,
   targetAchieved,
-  level,
+  mode,
 }: SuccessDisplayProps) {
   const isNotSmaller = bytesSaved <= 0;
   const showWarning = warning || isNotSmaller || fallbackUsed;
 
   // Determine status message based on actual results
   const getStatusMessage = () => {
-    if (targetAchieved === true && isNotSmaller) {
+    if (mode === "target" && targetAchieved === true && isNotSmaller) {
       return "Your PDF already meets the selected target size.";
     }
     if (isNotSmaller) {
-      return "File is already optimized. No further compression possible.";
+      return "No smaller safe result was produced; the original file is ready to download.";
     }
-    if (targetAchieved === false && level) {
-      return "Best possible compression achieved";
+    if (mode === "target" && targetAchieved === false) {
+      return "Requested target was not reached; the smallest safe result is ready.";
     }
-    if (targetAchieved === true) {
-      return "Processing complete";
-    }
-    return "Processing complete";
+    return bytesSaved > 0 ? "Compression complete" : "Processing complete";
   };
 
   const getStatusColor = () => {
     if (isNotSmaller) {
       return { bg: "var(--warning-light)", border: "1px solid rgba(214,158,46,0.24)", color: "var(--warning)", icon: <Info size={20} /> };
     }
-    if (targetAchieved === false && level) {
+    if (mode === "target" && targetAchieved === false) {
       return { bg: "var(--teal-light)", border: "1px solid rgba(7,140,145,0.24)", color: "var(--primary-teal)", icon: <Check size={20} /> };
     }
     return { bg: "var(--teal-light)", border: "1px solid rgba(7,140,145,0.24)", color: "var(--primary-teal)", icon: <Check size={20} /> };
@@ -637,7 +635,7 @@ export function SuccessDisplay({
             Reduction
           </p>
           <p style={{ fontSize: "18px", fontWeight: 700, color: isNotSmaller ? "var(--text-secondary)" : "var(--primary-teal)", margin: 0, fontFamily: "var(--font-mono)" }}>
-            {isNotSmaller ? "0.0%" : reductionPercent.toFixed(1)}%
+            {isNotSmaller ? "0.0%" : reductionPercent < 0.1 ? reductionPercent.toFixed(2) : reductionPercent.toFixed(1)}%
           </p>
         </div>
       </div>

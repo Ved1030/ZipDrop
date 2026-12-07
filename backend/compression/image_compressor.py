@@ -256,6 +256,7 @@ def compress_jpg_pillow(input_path, output_path, quality=80, optimize=True, prog
             "width": image.width,
             "height": image.height,
             "method": "pillow",
+            "progressive": bool(progressive),
             "original_size": original_size,
             "compressed_size": compressed_size,
             "bytes_saved": original_size - compressed_size,
@@ -664,6 +665,8 @@ def compress_image(input_path, output_path, input_format, output_format, quality
         result['output_format'] = output_format
         result['quality'] = quality
         result['lossless'] = lossless
+        if output_format in ('jpg', 'jpeg'):
+            result['progressive'] = bool(progressive)
 
         # If output is larger than input, note it
         if 'original_size' in result and 'compressed_size' in result:

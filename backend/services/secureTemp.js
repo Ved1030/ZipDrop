@@ -113,7 +113,8 @@ class SecureTempFileManager {
         for (let pass = 0; pass < passes; pass++) {
           const randomData = require('crypto').randomBytes(fileSize);
           fs.writeFileSync(filePath, randomData, { mode: 0o600 });
-          fs.fdatasyncSync(fs.openSync(filePath, 'r+'));
+          const fd = fs.openSync(filePath, 'r+');
+          try { fs.fdatasyncSync(fd); } finally { fs.closeSync(fd); }
         }
       }
       

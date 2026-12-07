@@ -32,8 +32,8 @@ export default function TextShare() {
       const data = await shareText(text);
       setCode(data.code);
       setExpiresAt(Date.now() + 15 * 60 * 1000); setRemainingMs(15 * 60 * 1000);
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || "Share failed. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Share failed. Please try again.");
     } finally { setLoading(false); }
   };
 

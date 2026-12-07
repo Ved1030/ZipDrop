@@ -50,3 +50,13 @@ backend/server*.txt
 backend/converters/test_*
 /test_pdfs
 .aider*
+# Temporary testing and verification artifacts
+frontend/.next-*/
+tmp-test/
+.qwen/
+
+# Generated PDF benchmark artifacts
+tools/pdf-bench/outputs/
+tools/pdf-bench/results.csv
+tools/pdf-bench/results.md
+tools/pdf-bench/profile_report.md

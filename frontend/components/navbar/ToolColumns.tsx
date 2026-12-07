@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { ToolCategory, Tool, ToolGroup } from "@/data/toolCategories";
+import { TOOL_REGISTRY } from "@/config/toolRegistry";
+import { matchesToolPath, toolCategoryForPath } from "./navigation";
 
 interface ToolColumnsProps {
   category: ToolCategory;
+  pathname: string | null;
+  onNavigate: () => void;
 }
 
-function ToolItem({ tool }: { tool: Tool }) {
+function ToolItem({ tool, active, onNavigate }: { tool: Tool; active: boolean; onNavigate: () => void }) {
   const iconColor = tool.iconColor || "var(--text-muted)";
   if (!tool.available) {
     return (
@@ -44,6 +48,9 @@ function ToolItem({ tool }: { tool: Tool }) {
   return (
     <Link
       href={tool.href}
+      className="mega-menu-tool-link"
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
       style={{
         display: "flex",
         alignItems: "center",
@@ -51,18 +58,8 @@ function ToolItem({ tool }: { tool: Tool }) {
         padding: "8px 12px",
         borderRadius: "8px",
         textDecoration: "none",
-        color: "var(--text-secondary)",
         fontSize: "13px",
         fontWeight: 400,
-        transition: "all 0.15s ease",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = "var(--teal-light)";
-        e.currentTarget.style.color = "var(--primary-teal)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundColor = "transparent";
-        e.currentTarget.style.color = "var(--text-secondary)";
       }}
     >
       {tool.icon && (
@@ -75,7 +72,7 @@ function ToolItem({ tool }: { tool: Tool }) {
   );
 }
 
-function ToolColumn({ group }: { group: ToolGroup }) {
+function ToolColumn({ group, activeTool, onNavigate }: { group: ToolGroup; activeTool?: Tool; onNavigate: () => void }) {
   return (
     <div style={{ flex: 1, minWidth: "180px", maxWidth: "220px" }}>
       <div style={{ marginBottom: "12px", padding: "8px 12px", background: "var(--teal-light)", borderRadius: "8px" }}>
@@ -85,19 +82,29 @@ function ToolColumn({ group }: { group: ToolGroup }) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
         {group.tools.map((tool) => (
-          <ToolItem key={tool.id} tool={tool} />
+          <ToolItem key={tool.id} tool={tool} active={tool === activeTool} onNavigate={onNavigate} />
         ))}
       </div>
     </div>
   );
 }
 
-export function ToolColumns({ category }: ToolColumnsProps) {
+export function ToolColumns({ category, pathname, onNavigate }: ToolColumnsProps) {
+  let groups = category.groups;
+  let activeTool = pathname ? groups.flatMap(({tools}) => tools)
+    .find(({href, available}) => available && matchesToolPath(pathname, href)) : undefined;
+  if (!activeTool && pathname && toolCategoryForPath(pathname) === category.id) {
+    const registered = TOOL_REGISTRY.find(({href}) => matchesToolPath(pathname, href));
+    if (registered) {
+      activeTool = { ...registered, available: true };
+      groups = [{ title: "Current tool", tools: [activeTool] }, ...groups];
+    }
+  }
   return (
     <div className="mega-menu-tool-columns">
       <div style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
-        {category.groups.map((group) => (
-          <ToolColumn key={group.title} group={group} />
+        {groups.map((group) => (
+          <ToolColumn key={group.title} group={group} activeTool={activeTool} onNavigate={onNavigate} />
         ))}
       </div>
     </div>

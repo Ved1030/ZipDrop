@@ -152,6 +152,7 @@ class JPGCompressor extends BaseCompressor {
           width: parsed.width,
           height: parsed.height,
           quality: parsed.quality,
+          progressive: parsed.progressive === true,
           method: parsed.method,
           smaller: parsed.smaller,
           warning: parsed.warning,

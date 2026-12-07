@@ -6,6 +6,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
 import FontFamily from "@tiptap/extension-font-family";
 import { useEffect, useState, useCallback } from "react";
+import { isShareCode } from "@/lib/sharePolicy";
 
 const FontSize = TextStyle.extend({
   addAttributes() {
@@ -122,7 +123,6 @@ export default function DocEditor({
 
   async function handleResend() {
     if (!editor) return;
-    const code = defaultRecipientCode || "0000";
     setSending(true);
     try {
       const html = editor.getHTML();
@@ -139,14 +139,15 @@ export default function DocEditor({
       const outName = filename.replace(/\.[^.]+$/, "") + "_edited." + ext;
       const fd = new FormData();
       fd.append("file", outBlob, outName);
-      fd.append("recipientCode", code);
+      if (isShareCode(defaultRecipientCode)) fd.append("recipientCode", defaultRecipientCode);
       const sendRes = await fetch("/api/send", {
         method: "POST",
         body: fd,
       });
       if (!sendRes.ok) throw new Error(`Send failed: ${sendRes.status}`);
       setSynced(true);
-      alert("Sent successfully!");
+      const result = await sendRes.json();
+      alert(`Sent successfully. Share code: ${result.code}`);
     } catch (err: any) {
       console.error("Resend error:", err);
       alert("Send failed: " + err.message);

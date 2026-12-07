@@ -64,7 +64,7 @@ export default function TermsPage() {
         <ul>
           <li>ZipDrop is free to use and requires no account.</li>
           <li>
-            You can upload up to 10 files per transfer (1 GB combined).
+            You can upload files up to 1 GB combined per transfer.
           </li>
           <li>
             Each upload produces a 4-character alphanumeric code. Anyone who enters that code can

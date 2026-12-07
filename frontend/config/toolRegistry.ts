@@ -1,6 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import { FileDown, Image as ImageIcon, Share2, Zap } from "lucide-react";
 import { TOOL_CATEGORIES, type Tool } from "@/data/toolCategories";
+import { textTools } from "@/config/textTools";
+import { utilityTools, utilityRecommendations } from "@/config/utilityTools";
 
 export type ToolFormat =
   | "pdf"
@@ -28,6 +30,8 @@ export type ToolCategoryId =
   | "document"
   | "compression"
   | "editing"
+  | "text"
+  | "utility"
   | "sharing";
 
 export interface RegisteredTool {
@@ -51,6 +55,10 @@ interface ToolMetadata {
 }
 
 const TOOL_METADATA: Record<string, ToolMetadata> = {
+  ...Object.fromEntries(textTools.map((tool) => [tool.id, {
+    category: "text" as const, inputFormats: ["txt"] as const, outputFormats: ["txt"] as const,
+    relatedToolIds: tool.recommendedTools,
+  }])),
   "pdf-to-word": {
     category: "document",
     inputFormats: ["pdf"],
@@ -213,6 +221,14 @@ const TOOL_METADATA: Record<string, ToolMetadata> = {
     outputFormats: ["pdf"],
     relatedToolIds: ["pdf-to-html", "word-to-html", "compress-pdf", "merge-pdf", "split-pdf", "pdf-to-word"],
   },
+  "unlock-pdf": {
+    category: "pdf", inputFormats: ["pdf"], outputFormats: ["pdf"],
+    relatedToolIds: ["merge-pdf", "split-pdf", "pdf-to-word", "organize-pdf"],
+  },
+  "protect-pdf": {
+    category: "pdf", inputFormats: ["pdf"], outputFormats: ["pdf"],
+    relatedToolIds: ["merge-pdf", "split-pdf", "pdf-to-word", "organize-pdf"],
+  },
   "merge-pdf": {
     category: "pdf",
     inputFormats: ["pdf"],
@@ -285,6 +301,12 @@ const TOOL_METADATA: Record<string, ToolMetadata> = {
     outputFormats: [],
     relatedToolIds: ["compress-pdf", "compress-image", "pdf-to-word", "remove-background", "merge-pdf", "word-editor"],
   },
+  ...Object.fromEntries(utilityTools.map(({id}) => [id, {
+    category: "utility" as const,
+    inputFormats: id === "password-generator" ? [] : ["txt"] as const,
+    outputFormats: ["txt"] as const,
+    relatedToolIds: utilityRecommendations[id],
+  }])),
 };
 
 const EXTRA_TOOLS: Tool[] = [

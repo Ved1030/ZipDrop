@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """ZipDrop PDF compression engine backed by PyMuPDF rewrite_images().
 
-Activated with ZIPDROP_PDF_ENGINE=mupdf.  The engine replaces the broken
+Default for PDF presets. Also selected explicitly with ZIPDROP_PDF_ENGINE=mupdf.
+This engine replaces the broken
 manual image-stream V2 path with PyMuPDF's built-in image rewriting plus a
 page-by-page visual validation pass.
 
@@ -22,6 +23,7 @@ ZipDrop.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import logging
 import math
@@ -31,6 +33,7 @@ import shutil
 import sys
 import tempfile
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Optional
@@ -74,7 +77,7 @@ def _sha256_file(path: str) -> str:
 
 
 def _cache_key(source_hash: str, mode: str, level: str, target_bytes: Optional[int],
-               allow_grayscale: bool, allow_extreme: bool) -> str:
+               allow_grayscale: bool, allow_extreme: bool, target_priority=False) -> str:
     # Include every option that can affect bytes or validation semantics.  A
     # target is deliberately part of the key: a result suitable for 500 KB is
     # not necessarily the best validated result for 100 KB.
@@ -88,6 +91,10 @@ def _cache_key(source_hash: str, mode: str, level: str, target_bytes: Optional[i
         "grayscale": bool(allow_grayscale),
         "extreme": bool(allow_extreme),
     }
+    if target_priority:
+        payload["target_priority"] = "byte-budget-v2"
+    if mode == "quality":
+        payload["quality_profiles"] = "lossless-native-v1"
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
 
@@ -97,6 +104,9 @@ def _prune_cache() -> None:
         now = time.time()
         entries = []
         for name in os.listdir(CACHE_ROOT):
+            if name.endswith(".tmp"):
+                _expire_cache_stage(CACHE_ROOT, name, now)
+                continue
             if not name.endswith(".json"):
                 continue
             meta_path = os.path.join(CACHE_ROOT, name)
@@ -126,30 +136,54 @@ def _restore_cached(cache_key: str, output_path: str) -> Optional[dict]:
     meta_path = os.path.join(CACHE_ROOT, cache_key + ".json")
     pdf_path = os.path.join(CACHE_ROOT, cache_key + ".pdf")
     try:
-        if not os.path.isfile(meta_path) or not _verify_output(pdf_path):
+        if not os.path.isfile(meta_path) or not os.path.isfile(pdf_path):
             return None
         with open(meta_path, "r", encoding="utf-8") as source:
             metadata = json.load(source)
         shutil.copyfile(pdf_path, output_path)
+        if ((metadata.get("sha256") and _sha256_file(output_path) != metadata["sha256"])
+                or not _verify_output(output_path)):
+            return None
         os.utime(meta_path, None)
         return metadata
     except (OSError, ValueError):
         return None
 
 
+def _expire_cache_stage(directory: str, name: str, now: float) -> None:
+    path = os.path.join(directory, name)
+    try:
+        if now - os.path.getmtime(path) > CACHE_TTL_S:
+            os.unlink(path)
+    except OSError:
+        pass
+
+
+def _publish_cached(directory: str, key: str, output_path: str, metadata: dict) -> None:
+    os.makedirs(directory, exist_ok=True)
+    final_pdf = os.path.join(directory, key + ".pdf")
+    final_meta = os.path.join(directory, key + ".json")
+    stage = uuid.uuid4().hex
+    tmp_pdf = final_pdf + f".{stage}.tmp"
+    tmp_meta = final_meta + f".{stage}.tmp"
+    try:
+        shutil.copyfile(output_path, tmp_pdf)
+        with open(tmp_meta, "w", encoding="utf-8") as target:
+            json.dump({**metadata, "sha256": _sha256_file(tmp_pdf)}, target, separators=(",", ":"))
+        os.replace(tmp_pdf, final_pdf)
+        os.replace(tmp_meta, final_meta)
+    finally:
+        for path in (tmp_pdf, tmp_meta):
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
 def _store_cached(cache_key: str, output_path: str, metadata: dict) -> None:
     try:
         _prune_cache()
-        os.makedirs(CACHE_ROOT, exist_ok=True)
-        final_pdf = os.path.join(CACHE_ROOT, cache_key + ".pdf")
-        final_meta = os.path.join(CACHE_ROOT, cache_key + ".json")
-        tmp_pdf = final_pdf + ".tmp"
-        tmp_meta = final_meta + ".tmp"
-        shutil.copyfile(output_path, tmp_pdf)
-        with open(tmp_meta, "w", encoding="utf-8") as target:
-            json.dump(metadata, target, separators=(",", ":"))
-        os.replace(tmp_pdf, final_pdf)
-        os.replace(tmp_meta, final_meta)
+        _publish_cached(CACHE_ROOT, cache_key, output_path, metadata)
     except OSError as exc:
         logger.info("mupdf cache write skipped: %s", exc)
 
@@ -188,6 +222,9 @@ def _prune_candidate_pool() -> None:
         now = time.time()
         entries = []
         for name in os.listdir(pool):
+            if name.endswith(".tmp"):
+                _expire_cache_stage(pool, name, now)
+                continue
             if not name.endswith(".json"):
                 continue
             meta_path = os.path.join(pool, name)
@@ -220,17 +257,10 @@ def _restore_pool_candidate(cache_key: str, output_path: str) -> Optional[dict]:
             return None
         with open(meta_path, "r", encoding="utf-8") as source:
             metadata = json.load(source)
-        expected = metadata.get("sha256")
-        if expected and _sha256_file(pdf_path) != expected:
-            for path in (meta_path, pdf_path):
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
-            return None
-        if not _verify_output(pdf_path):
-            return None
         shutil.copyfile(pdf_path, output_path)
+        expected = metadata.get("sha256")
+        if not expected or _sha256_file(output_path) != expected or not _verify_output(output_path):
+            return None
         os.utime(meta_path, None)
         return metadata
     except (OSError, ValueError):
@@ -241,18 +271,7 @@ def _store_pool_candidate(cache_key: str, output_path: str, metadata: dict) -> N
     pool = _candidate_pool_dir()
     try:
         _prune_candidate_pool()
-        os.makedirs(pool, exist_ok=True)
-        final_pdf = os.path.join(pool, cache_key + ".pdf")
-        final_meta = os.path.join(pool, cache_key + ".json")
-        tmp_pdf = final_pdf + ".tmp"
-        tmp_meta = final_meta + ".tmp"
-        payload = dict(metadata)
-        payload["sha256"] = _sha256_file(output_path)
-        shutil.copyfile(output_path, tmp_pdf)
-        with open(tmp_meta, "w", encoding="utf-8") as target:
-            json.dump(payload, target, separators=(",", ":"))
-        os.replace(tmp_pdf, final_pdf)
-        os.replace(tmp_meta, final_meta)
+        _publish_cached(pool, cache_key, output_path, metadata)
     except OSError as exc:
         logger.info("mupdf candidate pool write skipped: %s", exc)
 
@@ -277,9 +296,14 @@ def _validated_pool_candidates(source_hash: str, allow_grayscale: bool,
                     or not (meta.get("validation") or {}).get("valid")):
                 continue
             cache_key = name[:-5]
+            if cache_key != _candidate_cache_key(
+                source_hash, int(meta.get("dpi", -1)), int(meta.get("quality", -1)),
+                allow_grayscale, allow_extreme,
+            ):
+                continue
             path = os.path.join(cand_dir, f"pool_{cache_key}.pdf")
             hit = _restore_pool_candidate(cache_key, path)
-            if hit is None:
+            if hit is None or not (hit.get("validation") or {}).get("valid"):
                 continue
             restored.append(Candidate(
                 int(hit.get("dpi", 0)), int(hit.get("quality", 0)), path,
@@ -300,7 +324,7 @@ def _target_window(target_bytes: int, target_kb=None) -> tuple[int, int]:
 # Fixed single-pass quality presets.  These are deliberately different so the
 # UI's Low / Recommended / High choices produce visibly distinct results.
 QUALITY_PRESETS = {
-    "low": {"dpi": 132, "quality": 72, "label": "conservative"},
+    "low": {"dpi": 0, "quality": 0, "label": "lossless"},
     "medium": {"dpi": 96, "quality": 58, "label": "balanced"},
     "high": {"dpi": 72, "quality": 45, "label": "aggressive"},
 }
@@ -333,7 +357,7 @@ SCANNED_TARGET_LADDER = [
     (44, 24),
 ]
 
-MAX_TARGET_CANDIDATES = _env_int("PDF_MUPDF_MAX_CANDIDATES", 3)
+MAX_TARGET_CANDIDATES = _env_int("PDF_MUPDF_MAX_CANDIDATES", 4)
 MAX_TARGET_VALIDATIONS = _env_int("PDF_MUPDF_MAX_VALIDATIONS", 2)
 MAX_FALLBACK_VALIDATIONS = _env_int("PDF_MUPDF_MAX_FALLBACK_VALIDATIONS", 2)
 # Candidate search and validation share this wall clock.  Search gets its own
@@ -348,10 +372,10 @@ MIN_VALIDATION_S = _env_float("PDF_MUPDF_MIN_VALIDATION_S", 8.0)
 # The cache contains only outputs that completed the complete structural and
 # visual validation pass.  It is process-independent because each API request
 # launches Python separately, bounded to avoid turning /tmp into file storage.
-ENGINE_VERSION = "mupdf-target-v7-content-aware"
-VALIDATION_VERSION = "structural-visual-v4"
+ENGINE_VERSION = "mupdf-target-v8-bracketed-search"
+VALIDATION_VERSION = "structural-visual-v5"
 FEASIBILITY_VERSION = "feasibility-v1"
-CANDIDATE_POOL_VERSION = "candidate-pool-v1"
+CANDIDATE_POOL_VERSION = "candidate-pool-v2"
 CACHE_ROOT = os.environ.get(
     "PDF_MUPDF_CACHE_DIR", os.path.join(tempfile.gettempdir(), "zipdrop-mupdf-cache")
 )
@@ -409,6 +433,7 @@ class Candidate:
     rewrite_s: float = 0.0
     assembly_s: float = 0.0
     pool_key: Optional[str] = None
+    page_qualities: Optional[list[int]] = None
 
 
 @dataclass
@@ -490,12 +515,23 @@ def _annot_signature(page) -> list:
                 "rect": [round(float(v), 2) for v in annot.rect],
                 "content": info.get("content", ""),
             })
+        for widget in page.widgets() or []:
+            out.append({
+                "type": "widget",
+                "rect": [round(float(v), 2) for v in widget.rect],
+                "name": widget.field_name,
+                "field_type": widget.field_type,
+                "value": widget.field_value,
+                "flags": widget.field_flags,
+            })
     except Exception:
         pass
     return sorted(out, key=lambda item: json.dumps(item, sort_keys=True, default=str))
 
 
 def _render_page(page, dpi: int) -> np.ndarray:
+    if math.ceil(page.rect.width * dpi / 72) * math.ceil(page.rect.height * dpi / 72) > 16_000_000:
+        raise ValueError("page exceeds the PDF validation render budget")
     pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
     return np.frombuffer(pix.samples, dtype=np.uint8).reshape(
         pix.height, pix.width, pix.n
@@ -628,10 +664,20 @@ def _is_signed_pdf(path: str) -> bool:
     Checks both pikepdf (AcroForm / Perms) and PyMuPDF signature flags.  A
     signed document must be returned byte-for-byte unchanged.
 
-    Opening every PDF with pikepdf costs close to a second.  Most documents
-    contain none of the signature markers, so a cheap head/tail scan avoids
-    that cost for the common case without weakening the check.
+    Check the parsed catalog before using the raw marker shortcut, since form
+    and signature dictionaries may live in compressed object streams.
     """
+    try:
+        with pymupdf.open(path) as doc:
+            if doc.get_sigflags() > 0 or doc.xref_get_key(doc.pdf_catalog(), "Perms")[0] != "null":
+                return True
+            if doc.is_form_pdf and any(
+                widget.field_type == pymupdf.PDF_WIDGET_TYPE_SIGNATURE
+                for page in doc for widget in (page.widgets() or [])
+            ):
+                return True
+    except Exception:
+        pass
     try:
         size = os.path.getsize(path)
         with open(path, "rb") as source:
@@ -742,6 +788,8 @@ class Baseline:
             if doc.needs_pass:
                 raise RuntimeError("PDF is password protected")
             self.page_count = doc.page_count
+            if self.page_count > 1000:
+                raise MemoryError("PDF exceeds the 1000-page compression budget")
             self.metadata = dict(doc.metadata or {})
             self.render_dpi = self._choose_render_dpi(self.page_count)
             sample = (
@@ -772,7 +820,15 @@ class Baseline:
                     # is a cheap resource-list read; placements from
                     # get_image_info() are matched by pixel dimensions.
                     resources = page.get_images(full=True)
+                    resource_pixels = {
+                        int(row[0]): int(row[2]) * int(row[3]) for row in resources
+                    }
+                    if sum(resource_pixels.values()) > 64_000_000:
+                        raise MemoryError("page exceeds the image decode budget")
                     placements = page.get_image_info()
+                    if any(int(item["width"]) * int(item["height"]) > 64_000_000
+                           for item in placements):
+                        raise MemoryError("displayed image exceeds the decode budget")
                     self.image_counts.append(len(placements))
                     by_size = {}
                     for row in resources:
@@ -816,6 +872,8 @@ class Baseline:
                                         record["has_mask"] or smask > 0
                                     )
                                     break
+                except MemoryError:
+                    raise
                 except Exception:
                     self.image_counts.append(None)
 
@@ -1129,7 +1187,8 @@ def _threshold_reasons(pages: list, thresholds: dict, label: str) -> list:
 def _validate_candidate(baseline: Baseline, path: str,
                         deadline: Optional[float] = None,
                         allow_grayscale: bool = False,
-                        allow_extreme: bool = False) -> Validation:
+                        allow_extreme: bool = False,
+                        target_priority: bool = False) -> Validation:
     start = time.perf_counter()
     reasons = []
     structural = {}
@@ -1154,6 +1213,8 @@ def _validate_candidate(baseline: Baseline, path: str,
             reasons.append("output is not a PDF")
         if doc.needs_pass:
             reasons.append("output is encrypted")
+        if target_priority and doc.is_repaired:
+            reasons.append("output required PDF repair")
 
         structural["page_count"] = doc.page_count == baseline.page_count
         if not structural["page_count"]:
@@ -1178,6 +1239,11 @@ def _validate_candidate(baseline: Baseline, path: str,
             if rect != baseline.rects[index] or int(page.rotation) != baseline.rotations[index]:
                 dims_ok = False
             cand_text = _norm_text(page.get_text("text"))
+            if target_priority:
+                text_ok &= cand_text == baseline.texts[index]
+                fonts_ok &= _font_signature(page) == baseline.fonts[index]
+                links_ok &= _link_signature(page) == baseline.links[index]
+                annots_ok &= _annot_signature(page) == baseline.annots[index]
             if not allow_extreme:
                 if cand_text != baseline.texts[index]:
                     text_ok = False
@@ -1235,7 +1301,7 @@ def _validate_candidate(baseline: Baseline, path: str,
                     continue
                 pages.append(_compare_full(
                     index + 1, orig_small, cand_small,
-                    grayscale_mode=allow_grayscale or allow_extreme,
+                    grayscale_mode=allow_grayscale or (allow_extreme and not target_priority),
                 ))
             else:
                 pages.append(_compare_compact(index + 1, baseline.signatures[index], cand_small))
@@ -1256,7 +1322,10 @@ def _validate_candidate(baseline: Baseline, path: str,
             ("annotations", "annotations changed"),
             ("images", "displayed images changed"),
         ):
-            if allow_extreme and key in {"text", "fonts", "links", "annotations", "images"}:
+            if allow_extreme and key in (
+                {"text", "fonts", "images"} if target_priority
+                else {"text", "fonts", "links", "annotations", "images"}
+            ):
                 continue
             if not structural[key]:
                 reasons.append(reason)
@@ -1303,6 +1372,12 @@ def _validate_candidate(baseline: Baseline, path: str,
             "max_chroma_mae": float("inf"), "min_ssim": 0.50,
             "min_grad_ratio": 0.30, "min_sat_ratio": 0.0,
         })
+    if target_priority:
+        for thresholds in (full_thresholds, compact_thresholds):
+            # Keep the measured metrics for reporting. Consent permits loss
+            # of detail and saturation, but not gross changes in page content.
+            thresholds.update(min_grad_ratio=0.0, min_ssim=-1.0,
+                              max_chroma_mae=float("inf"), min_sat_ratio=0.0)
     reasons.extend(_threshold_reasons(
         [p for p in pages if p.full], full_thresholds, "full"
     ))
@@ -1310,7 +1385,7 @@ def _validate_candidate(baseline: Baseline, path: str,
         [p for p in pages if not p.full], compact_thresholds, "compact"
     ))
 
-    if allow_extreme:
+    if allow_extreme and not target_priority:
         structural["text"] = True
         structural["fonts"] = True
         structural["links"] = True
@@ -1475,6 +1550,161 @@ def _run_ccitt_candidate(input_path: str, baseline: Baseline, dpi: int,
         return Candidate(dpi, 0, out_path, 0, time.perf_counter() - started,
                          error=f"{type(exc).__name__}: {exc}")
 
+def _target_priority_raster(baseline, target, lower, directory, deadline,
+                            search_deadline, grayscale, candidates):
+    """Fit encoded page bytes before assembling and validating a PDF."""
+    preferred_dpi, preferred_q, max_q = 48, 20, 90
+    aggressive_steps = (42, 36, 30, 24)
+    pixel_limit = 16_000_000
+    if Image is None or baseline.page_count > 80:
+        return None, None
+    best = best_validation = None
+    try:
+        with pymupdf.open(baseline.path) as source:
+            # Flattening cannot preserve these objects. Let native search handle
+            # documents that contain them, even with raster consent.
+            if (source.is_form_pdf or source.embfile_count() or source.get_toc()
+                    or source.get_ocgs() or any(baseline.rotations)
+                    or any(baseline.links) or any(baseline.annots)):
+                return None, None
+            area = sum(w * h / 5184 for w, h in baseline.rects)
+            budget = max(1, target - 3000 - 600 * baseline.page_count)
+            predicted = min(150, max(preferred_dpi, round(math.sqrt(budget * 8 / (0.9 * area)) * 1.2)))
+            def pixels_at(dpi):
+                return sum((math.ceil(w * dpi / 72) + 1) * (math.ceil(h * dpi / 72) + 1)
+                           for w, h in baseline.rects)
+            while predicted > aggressive_steps[-1] and pixels_at(predicted) > pixel_limit:
+                predicted -= 1
+            if pixels_at(predicted) > pixel_limit:
+                return None, None
+            if (_content_aware_enabled(True) and pixels_at(150) <= pixel_limit
+                    and (grayscale or (
+                        len(baseline.renders) == baseline.page_count
+                        and all(np.max(np.ptp(rgb, axis=2)) <= 2
+                                for rgb in baseline.renders.values())
+                    )) and time.monotonic() < search_deadline
+                    and _ccitt_eligible(baseline)):
+                ccitt = _run_ccitt_candidate(
+                    baseline.path, baseline, 150, os.path.join(directory, "priority_ccitt.pdf")
+                )
+                candidates.append(ccitt)
+                if not ccitt.error and 0 < ccitt.size < baseline.orig_size:
+                    validation = _validate_candidate(
+                        baseline, ccitt.path, deadline, allow_grayscale=grayscale,
+                        allow_extreme=True, target_priority=True,
+                    )
+                    ccitt.validation_summary = _validation_snapshot(validation)
+                    if validation.valid:
+                        best, best_validation = ccitt, validation
+                        if lower <= ccitt.size <= target:
+                            return best, best_validation
+            mode = "L" if grayscale else "RGB"
+            colorspace = pymupdf.csGRAY if grayscale else pymupdf.csRGB
+            rendered = []
+            for page in source:
+                if time.monotonic() >= search_deadline:
+                    return best, best_validation
+                pix = page.get_pixmap(dpi=predicted, colorspace=colorspace, alpha=False)
+                rendered.append(Image.frombytes(mode, (pix.width, pix.height), pix.samples))
+            del pix
+            levels = list(dict.fromkeys(
+                [min(predicted, max(preferred_dpi, round(predicted * factor)))
+                 for factor in (1, .85, .70)]
+                + [preferred_dpi, *aggressive_steps]
+            ))
+            for dpi in levels:
+                if dpi > predicted:
+                    continue
+                min_q = preferred_q if dpi >= preferred_dpi else 8
+                images = rendered if dpi == predicted else [
+                    im.resize((max(1, round(im.width * dpi / predicted)),
+                               max(1, round(im.height * dpi / predicted))), Image.Resampling.LANCZOS)
+                    for im in rendered
+                ]
+
+                def encode(quality):
+                    encoded = []
+                    for im in images:
+                        if time.monotonic() >= search_deadline:
+                            raise TimeoutError("target priority encoding deadline")
+                        with io.BytesIO() as stream:
+                            im.save(stream, "JPEG", quality=quality, optimize=True)
+                            encoded.append(stream.getvalue())
+                    return encoded, sum(map(len, encoded))
+
+                floor, floor_size = encode(min_q)
+                if floor_size > budget and dpi != aggressive_steps[-1]:
+                    continue
+                for _ in range(2):
+                    quality, streams, size = min_q, floor, floor_size
+                    lo, hi = min_q + 1, max_q
+                    while lo <= hi and floor_size <= budget:
+                        mid = (lo + hi) // 2
+                        trial, trial_size = encode(mid)
+                        if trial_size <= budget:
+                            quality, streams, size = mid, trial, trial_size
+                            lo = mid + 1
+                        else:
+                            hi = mid - 1
+                    page_qualities = [quality] * len(streams)
+                    if size <= budget and quality < max_q:
+                        upgraded, _ = encode(quality + 1)
+                        streams = list(streams)
+                        for index in sorted(range(len(streams)),
+                                            key=lambda i: len(upgraded[i]) - len(streams[i])):
+                            delta = len(upgraded[index]) - len(streams[index])
+                            if size + delta <= budget:
+                                streams[index] = upgraded[index]
+                                page_qualities[index] = quality + 1
+                                size += delta
+                    if len(candidates) >= 5 or time.monotonic() >= search_deadline:
+                        return best, best_validation
+                    started = time.perf_counter()
+                    folder = os.path.join(directory, str(len(candidates)))
+                    os.makedirs(folder)
+                    path = os.path.join(folder, "content_aware_jpeg.pdf")
+                    with pymupdf.open() as output:
+                        output.set_metadata({
+                            key: value for key, value in baseline.metadata.items()
+                            if key not in {"format", "encryption"} and value is not None
+                        })
+                        for (w, h), stream in zip(baseline.rects, streams):
+                            if time.monotonic() >= search_deadline:
+                                raise TimeoutError("target priority assembly deadline")
+                            page = output.new_page(width=w, height=h)
+                            page.insert_image(page.rect, stream=stream)
+                        output.save(path, garbage=4, deflate=True)
+                    actual = os.path.getsize(path)
+                    assembly_s = time.perf_counter() - started
+                    cand = Candidate(dpi, quality, path, actual, assembly_s,
+                                     assembly_s=assembly_s, page_qualities=page_qualities)
+                    candidates.append(cand)
+                    if 0 < actual < baseline.orig_size and (
+                        actual <= target or dpi == aggressive_steps[-1]
+                    ):
+                        validation = _validate_candidate(
+                            baseline, path, deadline, allow_grayscale=grayscale,
+                            allow_extreme=True, target_priority=True,
+                        )
+                        cand.validation_summary = _validation_snapshot(validation)
+                        if validation.valid and (
+                            best is None or
+                            (actual <= target < best.size) or
+                            (actual > target and best.size > actual) or
+                            (best.size < actual <= target and best.size < lower)
+                        ):
+                            best, best_validation = cand, validation
+                        if validation.valid and lower <= actual <= target:
+                            return best, best_validation
+                    corrected = max(1, target - (actual - size))
+                    if corrected == budget or (actual > target and floor_size > corrected):
+                        break
+                    budget = corrected
+    except Exception as exc:
+        logger.warning("target priority raster stopped: %s", exc)
+    return best, best_validation
+
+
 def _run_extreme_candidate(input_path: str, dpi: int, quality: int,
                            out_path: str) -> Candidate:
     """Flatten pages to JPEG images after explicit extreme-mode consent."""
@@ -1616,6 +1846,13 @@ def _predict_start(feasibility: dict, target_bytes: int) -> tuple:
     source_ratio = target_bytes / max(fixed + rewriteable, 1)
     if source_ratio >= 0.70:
         return int(round(max(40.0, min(eff_dpi, eff_dpi * 0.98)))), 88, True
+    # MuPDF's rewrite eligibility is discontinuous on this document family:
+    # measured 127-DPI rewrites can retain every stream while 96 DPI rewrites
+    # take effect. For material reductions, begin below that plateau and use
+    # JPEG quality as the first fine-grained control. Gentle requests above
+    # this range retain the high-DPI path above.
+    if source_ratio <= 0.65:
+        return min(96, int(round(eff_dpi))), 78, True
     dpi = eff_dpi * math.sqrt(max(0.01, min(1.0, required_ratio)))
     dpi = int(round(max(40.0, min(eff_dpi, dpi))))
     return dpi, 62, True
@@ -1685,6 +1922,7 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
     validation_count = 0
     validation_time = 0.0
     generation_time = 0.0
+    fresh_generation_count = 0
     total_validation_limit = MAX_TARGET_VALIDATIONS + MAX_FALLBACK_VALIDATIONS
 
     best_target = None
@@ -1723,11 +1961,14 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
         best_fallback_val = _validation_from_snapshot(best_fallback.validation_summary)
 
     def make(dpi: int, quality: int) -> Optional[Candidate]:
-        nonlocal generation_time
+        nonlocal generation_time, fresh_generation_count
         key = (int(dpi), int(quality))
         if key in seen:
             return None
-        if len(candidates) >= MAX_TARGET_CANDIDATES + len(pooled_smaller):
+        # Cached measurements inform the bracket but never consume the limited
+        # number of fresh encodes needed to refine it. The old total-list cap
+        # made a cache-heavy request stop before its first useful correction.
+        if fresh_generation_count >= MAX_TARGET_CANDIDATES:
             return None
         if time.monotonic() > search_deadline:
             return None
@@ -1740,6 +1981,7 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
         )
         generation_time += time.perf_counter() - started
         candidates.append(cand)
+        fresh_generation_count += 1
         return cand
 
     def validate(cand: Candidate) -> tuple:
@@ -1788,6 +2030,26 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
             and 0 < cand.size < baseline.orig_size
         )
 
+    def bracketed_quality(dpi: int, quality: int, size: int) -> Optional[int]:
+        """Interpolate JPEG quality inside an observed same-DPI size bracket."""
+        under = [c for c in candidates if usable(c) and c.dpi == dpi and c.size <= target_bytes]
+        over = [c for c in candidates if usable(c) and c.dpi == dpi and c.size > target_bytes]
+        if not under or not over:
+            return None
+        low = max(under, key=lambda c: c.size)
+        high = min(over, key=lambda c: c.size)
+        if high.quality == low.quality or high.size == low.size:
+            return None
+        estimate = int(round(
+            low.quality + (target_bytes - low.size) * (high.quality - low.quality)
+            / (high.size - low.size)
+        ))
+        estimate = max(min(low.quality, high.quality) + 1,
+                       min(max(low.quality, high.quality) - 1, estimate))
+        if (dpi, estimate) in seen:
+            return None
+        return estimate
+
     fixed_bytes = int(feasibility.get("fixed_image_bytes", 0) or 0) + int(
         feasibility.get("non_image_bytes", 0) or 0
     )
@@ -1795,7 +2057,10 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
     if refinement_seed is not None:
         dpi, quality = refinement_seed
         reachable = True
-        search_steps = 1
+        # A below-window cached candidate needs at least an over/under bracket
+        # and a fixed-DPI quality correction. One pass could only make the
+        # initial over-target probe and then returned the stale smaller file.
+        search_steps = MAX_TARGET_CANDIDATES + 1
     else:
         dpi, quality, reachable = _predict_start(feasibility, target_bytes)
         search_steps = MAX_TARGET_CANDIDATES
@@ -1810,6 +2075,12 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
             )
             continue
 
+        # A rewrite that is effectively the original crossed no image
+        # threshold. It is evidence for the next DPI step, not an effective
+        # target refinement, so retain room for the resulting bracket.
+        if cand.size >= baseline.orig_size * 0.995:
+            fresh_generation_count = max(0, fresh_generation_count - 1)
+
         if cand.size <= target_bytes:
             valid, snapshot = validate(cand)
             if valid:
@@ -1818,7 +2089,13 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
                 if best_fallback is None or cand.size < best_fallback.size:
                     best_fallback, best_fallback_val = cand, snapshot
                 if cand.size >= target_lower:
-                    break
+                    # Keep one bounded stronger probe when capacity remains:
+                    # this selects the highest-quality validated member of
+                    # the fixed window rather than merely the first one.
+                    dpi, quality = _next_weaker(
+                        dpi, quality, target_bytes, cand.size, fixed_bytes
+                    )
+                    continue
                 # Inside the target but below the preferred window: one
                 # refinement raises quality while staying under the ceiling.
                 dpi, quality = _next_weaker(
@@ -1862,6 +2139,14 @@ def _search_and_validate(baseline: Baseline, input_path: str, source_hash: str,
             previous_size = cand.size
             continue
         previous_size = cand.size
+        interpolated_quality = bracketed_quality(dpi, quality, cand.size)
+        if interpolated_quality is not None:
+            quality = interpolated_quality
+            logger.info(
+                "mupdf same-dpi interpolation dpi=%s quality=%s",
+                dpi, quality,
+            )
+            continue
         dpi, quality = _next_stronger(
             dpi, quality, target_bytes, cand.size, fixed_bytes
         )
@@ -1918,7 +2203,7 @@ def _verify_output(path: str) -> bool:
     try:
         doc = pymupdf.open(path)
         try:
-            return bool(doc.is_pdf and not doc.needs_pass and doc.page_count > 0)
+            return bool(doc.is_pdf and not doc.is_repaired and not doc.needs_pass and doc.page_count > 0)
         finally:
             doc.close()
     except Exception:
@@ -2017,7 +2302,12 @@ def _candidates_tried(candidates: list) -> list:
     out = []
     for cand in candidates:
         out.append({
-            "strategy": "rewrite_images",
+            "strategy": (
+                "raster_jpeg_byte_budget" if cand.page_qualities is not None
+                else "lossless" if cand.dpi == 0
+                else "ccitt_group4" if cand.quality == 0
+                else "rewrite_images"
+            ),
             "success": cand.error is None and cand.size > 0,
             "size": cand.size,
             "dpi": cand.dpi,
@@ -2027,6 +2317,7 @@ def _candidates_tried(candidates: list) -> list:
             "cache_hit": cand.elapsed_s == 0.0,
             "error": cand.error,
             "validation": cand.validation_summary,
+            **({"page_qualities": cand.page_qualities} if cand.page_qualities else {}),
         })
     return out
 
@@ -2133,7 +2424,7 @@ def _error_result(input_path, output_path, mode, level, target_kb,
 
 def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
                        target_kb=None, allow_grayscale=False,
-                       allow_extreme=False):
+                       allow_extreme=False, target_priority=False):
     """Compress a PDF with PyMuPDF rewrite_images().
 
     Always writes a valid PDF to output_path: either a validated compressed
@@ -2151,6 +2442,7 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
         mode = "quality"
     if level not in QUALITY_PRESETS:
         level = "medium"
+    target_priority = bool(mode == "target" and target_priority)
 
     target_size_bytes = None
     if target_kb is not None:
@@ -2177,7 +2469,7 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
         extra_notes.append(
             "Grayscale conversion was requested."
         )
-    if allow_extreme:
+    if allow_extreme and not target_priority:
         extra_notes.append(
             "Extreme mode rasterized pages after explicit consent; searchable text, links, forms and annotations may be removed."
         )
@@ -2229,7 +2521,7 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
                     target_size_bytes, original_size, start,
                     "PASSWORD_PROTECTED", "PDF is password protected.",
                 )
-            if not probe.is_pdf or probe.page_count <= 0:
+            if not probe.is_pdf or probe.is_repaired or probe.page_count <= 0:
                 return _error_result(
                     input_path, output_path, mode, level, target_kb,
                     target_size_bytes, original_size, start,
@@ -2254,7 +2546,8 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
     source_hash = _sha256_file(input_path)
     timings["source_hash"] = int((time.perf_counter() - hash_started) * 1000)
     cache_key = _cache_key(
-        source_hash, mode, level, target_size_bytes, allow_grayscale, allow_extreme
+        source_hash, mode, level, target_size_bytes, allow_grayscale, allow_extreme,
+        target_priority,
     )
     cached = _restore_cached(cache_key, output_path)
     timings["cache_lookup"] = int((time.perf_counter() - cache_started) * 1000)
@@ -2359,11 +2652,19 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
                 candidate_dir,
                 f"d{preset['dpi']:03d}_q{preset['quality']:02d}.pdf",
             )
-            cand = _run_candidate(
-                input_path, preset["dpi"], preset["quality"], path,
-                source_hash=source_hash, allow_grayscale=allow_grayscale,
-                allow_extreme=allow_extreme,
-            )
+            if level == "low":
+                started = time.perf_counter()
+                try:
+                    with pymupdf.open(input_path) as doc:
+                        doc.save(path, garbage=4, deflate=True, use_objstms=1)
+                    cand = Candidate(0, 0, path, os.path.getsize(path), time.perf_counter() - started)
+                except Exception as exc:
+                    cand = Candidate(0, 0, path, 0, time.perf_counter() - started, error=str(exc))
+            else:
+                cand = _run_candidate(
+                    input_path, preset["dpi"], preset["quality"], path,
+                    source_hash=source_hash,
+                )
             candidates = [cand]
             timings["candidate_generation"] = int(cand.elapsed_s * 1000)
             timings["image_rewrite"] = int(cand.rewrite_s * 1000)
@@ -2378,14 +2679,7 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
             else:
                 cached = cand.validation_summary or {}
                 if "valid" in cached:
-                    valid = bool(cached.get("valid"))
-                    validation = Validation(
-                        valid=valid,
-                        reasons=list(cached.get("reasons") or []),
-                        structural={},
-                        summary=cached.get("summary") or {},
-                        page_metrics=[],
-                    )
+                    validation = _validation_from_snapshot(cached)
                 else:
                     validation_started = time.perf_counter()
                     validation = _validate_candidate(baseline, cand.path, deadline)
@@ -2415,17 +2709,32 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
                 target_size_bytes or 0, target_kb
             )
             search_started = time.perf_counter()
-            (chosen, validation, target_met, candidates, validation_count,
-             validation_time, generation_time) = _search_and_validate(
-                baseline, input_path, source_hash, target_size_bytes or 0,
-                target_lower, candidate_dir, search_deadline, deadline,
-                allow_grayscale, False, feasibility,
-            )
+            generation_time = validation_time = 0.0
+            if target_priority and allow_extreme and target_size_bytes:
+                chosen, validation = _target_priority_raster(
+                    baseline, target_size_bytes, target_lower, candidate_dir,
+                    deadline, search_deadline, allow_grayscale, candidates,
+                )
+                target_met = chosen is not None and chosen.size <= target_size_bytes
+                validation_time = sum(
+                    sum((c.validation_summary or {}).get("timings_ms", {}).values())
+                    for c in candidates
+                ) / 1000
+                generation_time = max(0.0, time.perf_counter() - search_started - validation_time)
+            if chosen is None:
+                (chosen, validation, target_met, native_candidates, validation_count,
+                 validation_time, generation_time) = _search_and_validate(
+                    baseline, input_path, source_hash, target_size_bytes or 0,
+                    target_lower, candidate_dir, search_deadline, deadline,
+                    allow_grayscale, False, feasibility,
+                )
+                candidates.extend(native_candidates)
             # Content-aware raster branches are deliberately *after* the
             # native search. They require the existing explicit extreme-mode
             # consent plus a deployment feature flag, and never affect normal
             # Low/Recommended/High or unconsented target requests.
-            if (chosen is None or not target_met) and _content_aware_enabled(allow_extreme):
+            if (not target_priority and (chosen is None or not target_met)
+                    and _content_aware_enabled(allow_extreme)):
                 for ccitt_dpi in (120, 150, 200):
                     if time.monotonic() > search_deadline:
                         break
@@ -2491,7 +2800,9 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
             status = "TARGET_MET"
         else:
             status = "BEST_EFFORT"
-        if chosen.quality == 0:
+        if chosen.dpi == 0:
+            method = "MuPDF lossless structural optimization"
+        elif chosen.quality == 0:
             method = f"content-aware CCITT Group 4 (DPI={chosen.dpi})"
         elif os.path.basename(chosen.path) == "content_aware_jpeg.pdf":
             method = f"content-aware raster JPEG (DPI={chosen.dpi}, Q={chosen.quality})"
@@ -2559,13 +2870,20 @@ def compress_pdf_mupdf(input_path, output_path, mode="quality", level="medium",
     analysis_payload["timings_ms"] = timings
     raster_jpeg_selected = bool(chosen is not None and os.path.basename(chosen.path) == "content_aware_jpeg.pdf")
     analysis_payload["tier_used"] = (
+        "lossless" if chosen is not None and chosen.dpi == 0 else
         "ccitt" if chosen is not None and chosen.quality == 0 else
         "raster-jpeg" if raster_jpeg_selected else
         "native" if chosen is not None else "original"
     )
     analysis_payload["selectable_text_preserved"] = not (
-        chosen is not None and (chosen.quality == 0 or raster_jpeg_selected)
+        chosen is not None and ((chosen.quality == 0 and chosen.dpi != 0) or raster_jpeg_selected)
     )
+    if target_priority:
+        analysis_payload["target_priority"] = True
+        analysis_payload["rasterization_authorized"] = bool(allow_extreme)
+        if raster_jpeg_selected or (chosen is not None and chosen.quality == 0):
+            raster_note = "Rasterized with consent. Fine detail and selectable text may be lost."
+            warning = f"{warning} {raster_note}" if warning else raster_note
     timings["total"] = int((time.time() - start) * 1000)
 
     result = _make_result(
@@ -2609,12 +2927,12 @@ def main(argv=None) -> int:
         }))
         return 0
 
-    if len(argv) < 4 or len(argv) > 7:
+    if len(argv) < 4 or len(argv) > 8:
         print(json.dumps({
             "success": False,
             "error": (
                 "Usage: pdf_compressor_mupdf.py <input.pdf> <output.pdf> "
-                "<mode> <level> [target_kb] [allow_grayscale] [allow_extreme]"
+                "<mode> <level> [target_kb] [allow_grayscale] [allow_extreme] [target_priority]"
             ),
         }))
         return 1
@@ -2632,6 +2950,7 @@ def main(argv=None) -> int:
         input_path, output_path, mode=mode, level=level,
         target_kb=target_kb, allow_grayscale=allow_grayscale,
         allow_extreme=allow_extreme,
+        target_priority=len(argv) >= 8 and argv[7].lower() in ("1", "true", "yes"),
     )
     print(json.dumps(result, default=str))
     return 0 if result.get("success") else 1

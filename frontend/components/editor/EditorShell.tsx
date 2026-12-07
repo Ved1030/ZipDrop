@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import { PageEditorAdapter } from "@/lib/editor/page-editor-adapter";
+import { isShareCode } from "@/lib/sharePolicy";
 import type { PageInfo, PaginatedEditorHandle } from "@/lib/editor/paginated-types";
 import EditorHeader from "./EditorHeader";
 import MenuBar from "./MenuBar";
@@ -293,7 +294,7 @@ const handleDownload = useCallback(async (format?: string) => {
   }, [fileName, fileType, content]);
 
   const handleShareEdited = useCallback(async () => {
-    if (!shareCode || shareCode.length !== 4) return;
+    if (shareCode && !isShareCode(shareCode)) return;
     setShareLoading(true);
     try {
       const html = canvasHandleRef.current?.getHTML() || content;
@@ -303,7 +304,7 @@ const handleDownload = useCallback(async (format?: string) => {
         body: JSON.stringify({
           html,
           filename: fileName,
-          recipientCode: shareCode,
+          recipientCode: shareCode || undefined,
         }),
       });
       if (!res.ok) {
@@ -312,7 +313,7 @@ const handleDownload = useCallback(async (format?: string) => {
       }
       const data = await res.json();
       setShareResult({
-        code: shareCode,
+        code: data.code,
         expiry: data.expiry || "7 days",
         link: data.downloadUrl || data.link || "",
       });
@@ -358,7 +359,7 @@ const handleDownload = useCallback(async (format?: string) => {
         onDownload={() => handleDownload()}
         onOpenFile={handleOpenFile}
         onShareEdited={() => {
-          setShareCode(recipientCode || String(Math.floor(1000 + Math.random() * 9000)));
+          setShareCode(isShareCode(recipientCode) ? recipientCode : "");
           setShareResult(null);
           setShareModalOpen(true);
         }}
@@ -487,14 +488,14 @@ const handleDownload = useCallback(async (format?: string) => {
                   Upload your edited version and generate a new share code. The original file is never overwritten.
                 </p>
                 <label style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginBottom: 6 }}>
-                  4-character share code
+                  Optional 4-character share code
                 </label>
                 <input
                   type="text"
                   value={shareCode}
-                  onChange={(e) => setShareCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  onChange={(e) => { if (/^[A-Z0-9]{0,4}$/.test(e.target.value)) setShareCode(e.target.value); }}
                   maxLength={4}
-                  placeholder="1234"
+                  placeholder="Generate automatically"
                   style={{
                     width: "100%",
                     padding: "10px 12px",
@@ -527,16 +528,16 @@ const handleDownload = useCallback(async (format?: string) => {
                   </button>
                   <button
                     onClick={handleShareEdited}
-                    disabled={shareLoading || shareCode.length !== 4}
+                    disabled={shareLoading || Boolean(shareCode && !isShareCode(shareCode))}
                     style={{
                       padding: "8px 20px",
-                      background: shareCode.length === 4 ? "var(--primary-teal)" : "var(--border)",
+                      background: !shareCode || isShareCode(shareCode) ? "var(--primary-teal)" : "var(--border)",
                       border: "none",
                       borderRadius: 6,
-                      color: shareCode.length === 4 ? "#FFFFFF" : "var(--text-muted)",
+                      color: !shareCode || isShareCode(shareCode) ? "#FFFFFF" : "var(--text-muted)",
                       fontSize: 13,
                       fontWeight: 600,
-                      cursor: shareCode.length === 4 ? "pointer" : "not-allowed",
+                      cursor: !shareCode || isShareCode(shareCode) ? "pointer" : "not-allowed",
                     }}
                   >
                     {shareLoading ? "Uploading..." : "Share"}

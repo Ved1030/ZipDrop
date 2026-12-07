@@ -1,0 +1,23 @@
+.tableWrap { max-height:230px; overflow:auto; margin:6px 0; }
+.image { display:block; max-width:100%; max-height:200px; object-fit:contain; margin:6px 0; }
+.image[hidden] { display:none; }
+.passwordValue,.passwordList { padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--teal-light); overflow-wrap:anywhere; }
+.passwordValue { text-align:center; font-size:1.15rem; font-weight:650; }
+.passwordList { margin:0; max-height:230px; overflow:auto; list-style-position:inside; }
+.passwordList li { padding:5px 0; }
+.passwordList button { margin-left:8px; font-size:.82rem; }
+.meter { width:100%; margin-top:8px; }
+.length { display:grid; grid-template-columns:120px minmax(0,1fr); align-items:center; gap:14px; }
+.length input[type="range"] { width:100%; accent-color:var(--primary-teal); }
+.dropZone :global(.drag-zone) > div { padding:12px !important; gap:6px !important; }
+.dropZone :global(.drag-zone) > div > div { width:38px !important; height:38px !important; }
+.fileRow { display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:8px; font-size:.88rem; overflow-wrap:anywhere; }
+.fileRow button { flex:none; }
+.copyCell { width:7rem; }
+.copyCell button { font-size:.78rem; padding:4px 6px; }
+.sensitive { background:var(--teal-light); }
+.qrPreview { display:grid; justify-items:center; gap:8px; }
+.qrPreview canvas { width:min(100%,230px); height:auto; background:#fff; border:1px solid var(--border); border-radius:6px; image-rendering:pixelated; }
+.qrColors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.qrColors input { min-height:33px; padding:2px; }
+.qrFields textarea { min-height:90px; resize:vertical; }

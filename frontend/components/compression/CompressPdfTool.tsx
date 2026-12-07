@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { FileText, Loader2, Settings, AlertTriangle, Info } from "lucide-react";
+import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
+
+import { useState, useEffect, useRef } from "react";
+import { FileText, Loader2, Settings } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
@@ -64,13 +66,29 @@ export default function CompressPdfTool({
   const [targetKb, setTargetKb] = useState<number | null>(defaultTargetKb);
   const [level, setLevel] = useState<"low" | "medium" | "high">("medium");
   const [allowGrayscale, setAllowGrayscale] = useState(false);
-  const [allowExtreme, setAllowExtreme] = useState(false);
   const [compressing, setCompressing] = useState(false);
   const [stage, setStage] = useState<string | null>(null);
   const [result, setResult] = useState<CompressionResult | null>(null);
+  const [offer, setOffer] = useState<{ file: File; kb: number; grayscale: boolean } | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (offer && dialog && !dialog.open) dialog.showModal();
+    if (!offer && dialog?.open) dialog.close();
+  }, [offer]);
+
+  const cancelCompression = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setCompressing(false);
+    setStage(null);
+  };
 
   useEffect(() => {
     trackToolOpen("Compress PDF", "compression");
+    return () => requestRef.current?.abort();
   }, []);
 
   const validateFile = (f: File) => {
@@ -102,7 +120,8 @@ export default function CompressPdfTool({
       // A replacement upload must never inherit a previous download/result or
       // notification state, even when there is still exactly one file.
       setResult(null);
-      setStage(null);
+      setOffer(null);
+      cancelCompression();
       setError(null);
       if (newFiles[0]) {
         trackFileSelected("Compress PDF", "compression", "pdf", newFiles[0].size);
@@ -113,11 +132,14 @@ export default function CompressPdfTool({
   const file = files[0];
 
   const compress = async () => {
-    if (!file) return;
+    if (!file || requestRef.current || (mode === "target" && !targetKb)) return;
+    const request = new AbortController();
+    requestRef.current = request;
     setCompressing(true);
     setStage(null);
     setError(null);
     setResult(null);
+    setOffer(null);
 
     try {
       trackGa4("compress_pdf_start", { mode, target_kb: targetKb ?? 0 });
@@ -128,18 +150,61 @@ export default function CompressPdfTool({
       const compressed = mode === "target"
         ? await compressPdfToTarget(file.file, targetKb!, {
             allowGrayscale,
-            allowExtreme,
+            signal: request.signal,
           })
-        : await compressPdf(file.file, { level });
+        : await compressPdf(file.file, { level, signal: request.signal });
 
+      if (request.signal.aborted) return;
       setStage(null);
       setResult(compressed);
+      if (mode === "target" && targetKb && compressed.stats.targetAchieved === false
+          && compressed.stats.signedPdf === false) {
+        setOffer({ file: file.file, kb: targetKb, grayscale: allowGrayscale });
+      }
       trackGa4("compress_pdf_success", { target_achieved: compressed.stats.targetAchieved ?? false });
     } catch (err) {
+      if (request.signal.aborted) return;
       setStage(null);
       setError(err instanceof Error ? err.message : "Compression failed. Please try again.");
     } finally {
-      setCompressing(false);
+      if (requestRef.current === request) {
+        requestRef.current = null;
+        setCompressing(false);
+      }
+    }
+  };
+
+  const prioritizeTarget = async () => {
+    if (!offer || !result || requestRef.current) return;
+    const request = new AbortController();
+    requestRef.current = request;
+    setOffer(null);
+    setCompressing(true);
+    setStage("Compressing original PDF for the target size…");
+    setError(null);
+    try {
+      const compressed = await compressPdfToTarget(offer.file, offer.kb, {
+        allowGrayscale: offer.grayscale,
+        allowExtreme: true,
+        targetPriority: true,
+        signal: request.signal,
+      });
+      if (request.signal.aborted) return;
+      if (compressed.blob.size < result.blob.size || compressed.stats.targetAchieved) {
+        setResult(compressed);
+      } else {
+        setError("Further compression did not produce a smaller result. Your previous PDF is still ready to download.");
+      }
+    } catch {
+      if (!request.signal.aborted) {
+        setError("Target Priority compression failed. Your previous PDF is still ready to download.");
+      }
+    } finally {
+      if (requestRef.current === request) {
+        requestRef.current = null;
+        setCompressing(false);
+        setStage(null);
+      }
     }
   };
 
@@ -158,6 +223,8 @@ export default function CompressPdfTool({
   };
 
   const reset = () => {
+    cancelCompression();
+    setOffer(null);
     clearFiles();
     setResult(null);
     setError(null);
@@ -211,6 +278,7 @@ export default function CompressPdfTool({
       </div>
       {file && <FilePreview file={file} index={0} onRemove={reset} compressing={compressing} />}
       <ErrorDisplay error={error} />
+      {error && <UnlockPdfLink message={error} />}
     </>
   );
 
@@ -229,14 +297,22 @@ export default function CompressPdfTool({
       >
         Compression mode
       </span>
-      <div style={{ display: "flex", gap: "8px" }}>
+      <div style={{ display: "flex", gap: "8px" }} role="tablist" aria-label="PDF compression mode">
         {modeOptions.map((opt) => {
           const selected = mode === opt.value;
           return (
             <button
               key={opt.value}
               type="button"
-              onClick={() => setMode(opt.value)}
+              role="tab"
+              aria-selected={selected}
+              onClick={() => {
+                setMode(opt.value);
+                // The two modes deliberately do not share request options.
+                if (opt.value === "level") {
+                  setAllowGrayscale(false);
+                }
+              }}
               disabled={compressing}
               aria-pressed={selected}
               style={{
@@ -379,55 +455,7 @@ export default function CompressPdfTool({
             </p>
           </div>
         </label>
-        <label
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "10px",
-            cursor: compressing ? "not-allowed" : "pointer",
-            opacity: compressing ? 0.5 : 1,
-          }}
-        >
-          <input
-            type="checkbox"
-            checked={allowExtreme}
-            onChange={(e) => setAllowExtreme(e.target.checked)}
-            disabled={compressing}
-            style={{ width: "18px", height: "18px", accentColor: "var(--danger)", marginTop: "2px", flexShrink: 0 }}
-          />
-          <div>
-            <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
-              Allow extreme compression
-            </span>
-            <p style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "2px", margin: 0 }}>
-              Rasterizes pages to reach very small targets. Removes searchable text, links, forms and signatures.
-            </p>
-          </div>
-        </label>
       </div>
-      {allowExtreme && (
-        <div style={{
-          display: "flex",
-          alignItems: "flex-start",
-          gap: "10px",
-          padding: "12px 16px",
-          background: "var(--danger-light)",
-          border: "1px solid rgba(214,69,69,0.20)",
-          borderRadius: "10px",
-          marginTop: "12px",
-        }}>
-          <AlertTriangle size={20} style={{ color: "var(--danger)", flexShrink: 0, marginTop: "1px" }} />
-          <div style={{ flex: 1 }}>
-            <p style={{ fontSize: "12.5px", fontWeight: 600, color: "var(--danger)", margin: "0 0 4px" }}>
-              Extreme compression warning
-            </p>
-            <p style={{ fontSize: "12px", color: "var(--danger)", margin: 0, lineHeight: 1.5 }}>
-              Rasterization may remove searchable text, accessibility information, hyperlinks, forms,
-              annotations and digital signatures. Only use when a strict file-size limit leaves no alternative.
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 
@@ -492,7 +520,7 @@ export default function CompressPdfTool({
       </div>
       <div className="zd-tool-options-grid">
         <div className="zd-tool-option-full">{modeToggle}</div>
-        <div className="zd-tool-option-full">{isTargetMode ? targetSettings : levelSettings}</div>
+        <div className="zd-tool-option-full" role="tabpanel">{isTargetMode ? targetSettings : levelSettings}</div>
       </div>
     </div>
   );
@@ -512,6 +540,9 @@ export default function CompressPdfTool({
       {stage && (
         <p style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "8px", textAlign: "center" }}>{stage}</p>
       )}
+      {compressing && (
+        <button type="button" className="btn-ghost" onClick={cancelCompression}>Cancel</button>
+      )}
     </>
   );
 
@@ -523,7 +554,7 @@ export default function CompressPdfTool({
         "1 KB = 1,000 bytes (decimal). The downloaded file is verified against the target before it is reported as achieved.",
         "If the target cannot be reached, the smallest valid result is returned and the result screen shows the actual size.",
         "Already-optimized PDFs and password-protected PDFs may not compress further.",
-        "Extreme compression rasterizes pages and can remove searchable text, links, forms, annotations and signatures.",
+        "Target Priority can rasterize pages with your consent. Fine text may become unreadable, and selectable text may be lost. Signed PDFs are returned unchanged.",
       ]}
       variant="notes"
     />
@@ -543,7 +574,8 @@ export default function CompressPdfTool({
 
   const stats = result?.stats;
   const targetAchieved = stats?.targetAchieved;
-  const targetNotAchieved = isTargetMode && targetAchieved === false;
+  const targetWindowMiss = stats?.targetStatus === "reached_below_window";
+  const resultIsTarget = stats?.mode === "target";
 
   const resultPanel = result && stats && (
     <>
@@ -570,19 +602,26 @@ export default function CompressPdfTool({
                 {stats.pageCount} page{stats.pageCount !== 1 ? "s" : ""}
               </p>
             )}
-            {isTargetMode && (
+            {resultIsTarget && (
               <>
                 <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                  Target: {targetKb} KB ({stats.targetSizeBytes != null ? Math.round(stats.targetSizeBytes / 1000) : targetKb} KB)
+                  Target: {stats.targetSizeBytes?.toLocaleString()} B
                 </p>
                 <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                  {targetAchieved ? "Target achieved" : "Target not achieved — smallest valid result returned"}
+                  Output: {stats.compressedSize.toLocaleString()} B
+                </p>
+                <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
+                  {targetAchieved
+                    ? (targetWindowMiss
+                      ? "Target ceiling met — preferred 20 KB window not reached"
+                      : "Target achieved")
+                    : "Target not achieved"}
                 </p>
               </>
             )}
-            {!isTargetMode && (
+            {!resultIsTarget && (
               <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                Level: {level.charAt(0).toUpperCase() + level.slice(1)}
+                Level: {levelOptions.find((option) => option.value === stats.level)?.label ?? "Recommended"}
               </p>
             )}
             {stats.attempts != null && (
@@ -593,45 +632,6 @@ export default function CompressPdfTool({
           </>
         }
       />
-      {targetNotAchieved && !allowExtreme && (
-        <div style={{
-          display: "flex",
-          alignItems: "flex-start",
-          gap: "10px",
-          padding: "12px 16px",
-          background: "var(--warning-light)",
-          border: "1px solid rgba(214,158,46,0.20)",
-          borderRadius: "10px",
-          marginTop: "12px",
-          animation: "slideUp 0.3s ease forwards",
-        }}>
-          <Info size={20} style={{ color: "var(--warning)", flexShrink: 0, marginTop: "1px" }} />
-          <div style={{ flex: 1 }}>
-            <p style={{ fontSize: "12.5px", fontWeight: 600, color: "var(--warning)", margin: "0 0 4px" }}>
-              Target size not achieved
-            </p>
-            <p style={{ fontSize: "12px", color: "var(--warning)", margin: "0 0 8px", lineHeight: 1.5 }}>
-              The requested {targetKb} KB limit could not be reached without harming readability. The smallest valid
-              result ({formatBytes(stats.compressedSize)}) is ready to download.
-            </p>
-            <button
-              onClick={() => setAllowExtreme(true)}
-              className="btn-ghost"
-              style={{
-                fontSize: "12px",
-                color: "var(--primary-teal)",
-                border: "1px solid var(--border)",
-                background: "transparent",
-                borderRadius: "6px",
-                padding: "6px 12px",
-                cursor: "pointer",
-              }}
-            >
-              Try extreme compression
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 
@@ -644,6 +644,47 @@ export default function CompressPdfTool({
   return (
     <>
       <Navbar />
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="pdf-preference-title"
+        aria-describedby="pdf-preference-warning"
+        onCancel={() => setOffer(null)}
+        className="backdrop:bg-black/60"
+        style={{
+          margin: "auto", width: "min(460px, calc(100% - 32px))",
+          border: "1px solid var(--border)", borderRadius: 16, padding: 24,
+          background: "var(--bg-card)", color: "var(--text-primary)",
+        }}
+      >
+        {offer && stats && (
+          <>
+            <h2 id="pdf-preference-title" style={{ fontSize: 20, fontWeight: 700 }}>
+              Choose your compression preference
+            </h2>
+            <p style={{ marginTop: 8 }}>
+              Reaching your requested file size requires reducing document quality. How would you like to continue?
+            </p>
+            <dl style={{ margin: "16px 0", display: "grid", gridTemplateColumns: "1fr auto", gap: 6 }}>
+              <dt>Original size</dt><dd>{formatBytes(offer.file.size)}</dd>
+              <dt>Requested target</dt><dd>{formatBytes(Math.round(offer.kb * 1000))}</dd>
+              <dt>Current compressed size</dt><dd>{formatBytes(stats.compressedSize)}</dd>
+            </dl>
+            <p id="pdf-preference-warning" style={{ color: "var(--text-secondary)", marginBottom: 16 }}>
+              Prioritizing size allows rasterization. This may cause severe blur, make fine text unreadable,
+              and remove selectable text.
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <button type="button" className="btn-ghost" onClick={() => {
+                setOffer(null);
+                downloadResult();
+              }}>Keep Better Quality</button>
+              <button type="button" className="btn-cyan" onClick={prioritizeTarget}>
+                Prioritize Target Size
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
       <UnifiedToolPage
         toolId={toolId}
         header={header}

@@ -40,9 +40,9 @@ class CompressionRouter {
     return compressor;
   }
 
-  async compress({ inputBuffer, inputFormat, options = {} }) {
+  async compress({ inputBuffer, inputFormat, options = {}, signal }) {
     const compressor = this.getCompressor(inputFormat);
-    return compressor.compress({ inputBuffer, inputFormat, options });
+    return compressor.compress({ inputBuffer, inputFormat, options, signal });
   }
 
   async compressBulk({ files, options = {} }) {

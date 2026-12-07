@@ -1,5 +1,7 @@
 "use client";
 
+import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
+
 import { useState, useCallback, useRef } from "react";
 import { Presentation, Download, Check, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -193,7 +195,7 @@ export default function PdfToPowerPointPage() {
       {error && (
         <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 16px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "10px" }}>
           <AlertCircle size={20} style={{ color: "var(--danger)", flexShrink: 0, marginTop: "1px" }} />
-          <p style={{ fontSize: "13px", color: "var(--danger)", margin: 0 }}>{error}</p>
+          <p style={{ fontSize: "13px", color: "var(--danger)", margin: 0 }}>{error}<UnlockPdfLink message={error}/></p>
         </div>
       )}
     </>

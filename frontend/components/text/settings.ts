@@ -1,0 +1,38 @@
+import type { Options, ToolId } from "../../lib/text/types";
+export type Field = [key: keyof Options, label: string, values?: string[], advanced?: boolean];
+const splitChoices = ["lines:Lines","words:Spaces / Words","commas:Commas","tabs:Tabs","semicolons:Semicolons","custom:Custom delimiter"];
+const separatorChoices = ["same:Same as input","newline:New line","space:Space","comma:Comma","comma-space:Comma and space",
+  "hyphen:Hyphen","semicolon:Semicolon","tab:Tab","custom:Custom separator"];
+export const fields: Record<ToolId, Field[]> = {
+  "word-counter": [["hyphens","Hyphenated words",["join:Count as one","split:Count separately"]],["numbers","Count numbers as words"],
+    ["reading","Reading speed (words/min)"],["speaking","Speaking speed (words/min)"],["goal","Word goal"],["frequency","Show keyword density"],
+    ["common","Exclude common words",undefined,true],["keywordLength","Minimum keyword length",undefined,true],["locale","Locale (e.g. en or ja)",undefined,true]],
+  "character-counter": [["limit","Character limit (0 disables)"],["frequency","Show character frequency"]],
+  "sentence-counter": [["boundary","Sentence boundary",["unicode:Unicode","punctuation:Punctuation","lines:Include line breaks"]],
+    ["abbreviations","Keep common abbreviations together"],["ellipsis","Treat ellipsis as a boundary"],["long","Highlight above this word count"],["locale","Locale (e.g. en or ja)",undefined,true]],
+  "case-converter": [["casing","Case",["upper:UPPERCASE","lower:lowercase","sentence:Sentence case","title:Title Case",
+    "capitalize:Capitalize Each Word","camel:camelCase","pascal:PascalCase","snake:snake_case","kebab:kebab-case",
+    "constant:CONSTANT_CASE","alternating:Alternating case","inverse:Inverse case"]],["acronyms","Preserve acronyms"],["smallWords","Keep small title words lowercase"],
+    ["perLine","Apply per line"],["locale","Locale (e.g. tr or en)",undefined,true]],
+  "remove-extra-spaces": [["collapse","Collapse repeated spaces"],["trim","Trim individual lines"],["blank","Blank lines",["keep:Keep","collapse:Collapse","remove:Remove"]],
+    ["tabs","Convert tabs to spaces"],["tabWidth","Spaces per tab",undefined,true],["nbsp","Normalize non-breaking spaces"],["zeroWidth","Remove zero-width spaces"],
+    ["punctuation","Remove spaces before punctuation"],["indent","Preserve indentation"],["join","Join into one paragraph"]],
+  "remove-duplicate-lines": [["duplicates","Mode",["remove:Remove duplicates","unique:Keep only unique","repeated:Show only duplicates"]],
+    ["sensitive","Match case"],["trim","Trim before comparing"],["ignoreBlank","Ignore blank lines"],["occurrence","Occurrence",["first:Keep first","last:Keep last"]],["sortLines","Sort results"]],
+  "text-sorter": [["order","Sort by",["asc:A–Z","desc:Z–A","numeric:Numeric","natural:Natural","shortest:Shortest first","longest:Longest first","reverse:Reverse","random:Random"]],
+    ["items","Split input by",splitChoices],["delimiter","Custom delimiter"],
+    ["sortSeparator","Output separator",separatorChoices],["separator","Custom separator"],["sensitive","Case sensitive"],
+    ["trim","Trim items"],["empty","Remove empty items"],["dedupe","Remove duplicates"],["locale","Locale (e.g. en or sv)",undefined,true]],
+  "text-formatter": [["operation","Operation",["join:Join items","split:Split by delimiter","number:Number lines","bullets:Add bullets","unbullet:Remove bullets","wrap:Wrap text","strip:Strip HTML tags","remove-breaks:Remove line breaks","pdf:Clean PDF text"]],
+    ["splitBy","Split input by",splitChoices],
+    ["joinSeparator","Join separator",separatorChoices],
+    ["separator","Custom separator"],["delimiter","Split delimiter"],["prefix","Prefix"],["suffix","Suffix"],["quotes","Quote each line"],
+    ["start","Starting line number",undefined,true],["width","Wrap length",undefined,true],["strip","Strip HTML tags",undefined,true],
+    ["smart","Normalize smart quotes",undefined,true],["emoji","Remove emoji",undefined,true]],
+  "find-replace": [["search","Find"],["replacement","Replace with"],["sensitive","Match case"],["whole","Whole words"],["regex","Regular expression"],
+    ["preserveCase","Preserve case"],["multiline","Multiline anchors",undefined,true],["dotAll","Dot matches line breaks",undefined,true],
+    ["rules","Ordered rules (one search and replacement per line, separated by a tab)",undefined,true]],
+  "text-compare": [["granularity","Compare by",["line:Line","word:Word","character:Character"]],["ignoreSpace","Ignore whitespace"],["sensitive","Ignore case"],
+    ["onlyChanges","Show only differences"],["ignoreBlank","Ignore blank lines",undefined,true],["ignoreEol","Ignore line-ending differences",undefined,true],
+    ["context","Patch context lines",undefined,true]],
+};

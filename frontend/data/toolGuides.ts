@@ -18,6 +18,8 @@ export const TOOL_GUIDES: Record<string, ToolGuide[]> = {
   "compress-pdf": PDF_GUIDES,
   "compress-pdf-under-100kb": PDF_GUIDES,
   "merge-pdf": PDF_GUIDES,
+  "unlock-pdf": PDF_GUIDES,
+  "protect-pdf": PDF_GUIDES,
   "split-pdf": PDF_GUIDES,
   "organize-pdf": PDF_GUIDES,
   "pdf-to-word": [

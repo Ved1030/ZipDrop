@@ -1,4 +1,5 @@
 "use client";
+import { isExistingShareCode, SHARE_CODE_MESSAGE, sharingErrorMessage } from "@/lib/sharePolicy";
 
 import { useState, useEffect, useRef } from "react";
 import { E2EETextEnvelope } from "../utils/api";
@@ -136,7 +137,8 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
   /* ── DIGIT INPUT HANDLERS ── */
 
   const handleDigitChange = (index: number, value: string) => {
-    const char = value.replace(/[^A-Za-z0-9]/g, "").slice(-1);
+    if (value && !/^[A-Za-z0-9]$/.test(value)) { setError(SHARE_CODE_MESSAGE); return; }
+    const char = value;
     const newDigits = [...digits];
     newDigits[index] = char;
     setDigits(newDigits);
@@ -154,22 +156,17 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
   };
 
   const handleDigitPaste = (e: React.ClipboardEvent) => {
-    const pasted = e.clipboardData.getData("text").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
-    if (pasted.length > 0) {
-      const newDigits = ["", "", "", ""];
-      for (let i = 0; i < pasted.length && i < 4; i++) {
-        newDigits[i] = pasted[i];
-      }
-      setDigits(newDigits);
-      const nextFocus = Math.min(pasted.length, 3);
-      inputRefs.current[nextFocus]?.focus();
-    }
     e.preventDefault();
+    const pasted = e.clipboardData.getData("text");
+    if (!isExistingShareCode(pasted)) { setError(SHARE_CODE_MESSAGE); return; }
+    setDigits(pasted.split(""));
+    setError("");
+    inputRefs.current[3]?.focus();
   };
 
   const receiveData = async () => {
-    if (code.length !== 4) {
-      setError("Please fill in all 4 characters.");
+    if (!isExistingShareCode(code)) {
+      setError(SHARE_CODE_MESSAGE);
       return;
     }
     setLoading(true);
@@ -181,7 +178,10 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
 
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com"}/receive/${code}`);
-      if (!res.ok) throw new Error("Invalid code");
+      if (!res.ok) {
+        setError(sharingErrorMessage(res.status, await res.json().catch(() => null), "receive"));
+        return;
+      }
 
       const data = await res.json();
       const isEncryptedShare = Boolean(data.e2ee || data.isE2EE);
@@ -206,7 +206,7 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
         setError("This share is end-to-end encrypted. Please use the secure share link (with #secret) to access it.");
       }
     } catch {
-      setError("No data found for this code. Double-check and retry.");
+      setError(sharingErrorMessage(0, null, "receive"));
     } finally {
       setLoading(false);
     }

@@ -1,0 +1,85 @@
+.workspace{display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr);gap:12px;align-items:stretch;margin-bottom:16px}
+.workspace > :global(.zd-tool-card){height:auto;min-width:0;padding:14px}
+.panel,.section,.controls,.output,.fileArea{display:grid;align-content:start;gap:10px;min-width:0}
+.panel h1,.panel h2,.panel p{margin:0}
+.panel h1,.panel .panelTitle{font-size:1.25rem;font-weight:750;line-height:1.2}
+.panel h2{font-size:.95rem;font-weight:700}
+.panel p{font-size:.84rem;overflow-wrap:anywhere}
+.links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin:10px 0;font-size:.8rem;font-weight:600}
+.links :is(span,a){color:var(--primary-teal)}
+.links span{border-bottom:2px solid var(--primary-teal)}
+.identity,.heading,.file{display:flex;align-items:center;gap:10px}
+.identity p{color:var(--text-secondary);margin-top:2px}
+.brandIcon,.typeIcon{display:grid;place-items:center;flex:none;color:var(--primary-teal);background:var(--teal-light);border-radius:8px}
+.brandIcon{width:44px;height:42px}
+.heading,.file{justify-content:space-between;flex-wrap:wrap}
+.search{display:flex;align-items:center;gap:6px;border:1px solid var(--border);padding:2px 9px;border-radius:999px;color:var(--text-secondary)}
+.search input{background:transparent;border:0;color:inherit;width:8.5rem;min-height:22px;font:inherit;font-size:.8rem}
+.types,.fields,.sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+.type,.sources button,.switcher button,.choices button,.swatches label{
+  border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary);font:inherit;
+}
+.type{display:flex;align-items:center;text-align:left;gap:8px;min-width:0;min-height:35px;padding:3px 7px;cursor:pointer}
+.typeIcon{width:38px;height:27px}
+.typeIcon[data-tone=blue]{background:#e6f4ff;color:#1475c9}
+.typeIcon[data-tone=purple]{background:#f2e9ff;color:#833aca}
+.typeIcon[data-tone=orange]{background:#fff1e1;color:#ab5200}
+.typeIcon[data-tone=green]{background:#e6f8ed;color:#057f49}
+.typeIcon[data-tone=red]{background:#ffe9e7;color:#c83c39}
+.typeLabel{display:grid;min-width:0;line-height:1.14;overflow-wrap:anywhere}
+.typeLabel strong{font-size:.81rem;font-weight:750}
+.typeLabel small{font-size:.73rem;color:var(--text-secondary)}
+.checkmark{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;margin-left:auto;background:var(--primary-teal);color:#fff;flex:none}
+.type:hover,.type[aria-pressed=true],.sources button[aria-pressed=true],.switcher button[aria-pressed=true],.choices button[aria-pressed=true]{
+  border-color:var(--primary-teal);background:var(--teal-light)
+}
+.section{border-top:1px solid var(--border);padding-top:9px}
+.sources{max-width:380px}
+.sources button,.switcher button,.choices button{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px;min-height:32px;font-size:.78rem;font-weight:650;cursor:pointer}
+.sources button[aria-pressed=true],.switcher button[aria-pressed=true]{color:var(--primary-teal)}
+.fields{gap:5px 10px}
+.fields label:has(textarea),.fields label:only-child,.fields p{grid-column:1/-1}
+.panel input,.panel select{min-width:0;max-width:100%}
+.panel select,.panel textarea{
+  box-sizing:border-box;width:100%;border:1px solid var(--border);border-radius:8px;padding:6px 8px;
+  background:var(--bg-card);color:var(--text-primary);font:inherit;font-size:.82rem
+}
+.panel textarea{resize:vertical}
+.panel :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--primary-teal);outline-offset:2px}
+.panel .drop{display:grid;justify-items:center;align-content:center;gap:3px;min-height:68px;padding:7px;border-style:dashed;color:var(--primary-teal);font:inherit;font-size:.79rem;cursor:pointer}
+.drop small,.control strong span{color:var(--text-secondary);font-weight:400}
+.file span{min-width:0;overflow-wrap:anywhere;font-size:.83rem}
+.visuallyHidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.switcher,.designGrid,.swatches,.secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.switcher button{background:var(--bg);min-height:34px}
+.designGrid{gap:12px}
+.controls,.output{gap:9px;scroll-margin-top:90px}
+.control{display:grid;gap:4px;min-width:0;margin:0;padding:0;border:0;font-size:.8rem}
+.control legend,.control strong,.controls > label{font-weight:700}
+.control legend{margin-bottom:4px;padding:0}
+.swatches label{display:flex;align-items:center;gap:4px;min-width:0;padding:4px;font-size:.7rem;font-weight:650;overflow-wrap:anywhere}
+.swatches input{border:0;background:none;min-width:19px;width:24px;height:24px;padding:0;cursor:pointer}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.choices button{min-width:0;padding:3px;min-height:31px;font-size:.69rem;text-align:center}
+.preview{
+  display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--border);border-radius:12px;
+  box-shadow:0 3px 10px rgba(32,43,54,.07);background:var(--bg-card);color:var(--text-secondary);text-align:center;padding:7px
+}
+.preview svg{margin-inline:auto;color:var(--primary-teal)}
+.preview img{width:min(100%,256px);height:auto;aspect-ratio:1;background:#fff}
+.download{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.output button,.logoOptions button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:5px 6px;font-size:.75rem}
+.output button:disabled{opacity:.55;cursor:default}
+.output :global(.zd-tool-info-block){margin:0}
+.warning{padding:6px;border-radius:8px;background:var(--teal-light);color:var(--text-primary)}
+.advanced{border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+.advanced summary{cursor:pointer;font-size:.8rem;font-weight:650}
+.advanced[open] summary{margin-bottom:6px}
+@media(max-width:900px){.workspace{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){
+  .workspace > :global(.zd-tool-card){padding:11px}
+  .designGrid{grid-template-columns:minmax(0,1fr)}
+  .preview{width:min(100%,260px);justify-self:center}
+  .type{padding-inline:5px;gap:5px}
+  .typeIcon{width:28px;height:25px}
+}

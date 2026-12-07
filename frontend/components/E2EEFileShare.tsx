@@ -1,4 +1,5 @@
 "use client";
+import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 
 import { useState, useCallback, useRef } from "react";
 import { encryptAndUploadFile } from "../utils/e2ee";
@@ -110,6 +111,7 @@ export default function E2EEFileShare() {
   const [error, setError] = useState("");
   const [progress, setProgress] = useState<{ phase: string; value: number; file?: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const totalSize = files.reduce((total, file) => total + file.size, 0);
 
   const e2eeAvailable = isE2EEAvailable();
 
@@ -157,6 +159,10 @@ export default function E2EEFileShare() {
     }
     if (!e2eeAvailable) {
       setError("End-to-end encryption is not supported in this browser. Please use a modern browser.");
+      return;
+    }
+    if (totalSize > MAX_SHARE_BYTES) {
+      setError("Combined file size exceeds the 1 GB limit.");
       return;
     }
 
@@ -282,7 +288,7 @@ export default function E2EEFileShare() {
       {files.length > 0 && (
         <div className="animate-slideUp">
           <p className="section-label" style={{ marginBottom: "8px" }}>
-            {files.length} file{files.length !== 1 ? "s" : ""} selected
+            {files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total
           </p>
           <div className="file-list">
             {files.map((file, index) => (
@@ -380,7 +386,7 @@ export default function E2EEFileShare() {
               ))}
             </div>
             <p style={{ fontSize: "11px", color: "var(--text-muted)", textAlign: "center" }}>
-              4-character case-sensitive code
+              4 uppercase letters or digits
             </p>
           </div>
 

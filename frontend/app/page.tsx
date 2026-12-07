@@ -276,6 +276,14 @@ function BenefitsStrip() {
 
 const TOOL_CATEGORIES = [
   {
+    id: "text-tools",
+    title: "Text Tools",
+    desc: "Count, format, sort and compare text locally in your browser.",
+    icon: Type,
+    color: "#078C91",
+    href: "/conversion/text-tools",
+  },
+  {
     id: "pdf-tools",
     title: "PDF Tools",
     desc: "Merge, split, organize and compress PDF pages.",
@@ -446,7 +454,7 @@ export default function Home() {
       "File sharing with a 4-character code",
       "Text sharing between devices",
       "Phone to computer file transfer",
-      "Up to 10 files per transfer",
+      "Multiple files in one transfer",
       "PDF to Word conversion",
       "PDF to Excel conversion",
       "PDF to PowerPoint conversion",

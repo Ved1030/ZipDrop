@@ -2,6 +2,8 @@
 import type { MetadataRoute } from "next";
 import { canonicalUrl } from "@/lib/site";
 import { BLOG_POSTS } from "@/data/blogPosts";
+import { textRoot, textTools } from "@/config/textTools";
+import { utilityRoot, utilityTools } from "@/config/utilityTools";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // Public website pages
@@ -41,6 +43,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // PDF tools
   const pdfPaths = [
     "/pdf/merge",
+    "/pdf/unlock",
+    "/pdf/protect",
     "/pdf/split",
     "/pdf/organize",
   ];
@@ -85,6 +89,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     ...mainPaths,
     ...categoryPaths,
+    textRoot,
+    ...textTools.map((tool) => tool.href),
+    utilityRoot,
+    ...utilityTools.map((tool) => tool.href),
     ...compressionPaths,
     ...pdfPaths,
     ...imagePaths,

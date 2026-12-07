@@ -1,27 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState, forwardRef } from "react";
+import { useEffect, useRef, forwardRef } from "react";
 import { usePathname } from "next/navigation";
 import { TOOL_CATEGORIES, getCategoryById, DEFAULT_CATEGORY_ID } from "@/data/toolCategories";
 import { CategoryNavigation } from "./CategoryNavigation";
 import { ToolColumns } from "./ToolColumns";
+import { toolCategoryForPath } from "./navigation";
 import { X, ChevronDown } from "lucide-react";
 
 interface MegaMenuProps {
   isOpen: boolean;
   onClose: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
+  browsedCategory?: string;
+  onCategoryChange: (id: string) => void;
 }
 
-export function MegaMenu({ isOpen, onClose, triggerRef }: MegaMenuProps) {
+export function MegaMenu({ isOpen, onClose, triggerRef, browsedCategory, onCategoryChange }: MegaMenuProps) {
   const pathname = usePathname();
-  const [activeCategoryId, setActiveCategoryId] = useState(DEFAULT_CATEGORY_ID);
   const megaMenuRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousPathnameRef = useRef(pathname);
+  const activeCategoryId = browsedCategory ?? toolCategoryForPath(pathname) ?? DEFAULT_CATEGORY_ID;
   const activeCategory = getCategoryById(activeCategoryId) || TOOL_CATEGORIES[0];
 
   useEffect(() => {
+    if (megaMenuRef.current) megaMenuRef.current.inert = !isOpen;
     if (!isOpen) return;
 
     const trigger = triggerRef.current;
@@ -31,6 +35,7 @@ export function MegaMenu({ isOpen, onClose, triggerRef }: MegaMenuProps) {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+        trigger?.focus();
         return;
       }
 
@@ -72,7 +77,6 @@ export function MegaMenu({ isOpen, onClose, triggerRef }: MegaMenuProps) {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handleClickOutside);
-      if (trigger?.isConnected) trigger.focus();
     };
   }, [isOpen, onClose, triggerRef]);
 
@@ -99,13 +103,13 @@ export function MegaMenu({ isOpen, onClose, triggerRef }: MegaMenuProps) {
     return () => mobileQuery.removeEventListener?.("change", handleViewportChange);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   return (
     <div
       ref={megaMenuRef}
       id="zd-mega-menu"
       className="mega-menu"
+      data-open={isOpen}
+      aria-hidden={!isOpen}
       role="dialog"
       aria-label="Tools menu"
       style={{
@@ -127,7 +131,7 @@ export function MegaMenu({ isOpen, onClose, triggerRef }: MegaMenuProps) {
         <button
           ref={closeButtonRef}
           type="button"
-          onClick={onClose}
+          onClick={() => { onClose(); triggerRef.current?.focus(); }}
           aria-label="Close mega menu"
           className="mega-menu-close"
         >
@@ -135,10 +139,10 @@ export function MegaMenu({ isOpen, onClose, triggerRef }: MegaMenuProps) {
         </button>
       </div>
 
-      <CategoryNavigation activeCategoryId={activeCategoryId} onCategoryChange={setActiveCategoryId} />
+      <CategoryNavigation activeCategoryId={activeCategoryId} onCategoryChange={onCategoryChange} />
 
-      <div className="mega-menu-content">
-        <ToolColumns category={activeCategory} />
+      <div className="mega-menu-content" role="tabpanel" id={`panel-${activeCategoryId}`} aria-labelledby={`tab-${activeCategoryId}`}>
+        <ToolColumns category={activeCategory} pathname={pathname} onNavigate={onClose} />
       </div>
     </div>
   );
@@ -148,10 +152,11 @@ interface ToolsDropdownButtonProps {
   onClick: () => void;
   isOpen: boolean;
   active: boolean;
+  label?: string;
 }
 
 export const ToolsDropdownButton = forwardRef<HTMLButtonElement, ToolsDropdownButtonProps>(
-  ({ onClick, isOpen, active }, ref) => {
+  ({ onClick, isOpen, active, label = "Tools" }, ref) => {
     return (
       <button
         ref={ref}
@@ -162,7 +167,7 @@ export const ToolsDropdownButton = forwardRef<HTMLButtonElement, ToolsDropdownBu
         aria-haspopup="dialog"
         aria-controls="zd-mega-menu"
       >
-        Tools
+        {label}
         <ChevronDown size={15} strokeWidth={2.4} className="zd-nav-chevron" aria-hidden="true" />
       </button>
     );

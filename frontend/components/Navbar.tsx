@@ -20,6 +20,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
+  const [browsedCategory, setBrowsedCategory] = useState<string>();
   const [hash, setHash] = useState("");
   const toolsButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -73,7 +74,10 @@ export default function Navbar() {
                 <div className="zd-nav-tools" key={item.id}>
                   <ToolsDropdownButton
                     ref={toolsButtonRef}
-                    onClick={() => setToolsDropdownOpen((value) => !value)}
+                    onClick={() => {
+                      if (!toolsDropdownOpen) setBrowsedCategory(undefined);
+                      setToolsDropdownOpen(!toolsDropdownOpen);
+                    }}
                     isOpen={toolsDropdownOpen}
                     active={isNavItemActive(pathname, hash, item)}
                   />
@@ -127,13 +131,13 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {toolsDropdownOpen && (
-        <MegaMenu
-          isOpen={toolsDropdownOpen}
-          onClose={closeToolsDropdown}
-          triggerRef={toolsButtonRef}
-        />
-      )}
+      <MegaMenu
+        isOpen={toolsDropdownOpen}
+        onClose={closeToolsDropdown}
+        triggerRef={toolsButtonRef}
+        browsedCategory={browsedCategory}
+        onCategoryChange={setBrowsedCategory}
+      />
 
       <MobileNavDrawer open={isMobileMenuOpen} onClose={closeMobileMenu} />
     </header>

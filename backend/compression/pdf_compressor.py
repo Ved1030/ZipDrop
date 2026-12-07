@@ -3714,16 +3714,18 @@ def compress_pdf(
     allow_grayscale=False,
 
     allow_extreme=False,
+    target_priority=False,
 
 ):
 
     # --- Engine selection via ZIPDROP_PDF_ENGINE feature flag ---
 
-    # Legacy is the default. Set ZIPDROP_PDF_ENGINE=new to use v2.
+    # Keep the standalone preset entry point aligned with Node. The target
+    # dispatcher retains its existing default for callers outside Node.
+    default_engine = "mupdf" if mode == "quality" else "legacy"
+    engine = (os.environ.get("ZIPDROP_PDF_ENGINE") or default_engine).strip().lower()
 
-    engine = os.environ.get("ZIPDROP_PDF_ENGINE", "legacy").strip().lower()
-
-    if engine == "mupdf":
+    if engine == "mupdf" or (mode == "target" and target_priority):
 
         # Dedicated PyMuPDF rewrite_images() engine. Never fall back to the
 
@@ -3804,6 +3806,7 @@ def compress_pdf(
             allow_grayscale=allow_grayscale,
 
             allow_extreme=allow_extreme,
+            target_priority=target_priority,
 
         )
 
@@ -5225,13 +5228,13 @@ def main():
 
 
 
-    if len(sys.argv) < 3 or len(sys.argv) > 8:
+    if len(sys.argv) < 3 or len(sys.argv) > 9:
 
         print(json.dumps({
 
             "success": False,
 
-            "error": "Usage: pdf_compressor.py <input.pdf> <output.pdf> <mode> <level> [target_kb] [allow_grayscale] [allow_extreme]"
+            "error": "Usage: pdf_compressor.py <input.pdf> <output.pdf> <mode> <level> [target_kb] [allow_grayscale] [allow_extreme] [target_priority]"
 
         }))
 
@@ -5252,6 +5255,7 @@ def main():
     allow_grayscale = sys.argv[6].lower() in ("1", "true", "yes") if len(sys.argv) >= 7 else False
 
     allow_extreme = sys.argv[7].lower() in ("1", "true", "yes") if len(sys.argv) >= 8 else False
+    target_priority = len(sys.argv) >= 9 and sys.argv[8].lower() in ("1", "true", "yes")
 
 
 
@@ -5282,13 +5286,48 @@ def main():
         input_path, output_path, mode=mode, level=level,
 
         target_kb=target_kb, allow_grayscale=allow_grayscale, allow_extreme=allow_extreme,
+        target_priority=target_priority,
 
     )
 
+    result["peak_memory_bytes"] = _peak_memory_bytes()
     print(json.dumps(result))
 
 
 
+
+
+def _peak_memory_bytes():
+    """OS process RSS high-water mark, including native PDF allocations."""
+    try:
+        if os.name != "nt":
+            import resource
+            peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            return peak if sys.platform == "darwin" else peak * 1024
+        import ctypes
+        from ctypes import wintypes
+
+        class ProcessCounters(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+            ] + [(name, ctypes.c_size_t) for name in (
+                "WorkingSetSize", "QuotaPeakPagedPoolUsage", "QuotaPagedPoolUsage",
+                "QuotaPeakNonPagedPoolUsage", "QuotaNonPagedPoolUsage",
+                "PagefileUsage", "PeakPagefileUsage",
+            )]
+
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        memory_info = kernel.K32GetProcessMemoryInfo
+        memory_info.argtypes = (wintypes.HANDLE, ctypes.POINTER(ProcessCounters), wintypes.DWORD)
+        counters = ProcessCounters()
+        counters.cb = ctypes.sizeof(counters)
+        if memory_info(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            return int(counters.PeakWorkingSetSize)
+    except (ImportError, AttributeError, OSError):
+        pass
+    return None
 
 
 if __name__ == "__main__":

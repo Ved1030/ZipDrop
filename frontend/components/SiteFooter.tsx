@@ -12,7 +12,7 @@ const TOOL_LINKS = [
   { href: "/conversion#office-to-pdf", label: "Document Tools" },
   { href: "/conversion#image-conversions", label: "Image Tools" },
   { href: "/compression", label: "Compression Tools" },
-  { href: "/conversion", label: "Text Tools" },
+  { href: "/conversion/text-tools", label: "Text Tools" },
   { href: "/conversion", label: "Utility Tools" },
   { href: "/editor", label: "Online Editor" },
   { href: "/image-tools/background-remover", label: "Background Remover" },

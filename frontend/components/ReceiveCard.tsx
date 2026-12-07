@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import ZDReceivedFileCard from "./ZDReceivedFileCard";
+import { isExistingShareCode, SHARE_CODE_MESSAGE, sharingErrorMessage } from "@/lib/sharePolicy";
 
 interface ReceivedFile { file_name: string; file_url: string; file_size?: number; mime_type?: string; }
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
@@ -20,6 +21,7 @@ export default function ReceiveCard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fetched, setFetched] = useState(false);
+  const [receivedCode, setReceivedCode] = useState("");
   const [copied, setCopied] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const code = digits.join("");
@@ -27,7 +29,8 @@ export default function ReceiveCard() {
   const resolveUrl = (u: string) => !u ? u : u.startsWith("http") ? u : `${API}${u.startsWith("/") ? "" : "/"}${u}`;
 
   const handleDigitChange = (index: number, value: string) => {
-    const digit = value.replace(/[^A-Za-z0-9]/g, "").slice(-1);
+    if (value && !/^[A-Za-z0-9]$/.test(value)) { setError(SHARE_CODE_MESSAGE); return; }
+    const digit = value;
     const next = [...digits]; next[index] = digit; setDigits(next); setError("");
     if (digit && index < 3) inputRefs.current[index + 1]?.focus();
   };
@@ -36,18 +39,21 @@ export default function ReceiveCard() {
     if (e.key === "Enter" && code.length === 4) receiveFiles();
   };
   const handleDigitPaste = (e: React.ClipboardEvent) => {
-    const pasted = e.clipboardData.getData("text").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
-    if (pasted) { const next = ["","","",""]; for (let i=0;i<pasted.length;i++) next[i]=pasted[i]; setDigits(next); inputRefs.current[Math.min(pasted.length,3)]?.focus(); }
     e.preventDefault();
+    const pasted = e.clipboardData.getData("text");
+    if (!isExistingShareCode(pasted)) { setError(SHARE_CODE_MESSAGE); return; }
+    setDigits(pasted.split(""));
+    setError("");
+    inputRefs.current[3]?.focus();
   };
 
   const receiveFiles = async () => {
-    if (code.length !== 4) { setError("Please enter all 4 characters."); return; }
+    if (!isExistingShareCode(code)) { setError(SHARE_CODE_MESSAGE); return; }
     setLoading(true); setError(""); setFetched(false); setCopied(false); setFiles([]); setText("");
     try {
       const res = await fetch(`${API}/api/receive/${code}`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || (res.status === 410 ? "This share has expired." : "Invalid code"));
+      if (!res.ok) { setError(sharingErrorMessage(res.status, data, "receive")); return; }
       if (data.type === "files") {
         if (data.e2ee) { setError("This legacy encrypted share requires its original share code and cannot be opened in code-only mode."); return; }
         setFiles((data.files || []).map((f: any) => ({ ...f, file_url: resolveUrl(f.file_url) })));
@@ -57,11 +63,12 @@ export default function ReceiveCard() {
         setError("This legacy encrypted share requires its original share code and cannot be opened in code-only mode.");
         return;
       } else {
-        throw new Error("Unsupported share type");
+        setError(sharingErrorMessage(500, null, "receive")); return;
       }
+      setReceivedCode(code);
       setFetched(true);
-    } catch (err: any) {
-      setError(err?.message || "No active share found for this code. Check the code and try again.");
+    } catch {
+      setError(sharingErrorMessage(0, null, "receive"));
     } finally { setLoading(false); }
   };
 
@@ -71,7 +78,7 @@ export default function ReceiveCard() {
   };
 
   const downloadZip = () => {
-    const link = document.createElement("a"); link.href = `${API}/api/download-zip/${code}`; link.download = `zipdrop-${code}.zip`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    const link = document.createElement("a"); link.href = `${API}/api/download-zip/${receivedCode}`; link.download = `zipdrop-${receivedCode}.zip`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
   };
 
   return (
@@ -93,7 +100,7 @@ export default function ReceiveCard() {
           const isFocused = focusedIndex === i; const isFilled = digit !== "";
           return (
             <div key={i} onClick={() => inputRefs.current[i]?.focus()} style={{ position: "relative", width: "68px", height: "76px", borderRadius: "14px", background: isFilled ? "var(--blue-light)" : "var(--bg-card)", border: isFocused ? "1.5px solid var(--secondary-blue)" : isFilled ? "1.5px solid rgba(22, 141, 187, 0.42)" : "1.5px solid var(--border)", boxShadow: isFocused ? "0 0 0 3px rgba(22, 141, 187, 0.10)" : "none", cursor: "text", transition: "all 0.2s ease", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              <input ref={(el) => { inputRefs.current[i] = el; }} id={`receive-digit-${i}`} type="text" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={1} value={digit} onChange={(e) => handleDigitChange(i, e.target.value)} onKeyDown={(e) => handleDigitKeyDown(i, e)} onPaste={handleDigitPaste} onFocus={() => setFocusedIndex(i)} onBlur={() => setFocusedIndex(null)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "text", zIndex: 2, border: "none", outline: "none", background: "transparent" }} />
+              <input ref={(el) => { inputRefs.current[i] = el; }} id={`receive-digit-${i}`} type="text" inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={1} value={digit} onChange={(e) => handleDigitChange(i, e.target.value)} onKeyDown={(e) => handleDigitKeyDown(i, e)} onPaste={handleDigitPaste} onFocus={() => setFocusedIndex(i)} onBlur={() => setFocusedIndex(null)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "text", zIndex: 2, border: "none", outline: "none", background: "transparent" }} />
               <span style={{ fontFamily: "var(--font-mono)", fontSize: "34px", fontWeight: 700, color: isFilled ? "var(--secondary-blue)" : "#B9C7D0", userSelect: "none", pointerEvents: "none", position: "relative", zIndex: 1 }}>{isFilled ? digit : (isFocused ? "|" : "-")}</span>
             </div>
           );

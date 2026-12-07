@@ -72,12 +72,12 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
     intro:
       "ZipDrop is a free browser-based way to share files and text between a phone, tablet and PC using a 4-character code. No login, no app install and no same-Wi-Fi requirement.",
     howTo: [
-      "Upload files — Open ZipDrop on the sending device and add up to 10 files or paste text.",
+      "Upload files — Open ZipDrop on the sending device and add files up to 1 GB combined or paste text.",
       "Get a 4-character code — ZipDrop generates a code you can read out or type on the other device.",
       "Receive anywhere — Enter the code on the second device to download the files instantly.",
     ],
     features: [
-      "Share up to 10 files in one transfer",
+      "Share multiple files in one transfer",
       "Works across different networks, not just the same Wi-Fi",
       "No sign-up, no app install and no browser extension",
       "Built-in PDF, image and document utilities",
@@ -97,7 +97,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       },
       {
         question: "How many files can I send at once?",
-        answer: "You can add up to 10 files in a single ZipDrop transfer.",
+        answer: "You can add files up to 1 GB combined in a single ZipDrop transfer.",
       },
       {
         question: "Is ZipDrop really free and does it need an account?",

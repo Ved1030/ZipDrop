@@ -1,5 +1,7 @@
 "use client";
 
+import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
@@ -744,7 +746,7 @@ export default function OrganizePdfPage() {
               margin: 0,
             }}
           >
-            {error}
+            {error}<UnlockPdfLink message={error}/>
           </p>
         </div>
       )}

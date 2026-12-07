@@ -7,7 +7,7 @@
 - **Description**: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It allows users to transfer files and text between devices using a four-character alphanumeric code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
 
 ## Core Features
-1. **File Sharing**: Transfer files between devices using a 4-character alphanumeric code. Up to 10 files per transfer, 1 GB combined. No account required. Works across different networks (not just same Wi-Fi). Sender can close the site after upload.
+1. **File Sharing**: Transfer files between devices using a 4-character uppercase alphanumeric code. Up to 1 GB combined per transfer. No account required. Works across different networks (not just same Wi-Fi). Sender can close the site after upload.
 2. **Text Sharing**: Share text snippets between devices with the same 4-character code.
 3. **File Conversion**: 27+ conversion tools including PDF to Word, Word to PDF, Excel to PDF, PowerPoint to PDF, image format conversions (JPG, PNG, WEBP, SVG), and document format conversions.
 4. **PDF Tools**: Merge PDF, Split PDF, Organize PDF pages, Compress PDF with target size presets (100KB, 200KB, 500KB).

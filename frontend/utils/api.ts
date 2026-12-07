@@ -1,6 +1,7 @@
 const API =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://api.getzipdrop.com";
+import { MAX_SHARE_BYTES, isShareCode, sharingErrorMessage } from "@/lib/sharePolicy";
 
 /* Analytics - use new comprehensive analytics utility */
 import {
@@ -37,9 +38,13 @@ export const trackEvent = (eventName: string) => {
   gtag?.("event", eventName);
 };
 
+async function shareResponseError(res: Response, action: "send" | "text" | "receive") {
+  return new Error(sharingErrorMessage(res.status, await res.json().catch(() => null), action));
+}
+
 /* Upload Files */
 
-export const uploadFile = async (formData: FormData, onProgress?: (percent: number) => void) => {
+export const uploadFile = async (formData: FormData, onProgress?: (percent: number) => void, signal?: AbortSignal) => {
   let totalSize = 0;
   let fileCount = 0;
   for (const value of formData.values()) {
@@ -48,19 +53,26 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
       fileCount++;
     }
   }
+  if (totalSize > MAX_SHARE_BYTES) throw new Error("Combined file size exceeds the 1 GB limit per share.");
+  signal?.throwIfAborted();
 
   const result = await new Promise<any>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API}/api/upload`);
+    const abort = () => xhr.abort();
+    signal?.addEventListener("abort", abort, { once: true });
+    xhr.onloadend = () => signal?.removeEventListener("abort", abort);
+    xhr.onabort = () => reject(new DOMException("Upload cancelled.", "AbortError"));
     xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
     xhr.onload = () => {
+      let data;
       try {
-        const data = JSON.parse(xhr.responseText || "{}");
-        if (xhr.status >= 200 && xhr.status < 300) resolve(data);
-        else reject(Object.assign(new Error(data.error || `Upload failed: ${xhr.status}`), { response: { data, status: xhr.status } }));
-      } catch { reject(new Error(`Upload failed: ${xhr.status}`)); }
+        data = JSON.parse(xhr.responseText);
+      } catch { data = null; }
+      if (xhr.status >= 200 && xhr.status < 300 && isShareCode(data?.code)) resolve(data);
+      else reject(new Error(sharingErrorMessage(xhr.status, data, "send")));
     };
-    xhr.onerror = () => reject(new Error("Upload failed: network error"));
+    xhr.onerror = () => reject(new Error(sharingErrorMessage(0, null, "send")));
     xhr.send(formData);
   });
 
@@ -107,8 +119,7 @@ export const uploadFileE2EE = async (files: E2EEFileData[], code?: string): Prom
   });
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`E2EE upload failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "send");
   }
 
   trackEvent("file_upload_e2ee");
@@ -132,8 +143,7 @@ export const downloadFileE2EE = async (code: string, index: number): Promise<E2E
   const res = await fetch(`${API}/api/download-e2ee/${code}/${index}`);
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`E2EE download failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "receive");
   }
 
   const blob = await res.blob();
@@ -197,8 +207,7 @@ export const createUploadSession = async (
   });
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Upload session creation failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "send");
   }
 
   trackEvent("upload_session_created");
@@ -223,8 +232,7 @@ export const uploadChunk = async (
   });
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Chunk upload failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "send");
   }
 
   trackEvent("chunk_uploaded");
@@ -247,8 +255,7 @@ export const finalizeUpload = async (
   });
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Upload finalization failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "send");
   }
 
   trackEvent("upload_finalized");
@@ -295,8 +302,7 @@ export const shareTextE2EE = async (
   });
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`E2EE text share failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "text");
   }
 
   trackEvent("text_shared_e2ee");
@@ -311,8 +317,7 @@ export const downloadE2EECiphertext = async (code: string, index: number): Promi
   const res = await fetch(`${API}/api/download-e2ee/${code}/${index}`);
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`E2EE download failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "receive");
   }
 
   trackEvent("file_download_e2ee");
@@ -329,8 +334,7 @@ export const receiveTextE2EE = async (code: string): Promise<E2EETextEnvelope> =
   const res = await fetch(`${API}/api/receive-text-e2ee/${code}`);
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`E2EE text receive failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "receive");
   }
 
   trackEvent("text_received_e2ee");
@@ -347,19 +351,20 @@ export const shareText = async (text: string) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ text }),
-  });
+  }).catch(() => { throw new Error(sharingErrorMessage(0, null, "text")); });
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Share failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "text");
   }
+  const data = await res.json().catch(() => null);
+  if (!isShareCode(data?.code)) throw new Error(sharingErrorMessage(500, null, "text"));
 
   trackEvent("text_shared");
   trackEvent("code_generated");
   trackTextShared("sharing", text.length);
   trackCodeGenerated("share");
 
-  return res.json();
+  return data;
 };
 
 /* Receive Files or Text */
@@ -368,8 +373,7 @@ export const receiveData = async (code: string) => {
   const res = await fetch(`${API}/api/receive/${code}`);
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Receive failed: ${res.status} ${text}`);
+    throw await shareResponseError(res, "receive");
   }
 
   trackEvent("code_entered");
@@ -408,6 +412,8 @@ export interface CompressionResult {
     processingTimeMs?: number;
     tierUsed?: string;
     selectableTextPreserved?: boolean;
+    signedPdf?: boolean;
+    targetPriority?: boolean;
   };
 }
 
@@ -446,7 +452,8 @@ export interface BulkCompressionResult {
 async function compressFile(
   endpoint: string,
   file: File,
-  options: Record<string, string> = {}
+  options: Record<string, string> = {},
+  signal?: AbortSignal
 ): Promise<CompressionResult> {
   const startTime = Date.now();
   
@@ -464,6 +471,7 @@ async function compressFile(
   const res = await fetch(`${API}${endpoint}`, {
     method: "POST",
     body: formData,
+    signal,
   });
 
   if (!res.ok) {
@@ -492,6 +500,7 @@ async function compressFile(
     level: res.headers.get("X-Compression-Level") || undefined,
     mode: res.headers.get("X-Compression-Mode") || undefined,
     quality: res.headers.get("X-Quality") || undefined,
+    progressive: res.headers.get("X-Progressive") === "true" || undefined,
     method: res.headers.get("X-Compression-Method") || undefined,
     warning: (() => {
       const encoded = res.headers.get("X-Warning-Base64");
@@ -522,7 +531,11 @@ async function compressFile(
     attempts: parseInt(res.headers.get("X-Attempts") || "0") || undefined,
     processingTimeMs: parseInt(res.headers.get("X-Processing-Time-Ms") || "0") || undefined,
     tierUsed: res.headers.get("X-Compression-Tier") || undefined,
-    selectableTextPreserved: res.headers.get("X-Selectable-Text-Preserved") === "true",
+    selectableTextPreserved: res.headers.has("X-Selectable-Text-Preserved")
+      ? res.headers.get("X-Selectable-Text-Preserved") === "true" : undefined,
+    signedPdf: res.headers.has("X-PDF-Signed")
+      ? res.headers.get("X-PDF-Signed") === "true" : undefined,
+    targetPriority: res.headers.get("X-Target-Priority") === "true",
   };
 
   const durationMs = Date.now() - startTime;
@@ -560,12 +573,12 @@ function getToolInfoFromEndpoint(endpoint: string): { name: string; category: st
 
 export const compressPdf = async (
   file: File,
-  options: { level?: "low" | "medium" | "high" } = {}
+  options: { level?: "low" | "medium" | "high"; signal?: AbortSignal } = {}
 ): Promise<CompressionResult> => {
   return compressFile("/compress/pdf", file, {
     mode: "quality",
     level: options.level || "medium",
-  });
+  }, options.signal);
 };
 
 export const compressJpg = async (
@@ -646,7 +659,12 @@ function targetBytesFromKb(targetKb: number): number {
 export const compressPdfToTarget = async (
   file: File,
   targetKb: number,
-  options: { allowGrayscale?: boolean; allowExtreme?: boolean } = {}
+  options: {
+    allowGrayscale?: boolean;
+    allowExtreme?: boolean;
+    targetPriority?: boolean;
+    signal?: AbortSignal;
+  } = {}
 ): Promise<TargetCompressionResult> => {
   const targetBytes = targetBytesFromKb(targetKb);
   if (file.size <= targetBytes) {
@@ -662,6 +680,7 @@ export const compressPdfToTarget = async (
         targetBytes,
         targetSizeBytes: targetBytes,
         targetAchieved: true,
+        targetStatus: file.size >= Math.max(0, targetBytes - 20000) ? "reached" : "reached_below_window",
         qualityWarning: "Your PDF already meets the selected target size.",
       },
     };
@@ -672,7 +691,8 @@ export const compressPdfToTarget = async (
     targetKb: String(targetKb),
     allowGrayscale: options.allowGrayscale === true ? "true" : "false",
     allowExtreme: options.allowExtreme === true ? "true" : "false",
-  });
+    targetPriority: options.targetPriority === true ? "true" : "false",
+  }, options.signal);
   return {
     ...result,
     stats: {
@@ -680,6 +700,8 @@ export const compressPdfToTarget = async (
       targetBytes,
       targetSizeBytes: targetBytes,
       targetAchieved: result.stats.compressedSize <= targetBytes,
+      targetStatus: result.blob.size > targetBytes ? "not_reached"
+        : result.blob.size < Math.max(0, targetBytes - 20000) ? "reached_below_window" : "reached",
     },
   };
 };

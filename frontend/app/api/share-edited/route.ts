@@ -3,6 +3,7 @@ export const maxDuration = 60;
 
 import { NextRequest, NextResponse } from "next/server";
 import { htmlToDocx } from "@/lib/editor/html-to-docx";
+import { isShareCode, SHARE_CODE_MESSAGE } from "@/lib/sharePolicy";
 
 const BACKEND = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -13,7 +14,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing html" }, { status: 400 });
     }
 
-    const code = recipientCode || String(Math.floor(1000 + Math.random() * 9000));
+    if (recipientCode !== undefined && !isShareCode(recipientCode)) {
+      return NextResponse.json({ error: SHARE_CODE_MESSAGE }, { status: 400 });
+    }
     const baseName = (filename || "document").replace(/\.[^.]+$/, "");
     const outName = baseName + "-edited.docx";
 
@@ -26,7 +29,7 @@ export async function POST(req: NextRequest) {
 
     const backendForm = new FormData();
     backendForm.append("file", file, outName);
-    backendForm.append("recipientCode", code);
+    if (recipientCode !== undefined) backendForm.append("recipientCode", recipientCode);
 
     const res = await fetch(`${BACKEND}/resend`, {
       method: "POST",

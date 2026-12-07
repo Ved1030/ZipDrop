@@ -14,6 +14,7 @@ import {
   MAIN_NAV_ITEMS,
   TOOLS_NAV_ITEM,
   isNavItemActive,
+  toolCategoryForPath,
   type NavItem,
 } from "./navigation";
 
@@ -54,6 +55,8 @@ const REGISTRY_CATEGORY_LABELS: Record<ToolCategoryId, string> = {
   document: "Document Tools",
   compression: "Compression Tools",
   editing: "Document Editors",
+  text: "Text Tools",
+  utility: "Utility Tools",
   sharing: "Other Tools",
 };
 
@@ -64,6 +67,8 @@ const REGISTRY_CATEGORY_IDS: Record<ToolCategoryId, string> = {
   document: "document-tools",
   compression: "compression-tools",
   editing: "online-editor",
+  text: "text-tools",
+  utility: "utility-tools",
   sharing: "registry-sharing",
 };
 
@@ -168,9 +173,10 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const previousPathnameRef = useRef(pathname);
+  const routeCategory = toolCategoryForPath(pathname);
   const [hash, setHash] = useState("");
   const [toolsOpen, setToolsOpen] = useState(() => isNavItemActive(pathname, "", TOOLS_NAV_ITEM));
-  const [openCategories, setOpenCategories] = useState<string[]>([]);
+  const [openCategories, setOpenCategories] = useState<string[]>(() => routeCategory ? [routeCategory] : []);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
 
   const categories = useMemo(() => buildMobileCategories(), []);
@@ -186,8 +192,11 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
   useEffect(() => {
     if (previousPathnameRef.current === pathname) return;
     previousPathnameRef.current = pathname;
+    setToolsOpen(Boolean(routeCategory));
+    setOpenCategories(routeCategory ? [routeCategory] : []);
+    setOpenGroups([]);
     onClose();
-  }, [pathname, onClose]);
+  }, [pathname, onClose, routeCategory]);
 
   useEffect(() => {
     if (!open) return;

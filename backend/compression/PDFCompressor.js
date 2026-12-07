@@ -5,6 +5,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const { runPdfProcess } = require('./runPdfProcess');
 const { BaseCompressor } = require('./BaseCompressor');
 const { CompressionError, COMPRESSION_ERROR_CODES, PDF_COMPRESSION_LEVELS, PDF_COMPRESSION_MODES, DEFAULT_COMPRESSION_MODE, DEFAULT_COMPRESSION_LEVEL, targetKbToBytes } = require('./types');
 
@@ -50,7 +52,8 @@ class PDFCompressor extends BaseCompressor {
     });
   }
 
-  async compress({ inputBuffer, inputFormat, options = {} }) {
+  async compress({ inputBuffer, inputFormat, options = {}, signal }) {
+    signal?.throwIfAborted();
     // Validate input format
     if (inputFormat !== 'pdf') {
       throw new CompressionError(
@@ -96,14 +99,25 @@ class PDFCompressor extends BaseCompressor {
 
     const allowGrayscale = options.allowGrayscale === 'true' || options.allowGrayscale === true;
     const allowExtreme = options.allowExtreme === 'true' || options.allowExtreme === true;
+    const targetPriority = options.targetPriority === 'true' || options.targetPriority === true;
+    if (options.targetPriority !== undefined &&
+        ![true, false, 'true', 'false'].includes(options.targetPriority)) {
+      throw new CompressionError('targetPriority must be a boolean', COMPRESSION_ERROR_CODES.INVALID_INPUT);
+    }
+    if ((targetPriority && mode !== 'target') ||
+        (mode === 'target' && targetPriority !== allowExtreme)) {
+      throw new CompressionError(
+        'Target Priority requires explicit rasterization consent in target mode.',
+        COMPRESSION_ERROR_CODES.INVALID_INPUT
+      );
+    }
 
-    const inputPath = this.generateTempPath('pdf');
-    const outputPath = this.generateTempPath('pdf');
+    const workDir = path.resolve(this.generateTempWorkDir());
+    const inputPath = path.join(workDir, 'input.pdf');
+    const outputPath = path.join(workDir, 'output.pdf');
 
     try {
-      fs.writeFileSync(inputPath, inputBuffer);
-
-      await this.checkPDFCompressorToolingCached();
+      fs.writeFileSync(inputPath, inputBuffer, { mode: 0o600 });
 
       const pythonBin = this.getPythonBin();
       const gsArgs = [
@@ -120,8 +134,15 @@ class PDFCompressor extends BaseCompressor {
       }
       gsArgs.push(allowGrayscale ? '1' : '0');
       gsArgs.push(allowExtreme ? '1' : '0');
+      gsArgs.push(targetPriority ? '1' : '0');
 
-      const requestedEngine = (process.env.ZIPDROP_PDF_ENGINE || 'legacy').trim().toLowerCase();
+      // Target-size work must use the engine that owns target search and
+      // validation. Level mode intentionally retains the configured legacy
+      // default so Low/Recommended/High behavior is unchanged.
+      const levelEngine = (process.env.ZIPDROP_PDF_ENGINE || 'mupdf').trim().toLowerCase();
+      const requestedEngine = targetPriority ? 'mupdf' : mode === 'target'
+        ? (process.env.ZIPDROP_TARGET_PDF_ENGINE || 'mupdf').trim().toLowerCase()
+        : levelEngine;
 
       console.info(JSON.stringify({
         type: 'pdf_compression_start',
@@ -133,6 +154,7 @@ class PDFCompressor extends BaseCompressor {
         targetKb,
         allowGrayscale,
         allowExtreme,
+        targetPriority,
         inputBytes: inputBuffer.length,
       }));
 
@@ -153,12 +175,26 @@ class PDFCompressor extends BaseCompressor {
           gsEnv[key] = process.env[key];
         }
       }
+      // Override only the child compressor's selection. This prevents a
+      // target request from silently inheriting the global legacy default.
+      gsEnv.ZIPDROP_PDF_ENGINE = requestedEngine;
+      Object.assign(gsEnv, {
+        TMP: workDir, TEMP: workDir, TMPDIR: workDir,
+        PDF_MUPDF_CACHE_DIR: process.env.PDF_MUPDF_CACHE_DIR || path.join(os.tmpdir(), 'zipdrop-mupdf-cache'),
+      });
+      if (targetPriority && allowExtreme) {
+        // The raster fallback remains explicit opt-in through the UI consent.
+        gsEnv.PDF_MUPDF_CONTENT_AWARE = '1';
+      }
 
       const subprocessStartedAt = process.hrtime.bigint();
-      const result = await this.runCommand(pythonBin, gsArgs, {
-        timeout: 180000,
+      const timeout = Number(process.env.PDF_COMPRESSION_PROCESS_TIMEOUT_MS);
+      const result = await runPdfProcess(pythonBin, gsArgs, {
+        timeout: Number.isFinite(timeout) && timeout >= 1000 ? Math.min(timeout, 180000) : 75000,
         env: gsEnv,
+        signal,
       });
+      signal?.throwIfAborted();
 
       // Parse Python script result
       const lastLine = result.stdout.trim().split('\n').pop();
@@ -192,6 +228,14 @@ class PDFCompressor extends BaseCompressor {
       };
 
       const outputBuffer = await this.readOutputBuffer(outputPath);
+      const targetBytes = mode === 'target' ? (parsed.target_size_bytes ?? targetKbToBytes(targetKb)) : undefined;
+      const targetAchieved = targetBytes === undefined
+        ? parsed.target_achieved === true
+        : outputBuffer.length <= targetBytes;
+      const targetStatus = targetBytes === undefined ? undefined : !targetAchieved
+        ? 'not_reached'
+        : outputBuffer.length < Math.max(0, targetBytes - 20000)
+          ? 'reached_below_window' : 'reached';
 
       console.info(JSON.stringify({
         type: 'pdf_compression_complete',
@@ -229,7 +273,7 @@ class PDFCompressor extends BaseCompressor {
         buffer: outputBuffer,
         stats: {
           originalSize: parsed.original_size,
-          compressedSize: parsed.compressed_size,
+          compressedSize: outputBuffer.length,
           bytesSaved: parsed.bytes_saved,
           reductionPercent: parsed.reduction_percent,
           pageCount: parsed.page_count,
@@ -239,11 +283,14 @@ class PDFCompressor extends BaseCompressor {
           method: parsed.method,
           smaller: parsed.smaller,
           warning: parsed.warning,
-          targetAchieved: parsed.target_achieved === true,
-          targetStatus: parsed.target_status,
-          targetSizeBytes: parsed.target_size_bytes,
+          targetAchieved,
+          targetStatus,
+          targetSizeBytes: targetBytes,
+          targetPriority,
+          signedPdf: parsed.analysis?.is_signed === true,
           attempts: parsed.attempts,
           processingTimeMs: parsed.processing_time_ms,
+          peakMemoryBytes: parsed.peak_memory_bytes,
           qualityWarning: parsed.quality_warning,
           validation: parsed.validation,
           analysis: parsed.analysis,
@@ -253,7 +300,7 @@ class PDFCompressor extends BaseCompressor {
         },
       };
     } finally {
-      this.cleanupTempFiles(inputPath, outputPath);
+      this.cleanupTempFiles(workDir);
     }
   }
 }

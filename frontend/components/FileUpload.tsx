@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadFile } from "../utils/api";
+import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 
 interface UploadedFile {
   file_name: string;
@@ -50,10 +51,10 @@ function CopyIcon() {
 }
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(1)} KB`;
+  if (bytes < MAX_SHARE_BYTES) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  return `${(bytes / MAX_SHARE_BYTES).toFixed(2)} GB`;
 }
 function formatRemaining(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -61,9 +62,6 @@ function formatRemaining(ms: number) {
   const s = (total % 60).toString().padStart(2, "0");
   return `${m}:${s}`;
 }
-
-const MAX_FILE_SIZE = 1_000_000_000;
-const MAX_TOTAL_SIZE = 1_000_000_000;
 
 export default function FileUpload() {
   const [files, setFiles] = useState<File[]>([]);
@@ -77,6 +75,10 @@ export default function FileUpload() {
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [remainingMs, setRemainingMs] = useState<number>(15 * 60 * 1000);
   const inputRef = useRef<HTMLInputElement>(null);
+  const uploadController = useRef<AbortController | null>(null);
+  const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+  const overLimit = totalSize > MAX_SHARE_BYTES;
+  useEffect(() => () => uploadController.current?.abort(), []);
 
   useEffect(() => {
     if (!expiresAt) return;
@@ -114,23 +116,23 @@ export default function FileUpload() {
 
   const handleUpload = async () => {
     if (files.length === 0) { setError("Please select at least one file."); return; }
-    const tooLarge = files.find((f) => f.size > MAX_FILE_SIZE);
-    if (tooLarge) { setError(`"${tooLarge.name}" exceeds the 1 GB limit.`); return; }
-    const totalSize = files.reduce((sum, f) => sum + f.size, 0);
-    if (totalSize > MAX_TOTAL_SIZE) { setError(`Combined file size exceeds the 1 GB limit per share.`); return; }
+    if (overLimit || uploadController.current) return;
+    const controller = new AbortController();
+    uploadController.current = controller;
     setLoading(true); setError(""); setProgress(0); setCode(""); setLinks([]); setExpiresAt(null);
     try {
       const formData = new FormData();
       files.forEach((file) => formData.append("files", file));
-      const data = await uploadFile(formData, (p) => setProgress(p));
+      const data = await uploadFile(formData, setProgress, controller.signal);
       setCode(data.code);
       setLinks(data.files || []);
       setExpiresAt(Date.now() + 15 * 60 * 1000);
       setRemainingMs(15 * 60 * 1000);
       setProgress(100);
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || "Upload failed. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed. Please try again.");
     } finally {
+      uploadController.current = null;
       setLoading(false);
     }
   };
@@ -148,7 +150,7 @@ export default function FileUpload() {
 
       {files.length > 0 && (
         <div className="animate-slideUp">
-          <p className="section-label" style={{ marginBottom: "8px" }}>{files.length} file{files.length !== 1 ? "s" : ""} selected</p>
+          <p className="section-label" style={{ marginBottom: "8px" }}>{files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total</p>
           <div className="file-list">
             {files.map((file, index) => (
               <div key={`${file.name}-${file.size}-${index}`} className="file-item">
@@ -175,7 +177,9 @@ export default function FileUpload() {
 
       {error && <p style={{ fontSize: "12px", color: "var(--danger)", padding: "8px 12px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "8px" }}>{error}</p>}
 
-      <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
+      {loading && <button type="button" className="btn-ghost" onClick={() => uploadController.current?.abort()}>Cancel upload</button>}
+      {overLimit && <p role="alert">Combined file size exceeds the 1 GB limit per share.</p>}
+      <button className="btn-cyan" onClick={handleUpload} disabled={loading || overLimit || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || overLimit || files.length === 0 ? 0.5 : 1, cursor: loading || overLimit || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />
         {loading ? (<><div className="spinner" />Uploading {progress}%</>) : (<><UploadIcon />Upload &amp; Share</>)}
       </button>

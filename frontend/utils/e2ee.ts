@@ -6,6 +6,7 @@ import {
   downloadE2EECiphertext,
   EncryptedTextPayload,
 } from "./api";
+import { isExistingShareCode } from "@/lib/sharePolicy";
 
 const E2EE_VERSION = 2;
 const LEGACY_E2EE_VERSION = 1;
@@ -653,10 +654,10 @@ export function parseE2EEReceiveUrl(url: string): { code: string | null; secret:
   try {
     const hashIndex = url.indexOf("#");
     if (hashIndex === -1) return { code: null, secret: null };
-    const pathPart = url.substring(0, hashIndex);
-    const codeMatch = pathPart.match(/\/receive\/([A-Za-z0-9]{4})/);
+    const pathname = new URL(url, "https://www.getzipdrop.com").pathname;
+    const codeMatch = pathname.match(/^\/receive\/([^/]+)\/?$/);
     return {
-      code: codeMatch ? codeMatch[1] : null,
+      code: isExistingShareCode(codeMatch?.[1]) ? codeMatch[1] : null,
       secret: url.substring(hashIndex + 1),
     };
   } catch {

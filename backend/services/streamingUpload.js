@@ -9,8 +9,6 @@ const {
   finalizeUpload,
   abortUpload,
   reserveQuota,
-  releaseReservation,
-  commitReservation,
   getPartialPath,
   MAX_FILE_SIZE,
   deleteFile,
@@ -19,9 +17,9 @@ const {
 
 const { getMasterKey, wrapDataKey, generateSecureRandomBytes } = require("./encryption");
 const { fileContentAad, FILE_AAD_VERSION } = require("./aad");
+const { MAX_SHARE_BYTES } = require("./sharePolicy");
 
 const UPLOAD_FIELD_NAME = "files";
-const MAX_FILES_PER_UPLOAD = 10;
 const UPLOAD_TIMEOUT = parseInt(process.env.UPLOAD_TIMEOUT || "3600000", 10);
 const KEY_SIZE = 32;
 const NONCE_SIZE = 12;
@@ -43,8 +41,7 @@ function sanitizeFilename(filename) {
 class StreamingUploadHandler {
   constructor(options = {}) {
     this.maxFileSize = options.maxFileSize || MAX_FILE_SIZE;
-    this.maxFiles = options.maxFiles || MAX_FILES_PER_UPLOAD;
-    this.maxTotalSize = options.maxTotalSize || MAX_FILE_SIZE;
+    this.maxTotalSize = options.maxTotalSize || MAX_SHARE_BYTES;
     this.fieldName = options.fieldName || UPLOAD_FIELD_NAME;
     this.timeout = options.timeout || UPLOAD_TIMEOUT;
   }
@@ -57,20 +54,17 @@ class StreamingUploadHandler {
     if (!/^multipart\/form-data(?:;|$)/i.test(req.headers["content-type"] || "")) {
       return rejectEarly(new StreamingUploadError("Expected multipart/form-data", "INVALID_CONTENT_TYPE", 400));
     }
-    if (length > limit + overhead) {
-      return rejectEarly(new StreamingUploadError("Total upload size exceeded", "UPLOAD_TOO_LARGE", 413));
-    }
     let parser;
     try {
       parser = Busboy({ headers: req.headers, limits: {
-        fileSize: this.maxFileSize + 1, files: this.maxFiles,
-        fields: 5, fieldSize: 65536, parts: this.maxFiles + 6,
+        fileSize: this.maxFileSize + 1,
+        fields: 5, fieldSize: 65536,
       }});
     } catch (error) {
       return rejectEarly(new StreamingUploadError(error.message, "MULTIPART_ERROR", 400));
     }
     const keys = [];
-    const tasks = [];
+    let pending = Promise.resolve();
     const files = [];
     const controller = new AbortController();
     const budget = { used: 0 };
@@ -96,7 +90,7 @@ class StreamingUploadHandler {
           controller.abort();
           if (!parser.destroyed) parser.destroy();
           if (!req.destroyed) req.resume();
-          await Promise.allSettled([startup, ...tasks]);
+          await Promise.allSettled([startup, pending]);
           const failures = [];
           for (const key of keys) {
             try { if (!(await deleteFile(key))) throw new Error("Deletion incomplete: " + key); } catch (e) { failures.push(e); }
@@ -119,22 +113,25 @@ class StreamingUploadHandler {
       res.on("close", onClose);
       timer = setTimeout(() => fail(new StreamingUploadError("Upload timeout", "UPLOAD_TIMEOUT", 408)), this.timeout);
       parser.on("error", e => fail(new StreamingUploadError(e.message, "MULTIPART_ERROR", 400)));
-      parser.on("filesLimit", () => fail(new StreamingUploadError("Too many files", "TOO_MANY_FILES", 400)));
       parser.on("fieldsLimit", () => fail(new StreamingUploadError("Too many fields", "MULTIPART_ERROR", 400)));
-      parser.on("partsLimit", () => fail(new StreamingUploadError("Too many parts", "MULTIPART_ERROR", 400)));
       parser.on("file", (field, stream, info) => {
         stream.on("error", fail);
         stream.on("limit", () => fail(new StreamingUploadError("File too large", "FILE_TOO_LARGE", 413)));
-        if (firstError || field !== this.fieldName) { stream.resume(); return; }
+        if (firstError) { stream.resume(); return; }
+        if (field !== this.fieldName) {
+          fail(new StreamingUploadError("Unexpected file field", "MULTIPART_ERROR", 400));
+          return;
+        }
         const key = generateStorageKey();
         const index = keys.push(key) - 1;
-        const task = this.processFile(stream, info, budget, aadId, key, controller.signal)
-          .then(result => { files[index] = result; })
-          .catch(fail);
-        tasks.push(task);
+        // Busboy applies backpressure while each file waits for its streaming writer.
+        pending = pending.then(async () => {
+          if (firstError) return;
+          files[index] = await this.processFile(stream, info, budget, aadId, key, controller.signal);
+        }).catch(fail);
       });
       parser.on("finish", async () => {
-        await Promise.all(tasks);
+        await pending;
         if (firstError || finished) return;
         try {
           await settleUploadReservation(reservation);

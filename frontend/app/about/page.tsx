@@ -92,7 +92,7 @@ export default function AboutPage() {
 
         <h2>How it works</h2>
         <ol>
-          <li>Upload up to 10 files per transfer (1 GB combined).</li>
+          <li>Upload files up to 1 GB combined per transfer.</li>
           <li>ZipDrop uploads them and gives you a 4-character alphanumeric code.</li>
           <li>You send the code to the person who needs the files.</li>
           <li>They open ZipDrop, enter the code, and download.</li>

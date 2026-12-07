@@ -1,3 +1,5 @@
+import { isShareCode } from "@/lib/sharePolicy";
+
 export function buildEditorPage(
   fileName: string,
   fileType: string,
@@ -203,7 +205,7 @@ ${showToolbar ? `<div id="zd-toolbar">${isPdf ? `
     <h3>\u2191 Resend File</h3>
     <div style="margin-bottom:16px;">
       <label>Recipient Code</label>
-      <input id="zd-resend-code" type="text" maxlength="4" inputmode="numeric" pattern="[0-9]*" value="${recipientCode || ''}" />
+      <input id="zd-resend-code" type="text" maxlength="4" autocapitalize="characters" pattern="[A-Z0-9]{4}" placeholder="Generate automatically" value="${isShareCode(recipientCode) ? recipientCode : ""}" />
     </div>
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">
       Will send as: <span id="zd-resend-filename" style="font-family:var(--font-mono);color:var(--text-primary);font-weight:600;"></span>
@@ -386,7 +388,6 @@ function zdOpenResendModal(){
   var fnEl=document.getElementById('zd-resend-filename');
   if(fnEl)fnEl.textContent=ZD_FILE.name.replace(/\\.[^.]+$/,'')+'_edited.'+(ZD_FILE.type==='doc'?'docx':ZD_FILE.type==='pdf'?'pdf':ZD_FILE.type==='sheet'?'xlsx':ZD_FILE.type==='image'?'png':ZD_FILE.name.split('.').pop());
   var codeEl=document.getElementById('zd-resend-code');
-  if(codeEl&&!codeEl.value)codeEl.value=Math.floor(1000+Math.random()*9000).toString();
   if(codeEl){setTimeout(function(){codeEl.focus();codeEl.select();},100);}
 }
 
@@ -397,8 +398,8 @@ function zdCloseResendModal(){
 
 function zdConfirmResend(){
   var code=document.getElementById('zd-resend-code');
-  if(!code||code.value.length!==4||!/^\\d{4}$/.test(code.value)){
-    alert('Please enter a valid 4-character code.');
+  if(!code||(code.value && !/^[A-Z0-9]{4}$/.test(code.value))){
+    alert('Enter exactly 4 uppercase letters or digits.');
     return;
   }
   var btn=document.getElementById('zd-resend-send-btn');
@@ -411,12 +412,14 @@ function zdConfirmResend(){
     var mime=ext==='pdf'?'application/pdf':ext==='docx'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':ext==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':ext==='png'?'image/png':'application/octet-stream';
     if(blob.type!==mime) blob=new Blob([blob],{type:mime});
     fd.append('file',blob,result.filename);
-    fd.append('recipientCode',code.value);
+    if(code.value)fd.append('recipientCode',code.value);
     return fetch('/api/send',{method:'POST',body:fd});
   }).then(function(res){
     if(!res.ok)throw new Error('HTTP '+res.status);
+    return res.json();
+  }).then(function(result){
     zdCloseResendModal();
-    zdToast('Sent '+ZD_FILE.type.replace('doc','.docx').replace('pdf','.pdf').replace('sheet','.xlsx')+' to '+code.value+' \u2713');
+    zdToast('Sent '+ZD_FILE.type.replace('doc','.docx').replace('pdf','.pdf').replace('sheet','.xlsx')+' to '+result.code+' \u2713');
     btn.disabled=false;btn.textContent='\u2191 Send';
   }).catch(function(e){
     console.error('Resend failed:',e);

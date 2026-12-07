@@ -26,11 +26,12 @@ import {
   Eye,
   Key,
   Link2,
-  Loader,
   Download,
   Settings,
   Archive as ArchiveIcon,
 } from "lucide-react";
+import { textRoot, textTools } from "@/config/textTools";
+import { utilityRoot, utilityTools } from "@/config/utilityTools";
 
 interface LucideIconProps extends React.SVGProps<SVGSVGElement> {
   size?: number | string;
@@ -167,8 +168,8 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
       {
         title: "Secure PDF",
         tools: [
-          { id: "protect-pdf", name: "Protect PDF", description: "Add password protection to PDF", href: "/conversion/pdf-tools/protect", available: false, comingSoon: true, icon: Lock, iconColor: "#E45B55" },
-          { id: "unlock-pdf", name: "Unlock PDF", description: "Remove password from PDF", href: "/conversion/pdf-tools/unlock", available: false, comingSoon: true, icon: Unlock, iconColor: "#E45B55" },
+          { id: "protect-pdf", name: "Protect PDF", description: "Add password protection to PDF", href: "/pdf/protect", available: true, icon: Lock, iconColor: "#078C91" },
+          { id: "unlock-pdf", name: "Unlock PDF", description: "Remove password from PDF", href: "/pdf/unlock", available: true, icon: Unlock, iconColor: "#078C91" },
         ],
       },
       {
@@ -309,77 +310,50 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   {
     id: "text-tools",
     name: "Text Tools",
-    description: "Text analysis and formatting tools planned for a future release.",
+    description: "Analyze, format and compare text in your browser.",
     icon: Type,
     iconColor: "#368BD2",
     iconBg: "var(--blue-light)",
-    status: "planned",
-    viewAllHref: "/conversion",
-    groups: [
-      {
-        title: "Text Analysis",
-        tools: [
-          { id: "word-counter", name: "Word Counter", description: "Count words, characters, sentences", href: "/conversion/text-tools/word-counter", available: false, comingSoon: true, icon: Hash, iconColor: "#6686A5" },
-          { id: "character-counter", name: "Character Counter", description: "Count characters with/without spaces", href: "/conversion/text-tools/character-counter", available: false, comingSoon: true, icon: Hash, iconColor: "#6686A5" },
-          { id: "sentence-counter", name: "Sentence Counter", description: "Count sentences and paragraphs", href: "/conversion/text-tools/sentence-counter", available: false, comingSoon: true, icon: Hash, iconColor: "#6686A5" },
-        ],
-      },
-      {
-        title: "Text Formatting",
-        tools: [
-          { id: "case-converter", name: "Case Converter", description: "Convert text case (upper, lower, title, sentence)", href: "/conversion/text-tools/case-converter", available: false, comingSoon: true, icon: Type, iconColor: "#6686A5" },
-          { id: "remove-extra-spaces", name: "Remove Extra Spaces", description: "Clean up whitespace in text", href: "/conversion/text-tools/remove-spaces", available: false, comingSoon: true, icon: Scissors, iconColor: "#6686A5" },
-          { id: "remove-duplicate-lines", name: "Remove Duplicate Lines", description: "Remove duplicate lines from text", href: "/conversion/text-tools/remove-duplicates", available: false, comingSoon: true, icon: Minus, iconColor: "#6686A5" },
-          { id: "text-formatter", name: "Text Formatter", description: "Format and beautify text", href: "/conversion/text-tools/formatter", available: false, comingSoon: true, icon: Edit, iconColor: "#6686A5" },
-          { id: "text-sorter", name: "Text Sorter", description: "Sort lines alphabetically", href: "/conversion/text-tools/sorter", available: false, comingSoon: true, icon: LayoutGrid, iconColor: "#6686A5" },
-        ],
-      },
-      {
-        title: "Text Comparison",
-        tools: [
-          { id: "text-compare", name: "Text Compare", description: "Compare two texts and highlight differences", href: "/conversion/text-tools/compare", available: false, comingSoon: true, icon: Search, iconColor: "#6686A5" },
-        ],
-      },
-      {
-        title: "Text Utilities",
-        tools: [
-          { id: "find-replace", name: "Find and Replace", description: "Find and replace text patterns", href: "/conversion/text-tools/find-replace", available: false, comingSoon: true, icon: Search, iconColor: "#6686A5" },
-        ],
-      },
-    ],
+    status: "completed",
+    viewAllHref: textRoot,
+    groups: [...new Set(textTools.map((tool) => tool.category))].map((title) => ({
+      title,
+      tools: textTools.filter((tool) => tool.category === title).map((tool) => ({
+        id: tool.id, name: tool.title, description: tool.description, href: tool.href,
+        available: true, icon: title === "Text Analysis" ? Hash : title === "Text Formatting" ? Type : Search,
+        iconColor: "#6686A5",
+      })),
+    })),
   },
   {
     id: "utility-tools",
     name: "Utility Tools",
-    description: "Everyday file and data utilities planned for a future release.",
+    description: "Inspect files, create QR codes, encode data and generate passwords in your browser.",
     icon: Wrench,
     iconColor: "#8054C8",
     iconBg: "var(--purple-light)",
-    status: "planned",
-    viewAllHref: "/conversion",
+    status: "available",
+    viewAllHref: utilityRoot,
     groups: [
       {
         title: "File Utilities",
         tools: [
-          { id: "file-hash", name: "File Hash Generator", description: "Generate MD5, SHA-1, SHA-256 hashes", href: "/conversion/utility-tools/file-hash", available: false, comingSoon: true, icon: Hash, iconColor: "#07999A" },
-          { id: "file-type-detector", name: "File Type Detector", description: "Identify file types and MIME types", href: "/conversion/utility-tools/file-type", available: false, comingSoon: true, icon: Search, iconColor: "#07999A" },
-          { id: "metadata-viewer", name: "Metadata Viewer", description: "View file metadata and EXIF data", href: "/conversion/utility-tools/metadata", available: false, comingSoon: true, icon: Eye, iconColor: "#07999A" },
+          ...utilityTools.filter(({id})=>["file-hash","file-type-detector","metadata-viewer"].includes(id)).map(({id,title,description,href})=>
+            ({id,name:title,description,href,available:true,icon:id==="file-hash"?Hash:id==="file-type-detector"?Search:Eye,iconColor:"#07999A"})),
         ],
       },
       {
         title: "Generators",
         tools: [
-          { id: "qr-generator", name: "QR Code Generator", description: "Generate QR codes for URLs, text, WiFi", href: "/conversion/utility-tools/qr-generator", available: false, comingSoon: true, icon: QrCode, iconColor: "#07999A" },
-          { id: "password-generator", name: "Password Generator", description: "Generate secure random passwords", href: "/conversion/utility-tools/password-generator", available: false, comingSoon: true, icon: Key, iconColor: "#07999A" },
+          ...utilityTools.filter(({id}) => id==="password-generator"||id==="qr-generator").map(({id,title,description,href}) =>
+            ({id,name:title,description,href,available:true,icon:id==="password-generator"?Key:QrCode,iconColor:"#07999A"})),
         ],
       },
       {
         title: "Encoders and Decoders",
         tools: [
-          { id: "base64-encode", name: "Base64 Encoder", description: "Encode text/files to Base64", href: "/conversion/utility-tools/base64-encode", available: false, comingSoon: true, icon: Loader, iconColor: "#07999A" },
-          { id: "base64-decode", name: "Base64 Decoder", description: "Decode Base64 to text/files", href: "/conversion/utility-tools/base64-decode", available: false, comingSoon: true, icon: Loader, iconColor: "#07999A" },
-          { id: "url-encode", name: "URL Encoder", description: "Encode URLs and special characters", href: "/conversion/utility-tools/url-encode", available: false, comingSoon: true, icon: Link2, iconColor: "#07999A" },
-          { id: "url-decode", name: "URL Decoder", description: "Decode URL-encoded strings", href: "/conversion/utility-tools/url-decode", available: false, comingSoon: true, icon: Link2, iconColor: "#07999A" },
+          ...utilityTools.filter(({id}) => id.startsWith("url-")||id.startsWith("base64-")).map(({id,title,description,href}) =>
+            ({id,name:title,description,href,available:true,icon:id.startsWith("url") ? Link2 : FileCode,iconColor:"#07999A"})),
         ],
       },
     ],

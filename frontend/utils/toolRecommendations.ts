@@ -14,6 +14,8 @@ const CATEGORY_AFFINITY: Record<ToolCategoryId, readonly ToolCategoryId[]> = {
   document: ["office", "pdf", "editing"],
   compression: ["pdf", "image", "sharing"],
   editing: ["document", "office", "sharing"],
+  text: ["editing", "document", "sharing"],
+  utility: ["text", "sharing"],
   sharing: ["compression", "pdf", "image"],
 };
 

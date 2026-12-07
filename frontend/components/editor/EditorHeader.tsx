@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Check } from "lucide-react";
+import { MegaMenu, ToolsDropdownButton } from "@/components/navbar/MegaMenu";
 
 interface EditorHeaderProps {
   fileName: string;
@@ -25,6 +26,10 @@ export default function EditorHeader({
   onToggleInfo,
 }: EditorHeaderProps) {
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [browsedCategory, setBrowsedCategory] = useState<string>();
+  const toolsButton = useRef<HTMLButtonElement>(null);
+  const closeTools = useCallback(() => setToolsOpen(false), []);
 
   const handleDownload = (format: string) => {
     onDownload(format);
@@ -34,6 +39,7 @@ export default function EditorHeader({
   return (
     <div
       id="topbar"
+      className="ed-tools-header"
       style={{
         background: "#ffffff",
         borderBottom: "1px solid var(--border)",
@@ -94,6 +100,13 @@ export default function EditorHeader({
         </svg>
         <span className="ed-back-label">Back to files</span>
       </button>
+      <div className="ed-tools-control">
+        <ToolsDropdownButton ref={toolsButton} isOpen={toolsOpen} active={toolsOpen} label="ZipDrop Tools"
+          onClick={() => {
+            if (!toolsOpen) setBrowsedCategory(undefined);
+            setToolsOpen(!toolsOpen);
+          }} />
+      </div>
 
       {/* Center */}
       <div
@@ -405,6 +418,8 @@ export default function EditorHeader({
           </svg>
         </div>
       </div>
+      <MegaMenu isOpen={toolsOpen} onClose={closeTools} triggerRef={toolsButton}
+        browsedCategory={browsedCategory} onCategoryChange={setBrowsedCategory} />
     </div>
   );
 }

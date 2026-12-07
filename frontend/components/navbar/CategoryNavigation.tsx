@@ -48,10 +48,10 @@ export function CategoryNavigation({ activeCategoryId, onCategoryChange }: Categ
               background: isActive ? category.iconBg : "transparent",
               color: isActive ? category.iconColor : "var(--text-secondary)",
               fontSize: "13px",
-              fontWeight: isActive ? 600 : 500,
+              fontWeight: 600,
               fontFamily: "var(--font-sans)",
               cursor: "pointer",
-              transition: "all 0.18s ease",
+              transition: "background-color 180ms ease, color 180ms ease",
               whiteSpace: "nowrap",
               position: "relative",
             }}

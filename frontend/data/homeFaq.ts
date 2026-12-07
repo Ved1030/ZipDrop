@@ -49,7 +49,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Open ZipDrop on the sending device, add up to 10 files or text (1 GB combined), and share the 4-character alphanumeric code. On the receiving device, open ZipDrop and enter that code to download. The devices do not need to be on the same Wi-Fi network, and ZipDrop handles the transfer through its private server storage rather than directly between devices. The sender can close the site after upload completes.",
+        text: "Open ZipDrop on the sending device, add files up to 1 GB combined or paste text, and share the 4-character alphanumeric code. On the receiving device, open ZipDrop and enter that code to download. The devices do not need to be on the same Wi-Fi network, and ZipDrop handles the transfer through its private server storage rather than directly between devices. The sender can close the site after upload completes.",
       },
     ],
   },

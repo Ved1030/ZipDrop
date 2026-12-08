@@ -16,6 +16,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/terms",
     "/blog",
     "/editor",
+    "/pdf-tools",
+    "/document-tools",
+    "/image-tools",
   ];
 
   // Tool category pages
@@ -47,6 +50,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/pdf/protect",
     "/pdf/split",
     "/pdf/organize",
+    "/pdf-tools/delete-pages",
+    "/pdf-tools/extract",
+    "/pdf-tools/rotate",
+    "/pdf-tools/page-numbers",
+    "/pdf-tools/watermark",
+    "/pdf-tools/edit",
   ];
 
   // Image tools

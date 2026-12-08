@@ -47,10 +47,11 @@ export const GET_STARTED_NAV_ITEM: NavItem = {
 };
 
 const TOOL_CATEGORY_ROUTES = [
-  ["/conversion/text-tools", "text-tools"],
-  ["/conversion/utility-tools", "utility-tools"],
-  ["/conversion/pdf-tools", "pdf-tools"],
-  ["/conversion/editor", "online-editor"],
+  ["/conversion", "conversion-tools"],
+  ["/text-tools", "text-tools"],
+  ["/utility-tools", "utility-tools"],
+  ["/pdf-tools", "pdf-tools"],
+  ["/document-tools", "document-tools"],
   ["/compression", "compression-tools"],
   ["/image-tools", "image-tools"],
   ["/pdf", "pdf-tools"],

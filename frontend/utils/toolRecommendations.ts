@@ -5,7 +5,7 @@ import {
   type ToolCategoryId,
 } from "@/config/toolRegistry";
 
-export const RECOMMENDATION_COUNT = 6;
+export const RECOMMENDATION_COUNT = 8;
 
 const CATEGORY_AFFINITY: Record<ToolCategoryId, readonly ToolCategoryId[]> = {
   pdf: ["office", "document", "compression"],

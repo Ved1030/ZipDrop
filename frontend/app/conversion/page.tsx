@@ -295,7 +295,7 @@ export default function ConversionToolsPage() {
               { href: "/conversion/png-to-jpg", label: "PNG to JPG" },
               { href: "/conversion/word-to-pdf", label: "Word to PDF" },
               { href: "/compression/pdf", label: "Compress PDF" },
-              { href: "/conversion/text-tools", label: "Text Tools" },
+              { href: "/text-tools", label: "Text Tools" },
             ].map((link) => (
               <Link
                 key={link.href}
@@ -317,7 +317,7 @@ export default function ConversionToolsPage() {
         <section className="zd-tool-guides" aria-label="Text tools">
           <h2>Text Tools</h2>
           <p>Count, format, sort, compare and replace text in your browser.</p>
-          <Link href="/conversion/text-tools">View all 10 text tools</Link>
+          <Link href="/text-tools">View all 10 text tools</Link>
         </section>
 
         {/* Categories */}

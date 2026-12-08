@@ -144,7 +144,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
     iconColor: "#2696D6",
     iconBg: "var(--blue-light)",
     status: "next",
-    viewAllHref: "/conversion",
+    viewAllHref: "/pdf-tools",
     groups: [
       {
         title: "Organize PDF",
@@ -152,11 +152,11 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
           { id: "merge-pdf", name: "Merge PDF", description: "Combine multiple PDFs into one document", href: "/pdf/merge", available: true, icon: Plus, iconColor: "#078C91" },
           { id: "split-pdf", name: "Split PDF", description: "Split PDF into separate files by page range or page count", href: "/pdf/split", available: true, icon: Scissors, iconColor: "#E45B55" },
           { id: "organize-pdf", name: "Organize PDF Pages", description: "Reorder, rotate, delete pages", href: "/pdf/organize", available: true, icon: LayoutGrid, iconColor: "#E45B55" },
-          { id: "delete-pdf-pages", name: "Delete PDF Pages", description: "Remove unwanted pages from PDF", href: "/conversion/pdf-tools/delete-pages", available: false, comingSoon: true, icon: Minus, iconColor: "#E45B55" },
-          { id: "extract-pdf-pages", name: "Extract PDF Pages", description: "Extract specific pages as new PDF", href: "/conversion/pdf-tools/extract", available: false, comingSoon: true, icon: Scissors, iconColor: "#E45B55" },
-          { id: "rotate-pdf", name: "Rotate PDF", description: "Rotate PDF pages", href: "/conversion/pdf-tools/rotate", available: false, comingSoon: true, icon: RotateCcw, iconColor: "#E45B55" },
-          { id: "add-page-numbers", name: "Add Page Numbers", description: "Add page numbers to PDF", href: "/conversion/pdf-tools/page-numbers", available: false, comingSoon: true, icon: Hash, iconColor: "#E45B55" },
-          { id: "add-watermark", name: "Add Watermark", description: "Add text or image watermark", href: "/conversion/pdf-tools/watermark", available: false, comingSoon: true, icon: Eye, iconColor: "#E45B55" },
+          { id: "delete-pdf-pages", name: "Delete PDF Pages", description: "Remove unwanted pages from PDF", href: "/pdf-tools/delete-pages", available: true, icon: Minus, iconColor: "#E45B55" },
+          { id: "extract-pdf-pages", name: "Extract PDF Pages", description: "Extract specific pages as new PDF", href: "/pdf-tools/extract", available: true, icon: Scissors, iconColor: "#E45B55" },
+          { id: "rotate-pdf", name: "Rotate PDF", description: "Rotate PDF pages", href: "/pdf-tools/rotate", available: true, icon: RotateCcw, iconColor: "#E45B55" },
+          { id: "add-page-numbers", name: "Add Page Numbers", description: "Add page numbers to PDF", href: "/pdf-tools/page-numbers", available: true, icon: Hash, iconColor: "#E45B55" },
+          { id: "add-watermark", name: "Add Watermark", description: "Add text or image watermark", href: "/pdf-tools/watermark", available: true, icon: Eye, iconColor: "#E45B55" },
         ],
       },
       {
@@ -175,7 +175,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
       {
         title: "Edit and Convert PDF",
         tools: [
-          { id: "edit-pdf", name: "Edit PDF", description: "Edit PDF content directly", href: "/conversion/pdf-tools/edit", available: false, comingSoon: true, icon: Edit, iconColor: "#E45B55" },
+          { id: "edit-pdf", name: "Edit PDF", description: "Convert PDF to editable Word", href: "/pdf-tools/edit", available: true, icon: Edit, iconColor: "#E45B55" },
           { id: "pdf-to-word", name: "PDF to Word", description: "Convert PDF to editable DOCX", href: "/conversion/pdf-to-word", available: true, icon: FileText, iconColor: "#3189D5" },
           { id: "pdf-to-jpg", name: "PDF to JPG", description: "Convert PDF pages to JPG images", href: "/conversion/pdf-to-jpg", available: true, icon: FileImage, iconColor: "#9152D4" },
           { id: "pdf-to-png", name: "PDF to PNG", description: "Convert PDF pages to PNG images", href: "/conversion/pdf-to-png", available: true, icon: FileImage, iconColor: "#9152D4" },
@@ -191,7 +191,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
     iconColor: "#25A85A",
     iconBg: "var(--green-light)",
     status: "planned",
-    viewAllHref: "/conversion",
+    viewAllHref: "/document-tools",
     groups: [
       {
         title: "Word Documents",
@@ -235,7 +235,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
     iconColor: "#9347D5",
     iconBg: "var(--purple-light)",
     status: "available",
-    viewAllHref: "/conversion",
+    viewAllHref: "/image-tools",
     groups: [
       {
         title: "Image Conversion",
@@ -378,8 +378,8 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
       {
         title: "PDF Editing",
         tools: [
-          { id: "pdf-editor", name: "PDF Editor", description: "Edit PDF content directly", href: "/conversion/editor/pdf", available: false, comingSoon: true, icon: FilePdf, iconColor: "#E45B55" },
-          { id: "edit-pdf", name: "Edit PDF", description: "Open and edit PDF documents", href: "/conversion/editor/pdf", available: false, comingSoon: true, icon: Edit, iconColor: "#E45B55" },
+          { id: "pdf-editor", name: "PDF Editor", description: "Convert PDF to editable Word", href: "/pdf-tools/edit", available: true, icon: FilePdf, iconColor: "#E45B55" },
+          { id: "edit-pdf", name: "Edit PDF", description: "Open and edit PDF documents", href: "/pdf-tools/edit", available: true, icon: Edit, iconColor: "#E45B55" },
         ],
       },
       {

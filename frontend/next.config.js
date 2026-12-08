@@ -22,6 +22,42 @@ const nextConfig = {
         destination: "https://www.getzipdrop.com/compression/pdf",
         permanent: true,
       },
+      // Canonical category roots. Keep legacy nested URLs discoverable with 308 redirects.
+      {
+        source: "/conversion/text-tools",
+        destination: "/text-tools",
+        permanent: true,
+      },
+      {
+        source: "/conversion/text-tools/:path*",
+        destination: "/text-tools/:path*",
+        permanent: true,
+      },
+      {
+        source: "/conversion/utility-tools",
+        destination: "/utility-tools",
+        permanent: true,
+      },
+      {
+        source: "/conversion/utility-tools/:path*",
+        destination: "/utility-tools/:path*",
+        permanent: true,
+      },
+      {
+        source: "/conversion/pdf-tools",
+        destination: "/pdf-tools",
+        permanent: true,
+      },
+      {
+        source: "/conversion/pdf-tools/:path*",
+        destination: "/pdf-tools/:path*",
+        permanent: true,
+      },
+      {
+        source: "/online-editor",
+        destination: "/editor",
+        permanent: true,
+      },
 
       // Redirect Vercel domain to official domain
       {

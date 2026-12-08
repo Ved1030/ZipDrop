@@ -1,4 +1,4 @@
-export const utilityRoot = "/conversion/utility-tools";
+export const utilityRoot = "/utility-tools";
 
 export const utilityTools = ([
   {id:"base64-encode", title:"Base64 Encoder", description:"Encode Unicode text or a file to Base64 in your browser.",

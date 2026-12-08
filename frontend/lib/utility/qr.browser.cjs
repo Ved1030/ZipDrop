@@ -76,7 +76,7 @@ async function startUploadFixture(){
       }else if(request.url().startsWith(origin+"/"))await route.continue();
       else await route.abort();
     });
-    assert.equal((await page.goto(origin+"/conversion/utility-tools/qr-generator")).status(),200);
+    assert.equal((await page.goto(origin+"/utility-tools/qr-generator")).status(),200);
     const generator=page.getByRole("region",{name:"Content",exact:true});
     const preview=page.getByRole("img",{name:"Generated QR code"});
     const download=page.getByRole("button",{name:"Download QR Code",exact:true});

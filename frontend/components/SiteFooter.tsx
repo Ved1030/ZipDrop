@@ -8,12 +8,12 @@ import ZipDropLogo from "./brand/ZipDropLogo";
 
 const TOOL_LINKS = [
   { href: "/conversion", label: "Conversion Tools" },
-  { href: "/conversion#pdf-conversions", label: "PDF Tools" },
-  { href: "/conversion#office-to-pdf", label: "Document Tools" },
-  { href: "/conversion#image-conversions", label: "Image Tools" },
+  { href: "/pdf-tools", label: "PDF Tools" },
+  { href: "/document-tools", label: "Document Tools" },
+  { href: "/image-tools", label: "Image Tools" },
   { href: "/compression", label: "Compression Tools" },
-  { href: "/conversion/text-tools", label: "Text Tools" },
-  { href: "/conversion", label: "Utility Tools" },
+  { href: "/text-tools", label: "Text Tools" },
+  { href: "/utility-tools", label: "Utility Tools" },
   { href: "/editor", label: "Online Editor" },
   { href: "/image-tools/background-remover", label: "Background Remover" },
 ];

@@ -87,7 +87,7 @@ export default async function UtilityToolPage({params}: Props) {
     <nav className="zd-tool-guides" aria-label="Related guides"><h2>Related guides</h2><ul>
       {guides[id].map(({href,label}) => <li key={href}><a href={href}>{label}</a></li>)}
     </ul></nav>
-    <RecommendedTools toolId={id} limit={4} />
+    <RecommendedTools toolId={id} limit={8} />
     <ToolSeoContent content={{name:title,path:utilityTools.find(tool=>tool.id===id)!.href,intro:seoIntro,applicationCategory:"UtilitiesApplication",
       category:"Utility Tools",features:[description],howTo,faqs,privacy:"Review the result before downloading it.",links:relatedLinks}} />
   </div></main></>;

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { removeBackground } from "@/utils/api";
 import styles from "./image-editor.module.css";
+import RecommendedTools from "@/components/recommendations/RecommendedTools";
 
 type Tool = "adjust" | "crop" | "resize" | "flip" | "filters" | "effects" | "text" | "draw" | "shapes" | "stickers" | "frames" | "watermark" | "background";
 type Format = "png" | "jpeg" | "webp";
@@ -43,9 +44,10 @@ interface ImageEditorProps {
   pageDescription?: string;
   backHref?: string;
   backLabel?: string;
+  recommendationToolId?: string;
 }
 
-export default function ImageEditor({ pageTitle = "Image Editor", pageDescription = "Crop, adjust, filter and annotate your image without leaving the page.", backHref = "/conversion?category=image-tools", backLabel = "Back to image tools" }: ImageEditorProps) {
+export default function ImageEditor({ pageTitle = "Image Editor", pageDescription = "Crop, adjust, filter and annotate your image without leaving the page.", backHref = "/conversion?category=image-tools", backLabel = "Back to image tools", recommendationToolId = "image-editor" }: ImageEditorProps) {
   const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -148,7 +150,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
         <aside className={styles.right}><Panel tool={tool} adjustments={adjustments} setAdjustments={(next) => commit({ adjustments: next })} selectedFilter={selectedFilter} setSelectedFilter={setSelectedFilter} filterIntensity={filterIntensity} setFilterIntensity={setFilterIntensity} aspect={aspect} setAspect={setAspect} customRatio={customRatio} setCustomRatio={setCustomRatio} cropDraft={cropDraft} applyCrop={applyCrop} cancelCrop={cancelCrop} rotate={(degrees) => commit({ rotation: (rotation + degrees + 360) % 360 })} rotation={rotation} setRotation={(value) => commit({ rotation: value })} flipX={() => commit({ flipX: !flipX })} flipY={() => commit({ flipY: !flipY })} output={output} setOutput={(next) => commit({ output: next })} addObject={addObject} updateObject={(id, patch) => commit({ objects: objects.map((object) => object.id === id ? { ...object, ...patch } : object) })} textValue={textValue} setTextValue={setTextValue} textColor={textColor} setTextColor={setTextColor} brushColor={brushColor} setBrushColor={setBrushColor} brushSize={brushSize} setBrushSize={setBrushSize} backgroundRemoval={backgroundRemoval} status={status} reset={reset} download={download} format={format} setFormat={setFormat} quality={quality} setQuality={setQuality} objects={objects} selectedObject={selectedObject} setSelectedObject={setSelectedObject} removeObject={() => { if (selectedObject !== null) commit({ objects: objects.filter((object) => object.id !== selectedObject) }); }} iconForTool={iconForTool} /></aside>
       </div><input ref={fileInputRef} hidden type="file" accept="image/*" onChange={(e) => { const selected = e.target.files?.[0]; if (selected) loadFile(selected); }} />
     </>}
-  </div></div></main></>;
+  </div><RecommendedTools toolId={recommendationToolId} /></div></main></>;
 }
 
 type PanelProps = { tool: Tool; adjustments: Adjustments; setAdjustments: (value: Adjustments) => void; selectedFilter: string; setSelectedFilter: (value: string) => void; filterIntensity: number; setFilterIntensity: (value: number) => void; aspect: Aspect; setAspect: (value: Aspect) => void; customRatio: { width: number; height: number }; setCustomRatio: (value: { width: number; height: number }) => void; cropDraft: { x: number; y: number; width: number; height: number }; applyCrop: () => void; cancelCrop: () => void; rotate: (degrees: number) => void; rotation: number; setRotation: (value: number) => void; flipX: () => void; flipY: () => void; output: { width: number; height: number }; setOutput: (value: { width: number; height: number }) => void; addObject: (kind: EditorObject["kind"], extra?: Partial<EditorObject>) => void; updateObject: (id: number, patch: Partial<EditorObject>) => void; textValue: string; setTextValue: (value: string) => void; textColor: string; setTextColor: (value: string) => void; brushColor: string; setBrushColor: (value: string) => void; brushSize: number; setBrushSize: (value: number) => void; backgroundRemoval: () => void; status: string; reset: () => void; download: () => void; format: Format; setFormat: (value: Format) => void; quality: number; setQuality: (value: number) => void; objects: EditorObject[]; selectedObject: number | null; setSelectedObject: (value: number | null) => void; removeObject: () => void; iconForTool: Map<Tool, typeof Crop> };

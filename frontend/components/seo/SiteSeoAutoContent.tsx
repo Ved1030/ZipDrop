@@ -15,9 +15,5 @@ export default function SiteSeoAutoContent() {
   const content = getToolSeoContent(pathname);
   if (!content) return null;
 
-  return (
-    <div style={{ width: "100%", paddingBottom: "40px" }}>
-      <ToolSeoContent content={content} />
-    </div>
-  );
+  return <ToolSeoContent content={content} />;
 }

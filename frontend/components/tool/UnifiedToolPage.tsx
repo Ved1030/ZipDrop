@@ -18,6 +18,7 @@ interface UnifiedToolPageProps {
   footer?: ReactNode;
   showFooterMessage?: boolean;
   toolId?: string;
+  className?: string;
 }
 
 export default function UnifiedToolPage({
@@ -31,11 +32,12 @@ export default function UnifiedToolPage({
   footer,
   showFooterMessage = true,
   toolId,
+  className,
 }: UnifiedToolPageProps) {
   const guides = toolId ? TOOL_GUIDES[toolId] : undefined;
 
   return (
-    <main className="zd-tool-shell">
+    <main className={`zd-tool-shell${className ? ` ${className}` : ""}`}>
       <div className="zd-tool-container">
         {header}
 

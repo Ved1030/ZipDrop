@@ -1,7 +1,7 @@
 import { limits } from "../lib/text/limits";
 import type { ToolId } from "../lib/text/types";
 
-export const textRoot = "/conversion/text-tools";
+export const textRoot = "/text-tools";
 const specs = [
   ["word-counter", "word-counter", "Word Counter", "Count words, paragraphs and reading time in your browser.", "Use the word goal to check a draft against its brief.", "Text Analysis", "words"],
   ["character-counter", "character-counter", "Character Counter", "Measure visible characters, UTF-16 units and UTF-8 bytes.", "Use graphemes for visible emoji and UTF-8 bytes for storage limits.", "Text Analysis", "characters"],

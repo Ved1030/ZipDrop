@@ -71,38 +71,6 @@ function simpleMarkdownToHtml(md: string): string {
   return html;
 }
 
-const faqData = [
-  {
-    q: "What file types can I edit with ZipDrop's online editor?",
-    a: "You can open and edit DOCX, DOC, TXT, Markdown (.md), and HTML files directly. PDF files are converted to DOCX first, then opened for editing. The editor saves your work as DOCX or PDF.",
-  },
-  {
-    q: "Can I edit a PDF directly in the editor?",
-    a: "PDFs are converted to DOCX on the server before opening. You edit the converted Word document, then download it as DOCX or PDF. Complex PDF layouts may not convert perfectly.",
-  },
-  {
-    q: "Is there a file size limit?",
-    a: "Yes, the editor works best with files up to 10 MB. Larger files may load slowly or time out depending on your connection.",
-  },
-  {
-    q: "Do I need an account to use the editor?",
-    a: "No. The editor works without signing up. You can open a file from a shared code, upload one directly, or start a blank document.",
-  },
-];
-
-const jsonLdFaq = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqData.map((faq) => ({
-    "@type": "Question",
-    name: faq.q,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: faq.a,
-    },
-  })),
-};
-
 function EditorPageInner() {
   const searchParams = useSearchParams();
   const fileUrl = searchParams.get("fileUrl") || "";
@@ -381,37 +349,6 @@ function EditorPageInner() {
       {!recipientCode && !hasFileUrl && (
         <div className="zd-tool-container">
           <RecommendedTools toolId="word-editor" />
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdFaq) }}
-          />
-          <section style={{ marginTop: "40px", paddingTop: "24px", borderTop: "1px solid var(--border)" }}>
-            <h1 style={{ fontSize: "28px", fontWeight: 700, marginBottom: "16px" }}>Online Word Editor</h1>
-            <h2 style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px", marginTop: "32px" }}>About this tool</h2>
-            <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)", marginBottom: "12px" }}>
-              The <strong>Online Word Editor</strong> lets you open, edit and download DOCX documents directly in your browser
-              without installing Word or creating an account. You can also open plain text (.txt), Markdown (.md) and HTML
-              files; PDFs are converted to editable DOCX first. The editor supports full formatting—bold, italics, headings,
-              lists, tables, images, track changes—and exports to DOCX or PDF.
-            </p>
-            <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)", marginBottom: "12px" }}>
-              <strong>Supported formats:</strong> DOCX, DOC, TXT, Markdown, HTML, and PDF (converted to DOCX).
-              <strong>How to use:</strong> Upload a file or start a blank document, make your changes, then click Download to save
-              as DOCX or PDF. Files up to about 10 MB work best; larger files may load slowly.
-            </p>
-            <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)", marginBottom: "12px" }}>
-              <strong>Limitations:</strong> Complex PDF layouts (multi-column, heavy graphics) may not convert perfectly.
-              The editor does not support macros, form fields, or advanced Word features like mail merge.
-              Track changes and comments are preserved in the downloaded DOCX.
-            </p>
-            <h3 style={{ fontSize: "16px", fontWeight: 600, marginTop: "24px", marginBottom: "12px" }}>FAQ</h3>
-            {faqData.map((faq, idx) => (
-              <div key={idx} style={{ marginBottom: "16px" }}>
-                <h4 style={{ fontSize: "14px", fontWeight: 600, marginBottom: "4px" }}>{faq.q}</h4>
-                <p style={{ fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)" }}>{faq.a}</p>
-              </div>
-            ))}
-          </section>
           <section style={{ marginTop: "24px", paddingTop: "16px", borderTop: "1px solid var(--border)" }}>
             <p style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
               <strong>Related tools:</strong>{" "}

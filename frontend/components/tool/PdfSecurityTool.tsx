@@ -99,9 +99,9 @@ export default function PdfSecurityTool({action}:{action:"protect"|"unlock"}){
 
   return <><Navbar/><UnifiedToolPage
     toolId={action+"-pdf"} showFooterMessage={false}
-    header={<UnifiedToolHeader title={title} backHref="/conversion/pdf-tools" backLabel="PDF Tools" icon={<Lock size={22}/>}
+    header={<UnifiedToolHeader title={title} backHref="/pdf-tools" backLabel="PDF Tools" icon={<Lock size={22}/>}
       description={protect?"Add a password or control who can print, copy or edit your PDF.":"Remove PDF password protection or restrictions you are authorized to change."}
-      relatedLinks={[{href:protect?"/pdf/unlock":"/pdf/protect",label:protect?"Unlock PDF":"Protect PDF"},{href:"/compression/pdf",label:"Compress PDF"},{href:"/conversion/pdf-tools",label:"All PDF tools"}]}/>}
+      relatedLinks={[{href:protect?"/pdf/unlock":"/pdf/protect",label:protect?"Unlock PDF":"Protect PDF"},{href:"/compression/pdf",label:"Compress PDF"},{href:"/pdf-tools",label:"All PDF tools"}]}/>}
     upload={<fieldset className={css.group} disabled={busy}>
       <legend>PDF file</legend>
       <input ref={input} className={css.hidden} type="file" aria-label="PDF file" accept="application/pdf,.pdf" onChange={e=>{select(e.target.files?.[0]);e.target.value="";}}/>

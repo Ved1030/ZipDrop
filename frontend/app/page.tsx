@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowDownToLine, BookOpen, Code2, Gauge, Globe, Laptop, Lock, Upload, FileText, Image, Settings, ChevronRight, Archive, Type, PenTool } from "lucide-react";
+import { ArrowDownToLine, Code2, Gauge, Globe, Laptop, Lock, Upload, ChevronRight } from "lucide-react";
 import UploadCard from "../components/UploadCard";
 import ReceiveCard from "../components/ReceiveCard";
 import Navbar from "../components/Navbar";
@@ -14,6 +13,7 @@ import HowToGuides from "../components/HowToGuides";
 import FAQ from "../components/FAQ";
 import AddToHomeScreenTip from "../components/AddToHomeScreenTip";
 import { BRAND_DESCRIPTION, OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { TOOL_CATEGORIES as SHARED_TOOL_CATEGORIES } from "@/data/toolCategories";
 
 /* ─── Background Waves ───────────────────── */
 
@@ -274,80 +274,18 @@ function BenefitsStrip() {
 
 /* ─── TOOL CATEGORIES ───────────────────── */
 
-const TOOL_CATEGORIES = [
-  {
-    id: "text-tools",
-    title: "Text Tools",
-    desc: "Count, format, sort and compare text locally in your browser.",
-    icon: Type,
-    color: "#078C91",
-    href: "/conversion/text-tools",
-  },
-  {
-    id: "pdf-tools",
-    title: "PDF Tools",
-    desc: "Merge, split, organize and compress PDF pages.",
-    icon: FileText,
-    color: "#168DBB",
-    href: "/conversion#pdf-conversions",
-  },
-  {
-    id: "document-tools",
-    title: "Document Tools",
-    desc: "Convert and edit supported Word, Excel and PowerPoint documents.",
-    icon: Type,
-    color: "#25A653",
-    href: "/conversion#office-to-pdf",
-  },
-  {
-    id: "image-tools",
-    title: "Image Tools",
-    desc: "Remove image backgrounds and convert between supported image formats.",
-    icon: Image,
-    color: "#873BC5",
-    href: "/conversion#image-conversions",
-  },
-  {
-    id: "compression-tools",
-    title: "Compression Tools",
-    desc: "Compress PDFs and JPG, PNG and WEBP images.",
-    icon: Archive,
-    color: "#647180",
-    href: "/compression",
-  },
-  {
-    id: "conversion-tools",
-    title: "Conversion Tools",
-    desc: "Convert PDFs, Office documents, images and other supported formats.",
-    icon: Settings,
-    color: "#078C91",
-    href: "/conversion",
-  },
-  {
-    id: "text-sharing",
-    title: "Text Sharing",
-    desc: "Share text between devices with the same 4-character code.",
-    icon: Type,
-    color: "#368BD2",
-    href: "/#share-receive",
-  },
-  {
-    id: "guides",
-    title: "Blog & Guides",
-    desc: "Read practical guides for sharing, converting and compressing files.",
-    icon: BookOpen,
-    color: "#8054C8",
-    href: "/blog",
-  },
-  {
-    id: "online-editor",
-    title: "Online Editor",
-    desc: "Edit supported Word documents in the browser.",
-    icon: PenTool,
-    color: "#22A765",
-    href: "/editor",
-  },
-];
+// Keep the homepage category cards synchronized with the shared registry.
+// This prevents a category from disappearing when its dedicated page is added.
+const TOOL_CATEGORIES = SHARED_TOOL_CATEGORIES.map((category) => ({
+  id: category.id,
+  title: category.name,
+  desc: category.id === "utility-tools"
+    ? "Generate QR codes, calculate hashes and access useful everyday utilities."
+    : category.description,
+  icon: category.icon,
+  color: category.iconColor,
+  href: category.viewAllHref,
+}));
 
 function ToolCategories() {
   return (

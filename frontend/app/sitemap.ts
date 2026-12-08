@@ -53,6 +53,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const imagePaths = [
     "/image-tools/background-remover",
     "/image-tools/editor",
+    "/image-tools/crop",
+    "/image-tools/resize",
   ];
 
   // File conversion tools

@@ -231,7 +231,8 @@ export default function RootLayout({
         />
       </head>
 
-      <body>
+      {/* Browser extensions may add attributes (for example cz-shortcut-listen) before hydration. */}
+      <body suppressHydrationWarning>
         <InternalTrafficMarker />
         {adsenseClient && (
           <Script

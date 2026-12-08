@@ -324,7 +324,7 @@ const TOOL_CATEGORIES = [
     href: "/conversion",
   },
   {
-    id: "text-tools",
+    id: "text-sharing",
     title: "Text Sharing",
     desc: "Share text between devices with the same 4-character code.",
     icon: Type,

@@ -264,7 +264,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
           tools: [
             { id: "resize-image", name: "Image Resizer", description: "Resize images to custom dimensions", href: "/image-tools/resize", available: false, comingSoon: true, icon: LayoutGrid, iconColor: "#9152D4" },
             { id: "crop-image", name: "Image Cropper", description: "Crop images precisely", href: "/image-tools/crop", available: false, comingSoon: true, icon: Scissors, iconColor: "#9152D4" },
-            { id: "image-editor", name: "Image Editor", description: "Edit images online", href: "/image-tools/editor", available: false, comingSoon: true, icon: Edit, iconColor: "#9152D4" },
+            { id: "image-editor", name: "Image Editor", description: "Edit images online", href: "/image-tools/editor", available: true, icon: Edit, iconColor: "#9152D4" },
           ],
         },
       {

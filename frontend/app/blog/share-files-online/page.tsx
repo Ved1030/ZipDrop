@@ -93,7 +93,7 @@ export default function Page() {
       <h2>The Simplicity of Code-Based Sharing</h2>
 
       <p>
-        One of the most elegant solutions for modern file sharing is the code-based approach. Instead of dealing with links, permissions, and accounts, you use a short numeric code to open a transfer.
+        One of the most elegant solutions for modern file sharing is the code-based approach. Instead of dealing with links, permissions, and accounts, you use a short share code to open a transfer.
       </p>
 
       <p>
@@ -120,7 +120,7 @@ export default function Page() {
       </p>
 
       <p>
-        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload up to 10 files, get a 4-character code, and the recipient enters that code to download. Files travel over HTTPS and are stored on ZipDrop&apos;s server; there is no server-managed AES-256-GCM encryption at rest.
+        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload up to 10 files, get a 4-character code, and the recipient enters that code to download. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.
       </p>
 
       <p>
@@ -147,7 +147,7 @@ export default function Page() {
       <ul>
         <li>Use a private channel to share the code with the recipient.</li>
         <li>Verify that the recipient is ready to download before you upload, especially for large files.</li>
-        <li>Avoid sending sensitive files, because the 4-character code is the only access control and there is no server-managed AES-256-GCM encryption at rest.</li>
+        <li>Keep the share code private. Anyone with an active code can retrieve the files.</li>
         <li>Check that the tool states what happens to your files after the transfer.</li>
         <li>If you share files frequently, bookmark the tool for quick access.</li>
       </ul>
@@ -165,7 +165,7 @@ export default function Page() {
       <p>No. Recipients only need a browser and the 4-character code. There is nothing to install.</p>
 
       <h3>How long are shared files available?</h3>
-      <p>Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Files may stay on the server until cleanup ships, so treat the code as the only protection.</p>
+      <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h3>Is there a limit on how many files I can share?</h3>
       <p>Yes. Each transfer can include up to 10 files.</p>

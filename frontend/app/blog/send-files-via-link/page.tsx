@@ -83,7 +83,7 @@ export default function Page() {
       <h2>How ZipDrop Replaces the Link With a 4-character code</h2>
 
       <p>
-        ZipDrop uses a 4-character code instead of a URL. When you upload files to ZipDrop, you receive a numeric code rather than a long address. That code is easy to share: you can type it in a text message, read it over the phone, or write it on a whiteboard. It is not a link, so the recipient enters it on the ZipDrop site rather than clicking anything.
+        ZipDrop uses a 4-character code instead of a URL. When you upload files to ZipDrop, you receive a code made from uppercase letters (A–Z) and digits (0–9). That code is easy to share: you can type it in a text message, read it over the phone, or write it on a whiteboard. It is not a link, so the recipient enters it on the ZipDrop site rather than clicking anything.
       </p>
 
       <p>
@@ -127,13 +127,13 @@ export default function Page() {
       <p>Yes. ZipDrop works across all platforms, so you can send from a computer and receive on a phone or vice versa.</p>
 
       <h3>Do files expire after I share the code?</h3>
-      <p>Every transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Until cleanup ships, files remain stored on our server, so do not upload anything you would not want kept there.</p>
+      <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h3>Can I send multiple files in one transfer?</h3>
       <p>Yes. You can upload up to 10 files at once, and all of them become accessible through the same 4-character code.</p>
 
       <h3>Is there any risk of someone intercepting the code?</h3>
-      <p>The code is shared through your chosen communication channel, so you control who receives it. Files travel over HTTPS and are stored on ZipDrop&apos;s server while the code is active. Automatic deletion after 15 minutes is not yet enforced.</p>
+      <p>The code is shared through your chosen communication channel, so you control who receives it. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.</p>
 
       <h2>Conclusion</h2>
 

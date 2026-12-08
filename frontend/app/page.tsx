@@ -451,7 +451,7 @@ export default function Home() {
     },
     screenshot: `${SITE_URL}${OG_IMAGE}`,
     featureList: [
-      "File sharing with a 4-character code",
+      "15-minute file and text sharing with a four-character code (A–Z, 0–9)",
       "Text sharing between devices",
       "Phone to computer file transfer",
       "Multiple files in one transfer",

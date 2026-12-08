@@ -30,7 +30,7 @@ const SHARED_FAQS: ToolFaq[] = [
   {
     question: "How long are my files kept on ZipDrop?",
     answer:
-      "Conversion and compression jobs are processed and returned to your browser without permanent storage. Files you explicitly share with a 4-character code are stored so the recipient can download them, and a 15-minute expiry is recorded for those shares.",
+      "Temporary server working files are cleaned up after conversion or compression. If you create a share, the recipient can use the code for 15 minutes. Scheduled cleanup then deletes the stored files and share record.",
   },
   {
     question: "Can I use ZipDrop on a phone and send the result to my laptop?",
@@ -73,7 +73,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "ZipDrop is a free browser-based way to share files and text between a phone, tablet and PC using a 4-character code. No login, no app install and no same-Wi-Fi requirement.",
     howTo: [
       "Upload files — Open ZipDrop on the sending device and add files up to 1 GB combined or paste text.",
-      "Get a 4-character code — ZipDrop generates a code you can read out or type on the other device.",
+      "Get a four-character share code made from uppercase letters (A–Z) and digits (0–9).",
       "Receive anywhere — Enter the code on the second device to download the files instantly.",
     ],
     features: [
@@ -83,7 +83,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Built-in PDF, image and document utilities",
     ],
     privacy:
-      "Shared files are stored so the recipient can download them with the code; a 15-minute expiry is recorded for each share. Files are not end-to-end encrypted.",
+      "Shared files travel over HTTPS and use server-managed AES-256-GCM encryption at rest. Access ends after 15 minutes. Scheduled cleanup removes the stored files and associated share records.",
     faqs: [
       {
         question: "How do I share files between phone and PC with a 4-character code?",
@@ -107,7 +107,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Are my shared files deleted automatically?",
         answer:
-          "ZipDrop records a 15-minute expiry for shared transfers. Check the privacy policy for the current enforcement details before sharing sensitive files.",
+          "ZipDrop shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and the associated share record.",
       },
       {
         question: "Can I send an exam form or college assignment this way?",
@@ -313,7 +313,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum input size 20 MB, no login required",
     ],
     privacy:
-      "Images are processed in memory and temporary files are deleted after processing. ZipDrop does not permanently store images you only use in the background remover.",
+      "The background remover uses temporary working files, which are cleaned up after processing. A file only becomes a retained share if you use the sharing tool.",
     faqs: [
       {
         question: "Which image formats are supported?",
@@ -743,7 +743,7 @@ export function getToolSeoContent(pathname: string): ToolSeoContent | null {
       "Optional 4-character code sharing for another device",
     ],
     privacy:
-      "Files are processed and returned without permanent storage. Shared files are stored only when you explicitly create a 4-character code transfer, with a 15-minute expiry recorded.",
+      "Temporary server working files are cleaned up after processing. Files you choose to share remain available for 15 minutes, then scheduled cleanup deletes the stored files and share record.",
     faqs: SHARED_FAQS,
     links: RELATED_TOOLS,
   };

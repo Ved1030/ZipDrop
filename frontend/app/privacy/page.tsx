@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Privacy Policy – File Sharing & Tools",
   description:
-    "How ZipDrop handles your files and data: where files are stored, which third-party services are used, what is logged, and how retention currently works. Transparent privacy policy for our free file utility platform.",
+    "Learn how ZipDrop handles 15-minute shares, scheduled deletion, encryption at rest and temporary tool files.",
   alternates: {
     canonical: `${SITE_URL}/privacy-policy`,
   },
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Privacy Policy – ZipDrop File Sharing & Tools",
-    description: "How ZipDrop handles your files and data. Transparent privacy policy for our free file utility platform.",
+    description: "How ZipDrop handles 15-minute shares, scheduled deletion and temporary processing files.",
     url: `${SITE_URL}/privacy-policy`,
     siteName: "ZipDrop",
     type: "website",
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
             share, along with file names and sizes.
           </li>
           <li>
-            <strong>Transfer details:</strong> the 4-character alphanumeric code generated for a
+            <strong>Transfer details:</strong> the 4-character uppercase alphanumeric code generated for a
             transfer, the upload time, and an expiry timestamp.
           </li>
           <li>
@@ -122,8 +122,8 @@ export default function PrivacyPage() {
         <p>
           Files shared with a 4-character code are uploaded to ZipDrop&apos;s private
           server storage. They are not placed in a publicly readable storage bucket.
-          The code is the primary way to access a transfer, and the code space is
-          alphanumeric (roughly 1.6 million combinations), not limited to four digits.
+          New share codes use four characters drawn from uppercase letters (A–Z)
+          and digits (0–9). Anyone with an active code can access the transfer.
         </p>
         <p>
           While the code is the access control, it can still be guessed. Do not use
@@ -134,8 +134,8 @@ export default function PrivacyPage() {
         <h2>Encryption</h2>
         <ul>
           <li>
-            <strong>In transit:</strong> All traffic between your browser and ZipDrop
-            uses HTTPS (TLS).
+            <strong>In transit:</strong> Uploads and downloads between your browser and
+            ZipDrop use HTTPS (TLS).
           </li>
           <li>
             <strong>At rest (retained shares):</strong> Shared files that are retained
@@ -143,20 +143,20 @@ export default function PrivacyPage() {
             encryption; the service holds the keys and can read the content.
           </li>
           <li>
-            <strong>Tool processing files:</strong> Files uploaded for conversion,
-            compression, or editing are processed on our servers and temporary working
-            files are cleaned up after processing. These temporary files do not follow
-            the same retention or encryption policy as retained file-sharing transfers.
+            <strong>Tool processing files:</strong> Some tools process files locally in your
+            browser. For tools that upload files for processing, temporary server working
+            files are cleaned up after processing. The 15-minute expiry and server-managed
+            encryption described for retained shares apply to the sharing service.
           </li>
         </ul>
 
         <h2>Retention and deletion</h2>
         <p>
-          Each file-sharing transfer is given a 15-minute expiry timestamp.
-          <strong>Automatic deletion is not yet enforced.</strong> Expired shares
-          remain in storage until removed by cleanup processes. We cannot guarantee
-          permanent erasure; copies may persist in provider backups for a limited
-          period.
+          File and text shares expire 15 minutes after creation. ZipDrop blocks
+          access at expiry. Scheduled cleanup deletes the stored files and their
+          associated share records. If storage deletion fails, cleanup retries
+          and the share stays inaccessible. Copies may persist in provider backups
+          for a limited period.
         </p>
         <p>
           If you want a file or transfer removed, email{" "}
@@ -164,8 +164,7 @@ export default function PrivacyPage() {
             {CONTACT_EMAIL}
           </a>{" "}
           with the 4-character code or the file URL and enough detail for us to identify
-          it. We will remove it as soon as we reasonably can. This policy will be
-          updated when automatic cleanup is added.
+          it. We will remove it as soon as we reasonably can.
         </p>
 
         <h2>Cookies and analytics</h2>
@@ -174,7 +173,7 @@ export default function PrivacyPage() {
             Google Analytics uses cookies to distinguish visits and measure usage.
           </li>
           <li>
-            Vercel Analytics and Speed Insights collect aggregated, privacy-oriented
+            On Vercel deployments, Vercel Analytics and Speed Insights collect aggregated
             usage and performance data.
           </li>
           <li>

@@ -32,7 +32,7 @@ const meta = {
     },
     {
       q: "How long are files available for download?",
-      a: "Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Files remain on the server until cleanup is added.",
+      a: "Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.",
     },
     {
       q: "Does ZipDrop work on iPhone and Android?",

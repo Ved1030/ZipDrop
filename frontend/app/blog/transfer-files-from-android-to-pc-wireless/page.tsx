@@ -205,11 +205,10 @@ export default function Page() {
       </p>
 
       <p>
-        Files travel over HTTPS and are stored on ZipDrop&apos;s server until they
-        are downloaded, with no server-managed AES-256-GCM encryption at rest. The 4-character code is the
-        access control; it is convenient, but with only 10,000 possible values it
-        is not strong protection. Each transfer gets a 15-minute expiry timestamp,
-        although automatic deletion is not yet enforced.
+        Files travel over HTTPS, and retained shares use server-managed AES-256-GCM
+        encryption at rest. Anyone with the active code can retrieve the files.
+        Access ends after 15 minutes, and scheduled cleanup removes the files
+        and the associated share record.
       </p>
 
       <p>
@@ -247,7 +246,7 @@ export default function Page() {
 
       <h3>What if the code does not work?</h3>
       <p>
-        Codes are case-sensitive and contain only numbers. Double-check that you
+        New codes use exactly four characters drawn from uppercase A–Z and digits 0–9. Double-check that you
         entered the code correctly. If the issue persists, generate a new code
         and try again.
       </p>

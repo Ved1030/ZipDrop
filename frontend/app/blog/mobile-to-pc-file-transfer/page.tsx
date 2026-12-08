@@ -204,9 +204,8 @@ export default function Page() {
 
       <p>
         Files are uploaded to ZipDrop&apos;s server so the other device can download
-        them. The 4-character code is required to retrieve the transfer. Automatic
-        deletion is not yet enforced, so avoid uploading content you need
-        removed immediately.
+        them. The share code grants access for 15 minutes. Scheduled cleanup then
+        deletes the stored files and their share record.
       </p>
 
       <p>

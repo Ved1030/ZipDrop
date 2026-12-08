@@ -6,7 +6,7 @@ const meta = {
   slug: "zipdrop-vs-online-clipboard",
   title: "ZipDrop vs Online Clipboard: An Honest Comparison",
   description:
-    "ZipDrop uses a 4-character code and 15-minute expiry timestamp; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
+    "ZipDrop uses a four-character code (A–Z, 0–9) and 15-minute expiry; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
   published: "2026-11-13",
   modified: "2026-11-14",
   sections: [
@@ -26,7 +26,7 @@ const meta = {
   faqs: [
     {
       q: "Is ZipDrop the same as Online Clipboard?",
-      a: "No. Both let you send content with a numeric code and retrieve it on another device without an account, but ZipDrop focuses on larger file transfers (up to 10 files per transfer, 15-minute expiry timestamp with cleanup not yet enforced) plus a browser document editor, while Online Clipboard focuses on fast, short-lived text and image snippets (~17-minute expiry).",
+      a: "No. Both let you retrieve content with a code and without an account. ZipDrop uses four characters drawn from uppercase A–Z and digits 0–9, supports up to 10 files per share, and automatically cleans up after the 15-minute expiry. Online Clipboard focuses on short-lived snippets (~17-minute expiry).",
     },
     {
       q: "Which has the shorter code, ZipDrop or Online Clipboard?",
@@ -68,10 +68,8 @@ export default function Page() {
       <p>
         Online Clipboard (online-clipboard.online) and ZipDrop solve neighbouring
         problems with the same pattern: send with one device, retrieve with
-        another using a short numeric code and no account. The gap is the
-        payload and the lifetime. Online Clipboard is optimised for tiny,
-        ephemeral clipboard content; ZipDrop is optimised for file-sized
-        transfers that should still be there a day later.
+        another using a short code and no account. Online Clipboard focuses on short-lived clipboard content.
+        ZipDrop supports larger file transfers, with 15 minutes to retrieve a share.
       </p>
 
       <h2>At a glance</h2>
@@ -86,7 +84,7 @@ export default function Page() {
           ["Cost", "Free", "Free, ad-supported"],
           ["Document editing", "Browser-based editor (supported docs)", "Not offered"],
           ["Share edited copy", "Yes, with a new code", "No"],
-          ["Expiry", "15-minute timestamp (cleanup not enforced)", "1000 seconds (~17 minutes)"],
+          ["Expiry", "15-minute expiry and automatic cleanup", "1000 seconds (~17 minutes)"],
           ["Transport", "HTTPS", "HTTPS; site states encryption in transit"],
         ]}
       />
@@ -153,10 +151,9 @@ export default function Page() {
 
       <h2>Expiry and security</h2>
       <p>
-        Online Clipboard content auto-expires 1000 seconds after sending —
-        excellent if you want the content to vanish almost immediately, awkward
-        if you are setting up a second device ten minutes later. ZipDrop links
-        have a 15-minute expiry timestamp (cleanup not yet enforced), so it is more forgiving but holds data longer.
+        Online Clipboard content expires after 1000 seconds, or about 17 minutes.
+        ZipDrop shares
+        expire after 15 minutes and are removed by scheduled cleanup.
         Both serve pages over HTTPS.
       </p>
 
@@ -172,15 +169,15 @@ export default function Page() {
         <li>Moving files of substantial size between phone and PC.</li>
         <li>Sending several files in a single transfer.</li>
         <li>Editing a document and passing the result on under a new code.</li>
-        <li>A shorter code and a longer window to retrieve on the other device.</li>
+        <li>A four-character code and 15 minutes to download on the other device.</li>
       </ul>
       <p>
         If you are still deciding, start with{" "}
         <Link className="zd-blog-link" href="/">
           the ZipDrop Share panel
         </Link>
-        : paste text or a file, get a code, and see whether the 15-minute timestamp (cleanup not enforced),
-        file-first workflow matches what you actually do.
+        : paste text or add a file, get a code, and retrieve the share on your other
+        device within 15 minutes.
       </p>
     </BlogArticle>
   );

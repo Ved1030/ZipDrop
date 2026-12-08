@@ -22,11 +22,11 @@ const meta = {
   faqs: [
     {
       q: "Is an online clipboard safe to use?",
-      a: "It is as safe as the service you choose. Prefer tools that send data over HTTPS, expire content automatically, and do not require an account. ZipDrop sets a 15-minute expiry timestamp on each transfer, but automatic deletion is not yet enforced; the retrieval code is the only credential, so do not post it publicly while you still need to retrieve the content.",
+      a: "It is as safe as the service you choose. Prefer tools that send data over HTTPS, expire content automatically, and do not require an account. ZipDrop shares expire after 15 minutes, and scheduled cleanup removes expired transfers. Keep the retrieval code private while the share is active.",
     },
     {
       q: "What is the best free online clipboard?",
-      a: "If you need quick text between your own devices, short-lived tools like Online Clipboard (1000-second expiry) can be enough. If you regularly move files, need larger transfers, or want to edit documents in the browser, ZipDrop is a better fit: 4-character code, 10 files per transfer, 15-minute expiry timestamp (cleanup not yet enforced).",
+      a: "If you need quick text between your own devices, short-lived tools like Online Clipboard (1000-second expiry) can be enough. If you regularly move files, need larger transfers, or want to edit documents in the browser, ZipDrop is a better fit: 4-character code, 10 files per transfer, 15-minute expiry and automatic cleanup.",
     },
   ],
 };
@@ -98,9 +98,9 @@ export default function Page() {
           Online Clipboard
         </a>{" "}
         offer a 6-digit code with text, images and small files that expire in
-        about 17 minutes. ZipDrop is built for a slightly wider job: a 4-digit
-        code, up to 10 files per transfer, text, and a browser-based editor that
-        keeps this window open with a 15-minute expiry timestamp (cleanup not yet enforced).
+        about 17 minutes. ZipDrop uses a four-character code made from uppercase
+        letters (A–Z) and digits (0–9). It supports text, up to 10 files per share,
+        and a browser-based editor. Shares expire after 15 minutes.
       </p>
       <Note>
         Note: ZipDrop is not an operating-system clipboard sync service. It does
@@ -111,7 +111,7 @@ export default function Page() {
 
       <h2>How an online clipboard works</h2>
       <p>
-        Each sender gets a token — usually a short numeric code. The code is the
+        Each sender gets a short retrieval code. The code is the
         only thing you carry between devices. Because the code is short, it is
         also easy to read aloud or type from memory. Behind the scenes the
         service stores your content temporarily, then deletes or expires it
@@ -172,7 +172,7 @@ export default function Page() {
 
       <h2>Security and privacy</h2>
       <p>
-        ZipDrop content is served over HTTPS and each transfer has a 15-minute expiry timestamp (automatic deletion not yet enforced). Avoid
+        Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Shares expire after 15 minutes and are removed by scheduled cleanup. Avoid
         sending passwords or account credentials to other people, and do not
         post your code in public chat while it is still active. Check the{" "}
         <a className="zd-blog-link" href="/privacy">
@@ -186,7 +186,7 @@ export default function Page() {
           ["Share code", "4-character alphanumeric", "6-digit number"],
           ["Text", "Yes", "Yes"],
           ["Files", "Up to 10 files per transfer", "Small files (no published size limit)"],
-          ["Expiry", "15-minute timestamp (cleanup not enforced)", "1000 seconds (~17 minutes)"],
+          ["Expiry", "15-minute expiry and automatic cleanup", "1000 seconds (~17 minutes)"],
           ["Transport security", "HTTPS", "HTTPS; site states content is encrypted in transit"],
           ["Document editing", "Browser editor, share edited copy", "Not offered"],
           ["Account required", "No", "No"],

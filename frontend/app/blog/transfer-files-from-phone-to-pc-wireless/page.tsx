@@ -181,16 +181,15 @@ export default function Page() {
       <p>
         The code-based system is intuitive and requires no technical knowledge.
         Anyone who can open a browser can send a file. Access is controlled by the
-        4-character code: there is no public link to share. Because a 4-character code has
-        only 10,000 possible values, treat it as convenient rather than strong
-        protection.
+        4-character code: there is no public link to share. Each new code uses exactly four characters drawn from uppercase A–Z and digits 0–9.
+        Anyone with an active code can retrieve the files.
       </p>
 
       <p>
         Speed depends on your connection. Files are uploaded from your phone to
         ZipDrop&apos;s server and then downloaded to your PC, so the transfer takes
-        roughly as long as an upload plus a download. Avoid uploading anything
-        sensitive: automatic deletion is not yet enforced.
+        roughly as long as an upload plus a download. Retrieve the file before the
+        share expires after 15 minutes.
       </p>
 
       <h2>Frequently Asked Questions</h2>
@@ -223,9 +222,9 @@ export default function Page() {
       <h3>How do I know the transfer is secure?</h3>
       <p>
         Files travel over HTTPS, and the 4-character code is required to open the
-        download page. There is no server-managed AES-256-GCM encryption at rest: files are stored on
-        ZipDrop&apos;s server. Each transfer is created with a 15-minute expiry
-        timestamp, but automatic deletion is not yet enforced.
+        download page. Retained shares use server-managed AES-256-GCM encryption at rest.
+        Access ends after 15 minutes, and scheduled cleanup removes the files and
+        the associated share record.
       </p>
 
       <h2>Conclusion</h2>

@@ -164,7 +164,7 @@ export default function Page() {
       </h2>
       <p>
         ZipDrop takes the server route. You upload files from one device, receive a
-        four-character alphanumeric code, and enter that code on the other device.
+        four-character uppercase alphanumeric code, and enter that code on the other device.
         The sender can close the site after the upload finishes, and the receiver
         can still download until the share expires 15 minutes after creation.
       </p>

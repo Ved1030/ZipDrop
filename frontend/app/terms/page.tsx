@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Terms of Use – ZipDrop File Sharing & Tools",
-    description: "The terms that apply when you use ZipDrop: acceptable use, file limits, storage and retention.",
+    description: "ZipDrop terms for acceptable use, file limits, 15-minute share retention and automatic cleanup.",
     url: `${SITE_URL}/terms`,
     siteName: "ZipDrop",
     type: "website",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Terms of Use – ZipDrop",
-    description: "The terms that apply when you use ZipDrop: acceptable use, file limits, storage and retention.",
+    description: "ZipDrop terms for acceptable use, file limits, 15-minute share retention and automatic cleanup.",
     images: ["/og-image.png"],
   },
 };
@@ -67,8 +67,9 @@ export default function TermsPage() {
             You can upload files up to 1 GB combined per transfer.
           </li>
           <li>
-            Each upload produces a 4-character alphanumeric code. Anyone who enters that code can
-            open the transfer.
+            Each file share receives a four-character code using uppercase letters
+            (A–Z) and digits (0–9). Anyone who enters an active code can open
+            the transfer.
           </li>
           <li>Text can also be shared through the same code-based flow.</li>
         </ul>
@@ -127,10 +128,10 @@ export default function TermsPage() {
 
         <h2>Retention</h2>
         <p>
-          Each transfer is given a 15-minute expiry timestamp, but automatic deletion
-          is not implemented yet. Files remain in storage until we remove them
-          manually. See the <a href="/privacy">Privacy Policy</a> for details and
-          for how to request removal.
+          File and text shares expire 15 minutes after creation. Access ends at
+          expiry, and scheduled cleanup removes stored files and associated
+          share records. See the <a href="/privacy">Privacy Policy</a> for
+          cleanup details and how to request removal.
         </p>
 
         <h2>Security</h2>

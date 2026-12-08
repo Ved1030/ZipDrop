@@ -205,7 +205,7 @@ export default function Page() {
         to avoid the line-wrapping and link-preview noise that long URLs create.
       </p>
       <p>
-        ZipDrop uses a four-character alphanumeric code rather than a public
+        ZipDrop uses a four-character uppercase alphanumeric code rather than a public
         download page. Because the code is the access credential, share it only
         with the intended recipient. If you would rather use a link, many cloud
         services provide one, but they usually require an account and may keep

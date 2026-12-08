@@ -154,7 +154,7 @@ export default function Page() {
       <p>
         ZipDrop is a browser-based sharing tool built around a short code. You
         upload up to 10 files (1 GB combined), receive a four-character
-        alphanumeric code, and the recipient enters that code on another device.
+        uppercase alphanumeric code, and the recipient enters that code on another device.
         There is no registration, no desktop app and no peer-to-peer connection to
         negotiate.
       </p>

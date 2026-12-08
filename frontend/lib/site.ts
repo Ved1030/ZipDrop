@@ -5,7 +5,7 @@ export const SITE_TITLE = "ZipDrop – Free File Sharing, PDF, Image & Conversio
 export const SITE_DESCRIPTION =
   "ZipDrop lets you share files with a 4-character code, convert documents, compress files and edit supported documents online. No sign-up required.";
 export const BRAND_DESCRIPTION =
-  "ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It allows users to transfer files and text between devices using a four-character alphanumeric code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.";
+  "ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. File and text shares use a four-character code drawn from uppercase letters (A–Z) and digits (0–9), and expire after 15 minutes. ZipDrop also converts documents and images, compresses PDFs and images, removes image backgrounds, and edits supported documents in the browser.";
 export const OG_IMAGE = "/og-image.png";
 export const CONTACT_EMAIL = "mehtaved12@gmail.com";
 export const GITHUB_URL = "https://github.com/Ved1030";

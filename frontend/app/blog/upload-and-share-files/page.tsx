@@ -115,10 +115,10 @@ export default function Page() {
       <p>No. ZipDrop is a web-based service. There is no app to install on any device.</p>
 
       <h3>How long will my uploaded files be available?</h3>
-      <p>Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. For now, uploaded files remain stored on our server, so avoid uploading anything you would not want kept there.</p>
+      <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h3>What happens if someone guesses my code?</h3>
-      <p>A 4-character code has only 10,000 possible values, so it can be guessed. Use ZipDrop for files that are not sensitive, and share the code only with the intended recipient. Automatic deletion after 15 minutes is planned but not yet enforced.</p>
+      <p>New codes use exactly four characters drawn from uppercase A–Z and digits 0–9. Anyone with an active code can retrieve the files, so share it only with the intended recipient. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.</p>
 
       <h3>Can I share files with multiple people?</h3>
       <p>Yes. Anyone with the 4-character code can open the transfer, so you can pass the code to more than one person.</p>

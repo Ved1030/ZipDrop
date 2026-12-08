@@ -93,7 +93,7 @@ export default function Page() {
       <h2>How Code-Based File Transfer Works</h2>
 
       <p>
-        One of the most innovative approaches to free file sharing is the code-based transfer model. Instead of a long shareable link, the system uploads the file to a server and creates a unique numeric code for the recipient.
+        One of the most innovative approaches to free file sharing is the code-based transfer model. Instead of a long shareable link, the system uploads the file to a server and creates a short share code for the recipient.
       </p>
 
       <p>
@@ -171,7 +171,7 @@ export default function Page() {
       <p>Yes. ZipDrop works on any device with a modern browser, including smartphones and tablets.</p>
 
       <h3>How is the transfer protected?</h3>
-      <p>The recipient needs the 4-character code to retrieve the file, and traffic is sent over HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
+      <p>The recipient needs the active share code. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h2>Conclusion</h2>
 

@@ -20,11 +20,11 @@ const meta = {
   faqs: [
     {
       q: "Do I need an account to use an online clipboard?",
-      a: "Not for basic transfers. ZipDrop and Online Clipboard both work without signing up: you send content and receive it with a numeric code. Accounts normally only add long-term storage or transfer history, which most clipboard use-cases do not need.",
+      a: "Not for basic transfers. Both services work without signing up. ZipDrop uses four characters drawn from uppercase A–Z and digits 0–9. Accounts normally only add long-term storage or transfer history, which most clipboard use-cases do not need.",
     },
     {
       q: "Is a no-login online clipboard private?",
-      a: "No-login does not mean invisible. Content passes through the service's servers, so use a service that serves pages over HTTPS and expires content automatically. ZipDrop sets a 15-minute expiry timestamp on each transfer (automatic deletion not yet enforced); do not share the code publicly while the content is active.",
+      a: "No-login does not mean invisible. Content passes through the service's servers, so use a service that serves pages over HTTPS and expires content automatically. ZipDrop shares expire after 15 minutes, and scheduled cleanup removes expired transfers. Keep the code private while the share is active.",
     },
     {
       q: "Can I use a no-login clipboard on a work computer?",
@@ -100,7 +100,7 @@ export default function Page() {
       <p>Be clear about the limits so you choose the right tool:</p>
       <ul>
         <li><strong>No recovery.</strong> If you lose the code, the transfer is gone.</li>
-        <li><strong>Expiry.</strong> ZipDrop links have a 15-minute expiry timestamp (automatic deletion not yet enforced).</li>
+        <li><strong>Expiry.</strong> ZipDrop shares expire after 15 minutes. Scheduled cleanup removes the stored content.</li>
         <li><strong>Not for secrets over public chat.</strong> Treat the code like a temporary password.</li>
         <li><strong>Not a backup.</strong> Do not use any clipboard service to store things you need to keep.</li>
       </ul>
@@ -119,7 +119,8 @@ export default function Page() {
       <h3>Sending photos from a friend&rsquo;s phone to your laptop</h3>
       <p>
         Upload the photos as files and enter the code on your laptop. No need to
-        sign in on your friend&rsquo;s device. ZipDrop holds the content with a 15-minute expiry timestamp (cleanup not yet enforced), but you can download it immediately.
+        sign in on your friend&rsquo;s device. You can download the content as soon
+        as the share is ready and until it expires after 15 minutes.
       </p>
       <h3>Sharing a form with a colleague on another OS</h3>
       <p>

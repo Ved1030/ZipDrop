@@ -198,7 +198,7 @@ export default function FileUpload() {
             <button className="btn-ghost" onClick={copyCode} style={{ padding: "8px 12px" }}><CopyIcon /> {copied ? "Copied" : "Copy Code"}</button>
             <div style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 12, color: expired ? "var(--danger)" : "var(--text-secondary)" }}>Expires in {formatRemaining(remainingMs)}</div>
           </div>
-          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>Share this 4-character code. Files are encrypted at rest, transferred over HTTPS, and auto-delete after 15 minutes.</p>
+          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>Share this four-character code (A–Z, 0–9). Files travel over HTTPS and use server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup deletes the stored files.</p>
           {links.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <p className="section-label">Uploaded files</p>

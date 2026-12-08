@@ -323,7 +323,7 @@ const handleDownload = useCallback(async (format?: string) => {
       const data = await res.json();
       setShareResult({
         code: data.code,
-        expiry: data.expiry || "7 days",
+        expiry: data.expiry || "15 minutes",
         link: data.downloadUrl || data.link || "",
       });
     } catch (err) {

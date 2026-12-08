@@ -138,7 +138,7 @@ export default function Page() {
           count at or below 10.
         </li>
         <li>Wait for the upload to finish. Do not close the tab mid-upload.</li>
-        <li>Copy the four-character alphanumeric code.</li>
+        <li>Copy the four-character uppercase alphanumeric code.</li>
         <li>Send the code to the recipient through a channel you trust.</li>
         <li>
           On the receiving device, enter the code and download before the share

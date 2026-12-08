@@ -118,10 +118,10 @@ export default function Page() {
       <p>ZipDrop supports up to 10 files per transfer. That covers most videos, project files, and high-resolution images.</p>
 
       <h3>How long are files available?</h3>
-      <p>Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Until cleanup is added, files remain stored on our server. Do not upload anything you would not want kept there.</p>
+      <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h3>Is ZipDrop secure?</h3>
-      <p>Files travel over HTTPS and require the 4-character code to open the download page. There is no server-managed AES-256-GCM encryption at rest: files are stored on ZipDrop&apos;s server, and the code is the only access control. A 4-character code is not hard to guess, so avoid sensitive files.</p>
+      <p>Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Anyone with an active share code can retrieve the files.</p>
 
       <h2>Conclusion</h2>
 

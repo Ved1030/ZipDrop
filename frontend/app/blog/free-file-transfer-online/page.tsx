@@ -111,7 +111,7 @@ export default function Page() {
       </ol>
 
       <p>
-        This process requires no accounts and no long links. The file is stored on the service&apos;s server until the recipient downloads it.
+        This process requires no accounts and no long links. The file is held in private storage so the recipient can download it before the share expires.
       </p>
 
       <h2>Why ZipDrop Is a Practical Choice</h2>
@@ -166,7 +166,7 @@ export default function Page() {
       <p>No. ZipDrop works entirely in your browser. There is nothing to download or install.</p>
 
       <h3>Is my file safe during transfer?</h3>
-      <p>Access requires the 4-character code, and traffic is sent over HTTPS. Files are stored on our server; automatic deletion is not yet enforced.</p>
+      <p>Access requires the share code. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h3>Can I use ZipDrop on any device?</h3>
       <p>ZipDrop works on any device with a modern web browser, including phones, tablets, laptops, and desktop computers.</p>

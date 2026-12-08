@@ -296,15 +296,26 @@ const handleDownload = useCallback(async (format?: string) => {
     setShareLoading(true);
     try {
       const html = canvasHandleRef.current?.getHTML() || content;
-      const res = await fetch("/api/share-edited", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          html,
-          filename: fileName,
-          recipientCode: shareCode || undefined,
-        }),
-      });
+      let res: Response;
+      if (process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1") {
+        const filename = (fileName || "document").replace(/\.[^.]+$/, "") + "-edited.docx";
+        const docx = await fetch("/api/convert-to-docx", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ html, filename }),
+        });
+        if (!docx.ok) throw new Error("Could not generate the edited document");
+        const form = new FormData();
+        form.append("file", await docx.blob(), filename);
+        if (shareCode) form.append("recipientCode", shareCode);
+        res = await fetch("https://api.getzipdrop.com/resend", { method: "POST", body: form });
+      } else {
+        res = await fetch("/api/share-edited", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ html, filename: fileName, recipientCode: shareCode || undefined }),
+        });
+      }
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Share failed");

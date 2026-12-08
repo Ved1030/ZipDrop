@@ -150,7 +150,9 @@ function EditorPageInner() {
       setFileName(name);
       setLoadingLabel(ext === "pdf" ? "Preparing PDF..." : "Opening document...");
 
-      const fetchUrl = isExternalUrl(url) ? getProxyUrl(url, name) : url;
+      const fetchUrl = process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1"
+        ? new URL(url, API_URL).href
+        : isExternalUrl(url) ? getProxyUrl(url, name) : url;
       console.log("[editor] Fetching file:", fetchUrl);
       const response = await fetch(fetchUrl);
       console.log("[editor] Response status:", response.status, response.statusText);

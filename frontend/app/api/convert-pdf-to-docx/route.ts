@@ -2,10 +2,6 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 import { NextRequest, NextResponse } from "next/server";
-import {
-  convertPdfToDocx,
-  PdfConversionError,
-} from "@/lib/pdf/to-docx";
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
 
@@ -18,6 +14,10 @@ function safeBaseName(name: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  if (process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1") {
+    return NextResponse.redirect("https://api.getzipdrop.com/convert-pdf-to-docx", 307);
+  }
+  const { convertPdfToDocx, PdfConversionError } = await import("@/lib/pdf/to-docx");
   try {
     let formData: FormData;
     try {

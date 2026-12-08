@@ -17,6 +17,11 @@
 /.next/
 /out/
 
+# Cloudflare Workers
+/.open-next/
+/.wrangler/
+.dev.vars*
+
 # production
 /build
 

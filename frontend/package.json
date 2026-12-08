@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "cf:build": "node scripts/cloudflare-build.mjs",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "cf:dry-run": "opennextjs-cloudflare populateCache local && wrangler deploy --dry-run"
   },
   "dependencies": {
     "@tiptap/extension-character-count": "^3.27.1",
@@ -64,6 +68,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.5",
+    "@opennextjs/cloudflare": "1.20.20",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -75,6 +80,7 @@
     "jsqr": "1.4.0",
     "playwright": "^1.65.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "4.171.1"
   }
 }

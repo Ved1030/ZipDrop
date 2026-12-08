@@ -245,8 +245,12 @@ export default function RootLayout({
         <SiteSeoAutoContent />
         <AutoProcessedFileShareCta />
         <SiteFooter />
-        <SpeedInsights />
-        <Analytics />
+        {process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE !== "1" && (
+          <>
+            <SpeedInsights />
+            <Analytics />
+          </>
+        )}
       </body>
     </html>
   );

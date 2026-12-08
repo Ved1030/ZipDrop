@@ -1,9 +1,21 @@
+const isCloudflareBuild = process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1";
+const backendUrl = "https://api.getzipdrop.com";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   ...(process.env.ZIPDROP_BUILD_DIR ? { distDir: process.env.ZIPDROP_BUILD_DIR } : {}),
   async redirects() {
     return [
+      ...(isCloudflareBuild ? [
+        {
+          source: "/api/convert/:tool(jpg-to-pdf|png-to-pdf|images-to-pdf|pdf-to-jpg|pdf-to-png|pdf-to-word|word-to-pdf)",
+          destination: `${backendUrl}/convert/:tool`,
+          permanent: false,
+        },
+        { source: "/api/convert-pdf-to-docx", destination: `${backendUrl}/convert-pdf-to-docx`, permanent: false },
+        { source: "/api/send", destination: `${backendUrl}/resend`, permanent: false },
+      ] : []),
       // Redirect old PDF compression URL to primary URL
       {
         source: "/compression/compress-pdf",
@@ -30,6 +42,7 @@ const nextConfig = {
   },
 
   images: {
+    ...(isCloudflareBuild ? { unoptimized: true } : {}),
     remotePatterns: [
       {
         protocol: "https",

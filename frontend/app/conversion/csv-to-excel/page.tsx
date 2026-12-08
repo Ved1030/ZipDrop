@@ -103,12 +103,12 @@ export default function CsvToExcelPage() {
     parsePreview(f);
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragActive(false);
     const droppedFile = e.dataTransfer.files[0];
     if (droppedFile) handleFileSelect(droppedFile);
-  }, []);
+  };
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -156,8 +156,8 @@ export default function CsvToExcelPage() {
       const blob = await response.blob();
       const filename = file.name.replace(/\.csv$/i, ".xlsx");
       setResult({ blob, filename });
-    } catch (err: any) {
-      setError(err.message || "Conversion failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Conversion failed. Please try again.");
     } finally {
       setConverting(false);
     }

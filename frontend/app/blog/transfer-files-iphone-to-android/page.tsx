@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -88,12 +89,12 @@ export default function Page() {
         Android without unnecessary steps.
       </p>
       <div className="mt-10">
-  <a
+  <Link
     href="/"
     className="zd-blog-cta"
   >
     Try ZipDrop Now
-  </a>
+  </Link>
 </div>
     </main>
   );

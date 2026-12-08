@@ -16,7 +16,7 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import CharacterCount from "@tiptap/extension-character-count";
 import Typography from "@tiptap/extension-typography";
-import { Extension } from "@tiptap/core";
+import { Extension, type CommandProps } from "@tiptap/core";
 
 const FontSize = TextStyle.extend({
   name: "fontSize",
@@ -38,12 +38,12 @@ const FontSize = TextStyle.extend({
     return {
       setFontSize:
         (fontSize: string) =>
-        ({ commands }: { commands: any }) => {
+        ({ commands }: CommandProps) => {
           return commands.setMark("textStyle", { fontSize });
         },
       unsetFontSize:
         () =>
-        ({ commands }: { commands: any }) => {
+        ({ commands }: CommandProps) => {
           return commands.setMark("textStyle", { fontSize: null });
         },
     };
@@ -52,6 +52,10 @@ const FontSize = TextStyle.extend({
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
+    indent: {
+      indent: () => ReturnType;
+      outdent: () => ReturnType;
+    };
     fontSize: {
       setFontSize: (fontSize: string) => ReturnType;
       unsetFontSize: () => ReturnType;
@@ -91,7 +95,7 @@ const Indent = Extension.create({
       },
     ];
   },
-  addCommands(): any {
+  addCommands() {
     return {
       indent:
         () =>
@@ -99,11 +103,7 @@ const Indent = Extension.create({
           tr,
           state,
           dispatch,
-        }: {
-          tr: any;
-          state: any;
-          dispatch: any;
-        }) => {
+        }: CommandProps) => {
           const { selection } = state;
           const pos = selection.$from;
           const node = pos.node(pos.depth === 0 ? 0 : pos.depth);
@@ -126,11 +126,7 @@ const Indent = Extension.create({
           tr,
           state,
           dispatch,
-        }: {
-          tr: any;
-          state: any;
-          dispatch: any;
-        }) => {
+        }: CommandProps) => {
           const { selection } = state;
           const pos = selection.$from;
           const node = pos.node(pos.depth === 0 ? 0 : pos.depth);
@@ -151,8 +147,8 @@ const Indent = Extension.create({
   },
   addKeyboardShortcuts() {
     return {
-      Tab: () => (this.editor.commands as any).indent(),
-      "Shift-Tab": () => (this.editor.commands as any).outdent(),
+      Tab: () => this.editor.commands.indent(),
+      "Shift-Tab": () => this.editor.commands.outdent(),
     };
   },
 });

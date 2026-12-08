@@ -78,7 +78,7 @@ const COMPRESSION_CATEGORIES = [
   },
 ];
 
-function CategoryIcon({ icon: Icon, color, bg }: { icon: React.ComponentType<any>; color: string; bg: string }) {
+function CategoryIcon({ icon: Icon, color, bg }: { icon: import("lucide-react").LucideIcon; color: string; bg: string }) {
   return (
     <div style={{
       width: 48,

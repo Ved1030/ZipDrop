@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -47,7 +48,7 @@ export default function Page() {
       <h2>Why Android Users Need a Better Solution</h2>
 
       <p>
-        Whether you're a student sharing notes, a professional transferring
+        Whether you&apos;re a student sharing notes, a professional transferring
         documents, or someone sending photos between devices, the process should
         be simple and fast.
       </p>
@@ -89,15 +90,15 @@ export default function Page() {
       </p>
 
       <p>
-        <a href="/">Try ZipDrop Now →</a>
+        <Link href="/">Try ZipDrop Now →</Link>
       </p>
       <div className="mt-10">
-  <a
+  <Link
     href="/"
     className="zd-blog-cta"
   >
     Try ZipDrop Now
-  </a>
+  </Link>
 </div>
     </main>
   );

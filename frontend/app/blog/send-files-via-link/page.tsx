@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -132,7 +133,7 @@ export default function Page() {
       <p>Yes. You can upload up to 10 files at once, and all of them become accessible through the same 4-character code.</p>
 
       <h3>Is there any risk of someone intercepting the code?</h3>
-      <p>The code is shared through your chosen communication channel, so you control who receives it. Files travel over HTTPS and are stored on ZipDrop's server while the code is active. Automatic deletion after 15 minutes is not yet enforced.</p>
+      <p>The code is shared through your chosen communication channel, so you control who receives it. Files travel over HTTPS and are stored on ZipDrop&apos;s server while the code is active. Automatic deletion after 15 minutes is not yet enforced.</p>
 
       <h2>Conclusion</h2>
 
@@ -141,12 +142,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

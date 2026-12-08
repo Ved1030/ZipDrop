@@ -26,7 +26,12 @@ import {
   TableLayoutType,
   ShadingType,
   PageBreak,
+  type IRunOptions,
+  type IParagraphOptions,
+  type ITableCellOptions,
 } from "docx";
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 type TagNode = { type: "tag"; tag: string; attrs: Record<string, string>; children: Node[] };
 
@@ -279,7 +284,7 @@ function nodesToRuns(
   for (const node of nodes) {
     if (node.type === "text") {
       if (!node.text) continue;
-      const opts: any = { text: node.text };
+      const opts: Mutable<IRunOptions> = { text: node.text };
       if (inherited.bold) opts.bold = true;
       if (inherited.italic) opts.italics = true;
       if (inherited.underline) opts.underline = {};
@@ -292,7 +297,7 @@ function nodesToRuns(
         if (halfPt) opts.size = halfPt;
       }
       if (inherited.color) opts.color = normalizeColor(inherited.color);
-      if (inherited.highlight) opts.highlight = { color: normalizeColor(inherited.highlight) };
+      if (inherited.highlight) opts.shading = { fill: normalizeColor(inherited.highlight), type: ShadingType.CLEAR };
       if (inherited.code) {
         opts.font = { name: "Courier New" };
         opts.shading = { fill: "f0f0f0", type: ShadingType.CLEAR };
@@ -501,7 +506,7 @@ function buildDocxTable(tableNode: TagNode, numbering: { bulletId: string; order
             const pStyle = parseInlineStyle(child.attrs.style || "");
             const align = getAlignment(child);
             const runs = nodesToRuns(child.children, isHeader ? { bold: true } : {});
-            const pOpts: any = { children: runs };
+            const pOpts: Mutable<IParagraphOptions> = { children: runs };
             if (align) pOpts.alignment = align;
             const lh = parseLineHeight(pStyle["line-height"]);
             if (lh) pOpts.spacing = { line: lh };
@@ -529,7 +534,7 @@ function buildDocxTable(tableNode: TagNode, numbering: { bulletId: string; order
     if (vAlign === "middle" || vAlign === "center") verticalAlign = "center";
     else if (vAlign === "bottom") verticalAlign = "bottom";
 
-    const cellOpts: any = {
+    const cellOpts: Mutable<ITableCellOptions> = {
       children: cellChildren,
       verticalAlign,
     };
@@ -592,7 +597,7 @@ function blockToParagraphs(
       h5: HeadingLevel.HEADING_5,
       h6: HeadingLevel.HEADING_6,
     };
-    const pOpts: any = {
+    const pOpts: Mutable<IParagraphOptions> = {
       heading: headingMap[tag],
       children: nodesToRuns(node.children),
     };
@@ -713,7 +718,7 @@ function blockToParagraphs(
   }
 
   if (tag === "p" || tag === "div" || tag === "section" || tag === "article") {
-    const pOpts: any = {};
+    const pOpts: Mutable<IParagraphOptions> = {};
     if (align) pOpts.alignment = align;
     if (indent) pOpts.indent = { left: convertInchesToTwip(indent * 0.5) };
     const children = nodesToRuns(node.children);
@@ -724,10 +729,11 @@ function blockToParagraphs(
     const mt = parseMargin(style["margin-top"]);
     const mb = parseMargin(style["margin-bottom"]);
     if (lh || mt || mb) {
-      pOpts.spacing = {};
-      if (lh) pOpts.spacing.line = lh;
-      if (mt) pOpts.spacing.before = mt;
-      if (mb) pOpts.spacing.after = mb;
+      pOpts.spacing = {
+        ...(lh ? { line: lh } : {}),
+        ...(mt ? { before: mt } : {}),
+        ...(mb ? { after: mb } : {}),
+      };
     }
 
     const output: (Paragraph | Table)[] = [];

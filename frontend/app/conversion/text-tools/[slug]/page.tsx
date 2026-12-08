@@ -10,11 +10,12 @@ import { TOOL_GUIDES } from "@/data/toolGuides";
 import { textRoot, textTools } from "@/config/textTools";
 import { toolMetadata } from "@/lib/seo";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
 export function generateStaticParams() { return textTools.map(({slug})=>({slug})); }
-export function generateMetadata({params}:Props) {
-  const tool = textTools.find((entry)=>entry.slug===params.slug);
+export async function generateMetadata({params}:Props) {
+  const { slug } = await params;
+  const tool = textTools.find((entry)=>entry.slug===slug);
   if (!tool) notFound();
   const descriptions: Record<string, string> = {
     "word-counter":"Count words, characters, paragraphs and reading time in a draft online. Paste text, review the totals, and adjust the word goal as you write.",
@@ -43,8 +44,9 @@ export function generateMetadata({params}:Props) {
   return toolMetadata({title:titles[tool.id] ?? tool.seoTitle,description:descriptions[tool.id] ?? tool.description,path:tool.href});
 }
 
-export default function TextToolPage({params}:Props) {
-  const tool = textTools.find((entry)=>entry.slug===params.slug);
+export default async function TextToolPage({params}:Props) {
+  const { slug } = await params;
+  const tool = textTools.find((entry)=>entry.slug===slug);
   if (!tool) notFound();
   const related = textTools.filter((entry)=>tool.recommendedTools.slice(0,3).some((id)=>id===entry.id));
   const Icon = tool.category==="Text Analysis" ? Hash : tool.category==="Text Formatting" ? Type : Search;

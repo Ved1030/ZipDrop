@@ -56,7 +56,7 @@ export default function ReceiveCard() {
       if (!res.ok) { setError(sharingErrorMessage(res.status, data, "receive")); return; }
       if (data.type === "files") {
         if (data.e2ee) { setError("This legacy encrypted share requires its original share code and cannot be opened in code-only mode."); return; }
-        setFiles((data.files || []).map((f: any) => ({ ...f, file_url: resolveUrl(f.file_url) })));
+        setFiles((data.files || []).map((f: ReceivedFile) => ({ ...f, file_url: resolveUrl(f.file_url) })));
       } else if (data.type === "text") {
         setText(data.text || "");
       } else if (data.type === "encrypted-text" || data.e2ee) {

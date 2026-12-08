@@ -102,12 +102,12 @@ export default function PdfToWordPage() {
     trackFileSelected("PDF to Word", "conversion", "pdf", f.size);
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragActive(false);
     const droppedFile = e.dataTransfer.files[0];
     if (droppedFile) handleFileSelect(droppedFile);
-  }, []);
+  };
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -162,8 +162,8 @@ export default function PdfToWordPage() {
       trackConversionCompleted("PDF to Word", "conversion", "pdf", "docx", blob.size, durationMs);
 
       setResult({ blob, filename });
-    } catch (err: any) {
-      setError(err.message || "Conversion failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Conversion failed. Please try again.");
     } finally {
       setConverting(false);
     }

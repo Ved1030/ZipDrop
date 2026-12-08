@@ -30,8 +30,8 @@ export async function POST(req: NextRequest) {
         "Content-Disposition": `attachment; filename="${fname}"`,
       },
     });
-  } catch (err: any) {
-    console.error("[convert-to-docx] error:", err.message, err.stack);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    console.error("[convert-to-docx] error:", (err instanceof Error ? err.message : undefined), (err instanceof Error ? err.stack : undefined));
+    return NextResponse.json({ error: (err instanceof Error ? err.message : undefined) }, { status: 500 });
   }
 }

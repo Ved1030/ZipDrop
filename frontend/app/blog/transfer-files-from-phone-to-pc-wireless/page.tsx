@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -187,7 +188,7 @@ export default function Page() {
 
       <p>
         Speed depends on your connection. Files are uploaded from your phone to
-        ZipDrop's server and then downloaded to your PC, so the transfer takes
+        ZipDrop&apos;s server and then downloaded to your PC, so the transfer takes
         roughly as long as an upload plus a download. Avoid uploading anything
         sensitive: automatic deletion is not yet enforced.
       </p>
@@ -223,7 +224,7 @@ export default function Page() {
       <p>
         Files travel over HTTPS, and the 4-character code is required to open the
         download page. There is no server-managed AES-256-GCM encryption at rest: files are stored on
-        ZipDrop's server. Each transfer is created with a 15-minute expiry
+        ZipDrop&apos;s server. Each transfer is created with a 15-minute expiry
         timestamp, but automatic deletion is not yet enforced.
       </p>
 
@@ -243,12 +244,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 const TIP_KEY = "zd_a2hs_dismissed";
 
 export default function AddToHomeScreenTip({ onDownload }: { onDownload?: () => void }) {
   const [show, setShow] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     // Only show on mobile-ish viewports and if not dismissed
@@ -16,9 +21,9 @@ export default function AddToHomeScreenTip({ onDownload }: { onDownload?: () => 
     const isMobile = window.matchMedia("(max-width: 767px)").matches;
     if (!isMobile) return;
 
-    const handler = (e: any) => {
+    const handler = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
       setShow(true);
     };
     window.addEventListener("beforeinstallprompt", handler);

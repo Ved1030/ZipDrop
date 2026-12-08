@@ -58,12 +58,12 @@ export default function PdfToHtmlPage() {
     setResult(null);
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragActive(false);
     const droppedFile = e.dataTransfer.files[0];
     if (droppedFile) handleFileSelect(droppedFile);
-  }, []);
+  };
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -114,8 +114,8 @@ export default function PdfToHtmlPage() {
         : file.name.replace(/\.pdf$/i, ".html");
       
       setResult({ blob, filename, isZip });
-    } catch (err: any) {
-      setError(err.message || "Conversion failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Conversion failed. Please try again.");
     } finally {
       setConverting(false);
     }

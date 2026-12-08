@@ -1,3 +1,4 @@
+import Link from "next/link";
 import BlogArticle, { Table } from "@/components/BlogArticle";
 import { blogMetadata } from "@/components/BlogArticleShared";
 
@@ -62,7 +63,7 @@ export default function Page() {
       ]}
     >
       <p style={{ marginBottom: "16px" }}>
-        <strong>Try it now:</strong> <a className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</a>
+        <strong>Try it now:</strong> <Link className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</Link>
       </p>
 
       <h2>How to choose an online clipboard alternative</h2>

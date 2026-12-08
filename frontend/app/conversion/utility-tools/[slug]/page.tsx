@@ -13,7 +13,7 @@ import { toolMetadata } from "@/lib/seo";
 const FileWorkspace = dynamic(() => import("@/components/utility/FileWorkspace"));
 const QrWorkspace = dynamic(() => import("@/components/utility/QrWorkspace"));
 
-type Props = {params: {slug: string}};
+type Props = {params: Promise<{ slug: string }>};
 export const dynamicParams = false;
 export function generateStaticParams() {
   return utilityTools.map(({slug}) => ({slug}));
@@ -25,8 +25,9 @@ function getUtility(slug: string) {
   return tool;
 }
 
-export function generateMetadata({params}: Props) {
-  const tool = getUtility(params.slug);
+export async function generateMetadata({params}: Props) {
+  const { slug } = await params;
+  const tool = getUtility(slug);
   const metadata: Record<string, {title: string; description: string}> = {
     "qr-generator": {title:"Free QR Code Generator with Logo – No Sign-up", description:"Create QR codes for websites, text, Wi-Fi, contacts and events. Add a logo, customize the design, and download PNG or SVG files free."},
     "password-generator": {title:"Strong Password Generator – Free Online", description:"Generate strong random passwords or passphrases online. Choose length and character types, then copy the result without creating an account."},
@@ -56,8 +57,9 @@ const guides = {
   "qr-generator":[{href:"https://www.qrcode.com/en/about/standards.html",label:"QR code standards"}],
 };
 
-export default function UtilityToolPage({params}: Props) {
-  const {id,title,description,tip} = getUtility(params.slug);
+export default async function UtilityToolPage({params}: Props) {
+  const { slug } = await params;
+  const {id,title,description,tip} = getUtility(slug);
   const Icon = getRegisteredTool(id)?.icon ?? Wrench;
   const relatedLinks = utilityRecommendations[id].slice(0, 2).flatMap(relatedId => {
     const related = getRegisteredTool(relatedId);

@@ -22,6 +22,28 @@ interface UseCompressionUploadOptions {
   validateFile?: (file: File) => string | null;
 }
 
+const formatBytes = (bytes: number) => {
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(1)} KB`;
+  return `${(bytes / (1000 * 1000)).toFixed(1)} MB`;
+};
+
+const getFormatFromFile = (file: File): string => {
+  const ext = file.name.split('.').pop()?.toLowerCase();
+  if (ext === 'jpeg') return 'jpg';
+  return ext || '';
+};
+
+const processFile = (file: File): CompressionFile => {
+  return {
+    file,
+    originalName: file.name,
+    size: file.size,
+    type: file.type,
+    format: getFormatFromFile(file),
+  };
+};
+
 export function useCompressionUpload({
   accept,
   maxSize,
@@ -35,29 +57,7 @@ export function useCompressionUpload({
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const formatBytes = (bytes: number) => {
-    if (bytes < 1000) return `${bytes} B`;
-    if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(1)} KB`;
-    return `${(bytes / (1000 * 1000)).toFixed(1)} MB`;
-  };
-
-  const getFormatFromFile = (file: File): string => {
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (ext === 'jpeg') return 'jpg';
-    return ext || '';
-  };
-
-  const processFile = (file: File): CompressionFile => {
-    return {
-      file,
-      originalName: file.name,
-      size: file.size,
-      type: file.type,
-      format: getFormatFromFile(file),
-    };
-  };
-
-  const validate = (file: File): string | null => {
+  const validate = useCallback((file: File): string | null => {
     if (validateFile) {
       const customError = validateFile(file);
       if (customError) return customError;
@@ -81,7 +81,7 @@ export function useCompressionUpload({
     }
 
     return null;
-  };
+  }, [accept, maxSize, validateFile]);
 
   const addFiles = useCallback((newFiles: FileList | File[]) => {
     const fileArray = Array.from(newFiles);

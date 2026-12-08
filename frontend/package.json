@@ -51,7 +51,7 @@
     "jszip": "^3.10.1",
     "lucide-react": "^0.577.0",
     "mammoth": "^1.12.0",
-    "next": "14.2.5",
+    "next": "15.5.29",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.0.227",
     "qr-code-styling": "1.9.2",
@@ -63,6 +63,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.5",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -70,7 +71,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "15.5.29",
     "jsqr": "1.4.0",
     "playwright": "^1.65.1",
     "tailwindcss": "^4",

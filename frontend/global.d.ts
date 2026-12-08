@@ -3,13 +3,10 @@ declare module "mammoth" {
     value: string;
     messages: Array<{ type: string; message: string }>;
   }
-  interface ConvertToHtmlOptions {
-    arrayBuffer: ArrayBuffer;
-    convertImage?: any;
-  }
+  type ImageConverter = ReturnType<typeof images.imgElement>;
   export function convertToHtml(
     input: { buffer: Buffer },
-    options?: { convertImage?: any }
+    options?: { convertImage?: ImageConverter }
   ): Promise<MammothResult>;
   export namespace images {
     function imgElement(
@@ -17,18 +14,8 @@ declare module "mammoth" {
         contentType: string;
         read: (encoding: string) => Promise<string>;
       }) => Promise<{ src: string }>
-    ): any;
+    ): (image: unknown) => Promise<unknown>;
   }
-}
-
-declare module "html2canvas" {
-  interface Options {
-    [key: string]: any;
-  }
-  export default function html2canvas(
-    element: HTMLElement,
-    options?: Options
-  ): Promise<HTMLCanvasElement>;
 }
 
 declare module "jspdf" {
@@ -54,7 +41,7 @@ declare module "jspdf" {
 }
 
 declare module "html-docx-js" {
-  export function asBlob(html: string, options?: any): Blob;
+  export function asBlob(html: string, options?: { orientation?: string; margins?: Record<string, number> }): Blob;
 }
 
 declare module "file-saver" {
@@ -63,7 +50,10 @@ declare module "file-saver" {
 
 declare global {
   interface Window {
-    gtag: (...args: any[]) => void;
+    hljs?: typeof import("highlight.js").default;
+    zdDropStore?: Map<string, string>;
+    zd_addRemoteSnapshot?: (content: string, author: string) => void;
+    gtag: (...args: unknown[]) => void;
   }
 }
 

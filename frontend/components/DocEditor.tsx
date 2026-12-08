@@ -148,9 +148,9 @@ export default function DocEditor({
       setSynced(true);
       const result = await sendRes.json();
       alert(`Sent successfully. Share code: ${result.code}`);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Resend error:", err);
-      alert("Send failed: " + err.message);
+      alert("Send failed: " + (err instanceof Error ? err.message : String(err)));
     } finally {
       setSending(false);
     }
@@ -173,9 +173,9 @@ export default function DocEditor({
       a.download = filename.replace(/\.[^.]+$/, "") + "_edited.docx";
       a.click();
       URL.revokeObjectURL(url);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Download error:", err);
-      alert("Download failed: " + err.message);
+      alert("Download failed: " + (err instanceof Error ? err.message : String(err)));
     }
   }
 

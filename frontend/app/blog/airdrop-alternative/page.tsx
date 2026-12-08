@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -53,9 +54,9 @@ export default function Page() {
       </ul>
 
       <p>
-        <a href="/">
+        <Link href="/">
           Try ZipDrop Now →
-        </a>
+        </Link>
       </p>
     </main>
   );

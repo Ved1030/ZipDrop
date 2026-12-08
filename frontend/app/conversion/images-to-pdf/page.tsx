@@ -35,6 +35,22 @@ const TOOL_NAME = "Images to PDF";
 const TOOL_DESCRIPTION = "Combine multiple images into a single PDF document";
 const CATEGORY = "IMAGE CONVERSIONS";
 
+const formatBytes = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const validateFile = (f: File) => {
+  if (!ACCEPTED_TYPES.includes(f.type) && !ACCEPTED_EXTS.some(ext => f.name.toLowerCase().endsWith(ext))) {
+    return "Please select valid image files (JPG, PNG, WEBP, SVG).";
+  }
+  if (f.size > MAX_FILE_SIZE) {
+    return `File "${f.name}" is too large. Maximum size is ${formatBytes(MAX_FILE_SIZE)}.`;
+  }
+  return null;
+};
+
 export default function ImagesToPdfPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [pageSize, setPageSize] = useState("A4");
@@ -52,26 +68,10 @@ export default function ImagesToPdfPage() {
     trackToolOpen("Images to PDF", "conversion");
   }, []);
 
-  const formatBytes = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
   const getFileIcon = (file: File) => {
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (ext === 'svg') return <Image size={20} style={{ color: "var(--purple-highlight)" }} />;
     return <Image size={20} style={{ color: "var(--primary-teal)" }} />;
-  };
-
-  const validateFile = (f: File) => {
-    if (!ACCEPTED_TYPES.includes(f.type) && !ACCEPTED_EXTS.some(ext => f.name.toLowerCase().endsWith(ext))) {
-      return "Please select valid image files (JPG, PNG, WEBP, SVG).";
-    }
-    if (f.size > MAX_FILE_SIZE) {
-      return `File "${f.name}" is too large. Maximum size is ${formatBytes(MAX_FILE_SIZE)}.`;
-    }
-    return null;
   };
 
   const addFiles = useCallback((newFiles: File[]) => {
@@ -175,8 +175,8 @@ export default function ImagesToPdfPage() {
       trackConversionCompleted("Images to PDF", "conversion", "mixed", "pdf", blob.size, durationMs);
 
       setResult({ blob, filename: "images-to-pdf.pdf" });
-    } catch (err: any) {
-      setError(err.message || "Conversion failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Conversion failed. Please try again.");
     } finally {
       setConverting(false);
     }

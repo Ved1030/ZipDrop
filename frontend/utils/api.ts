@@ -56,7 +56,7 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
   if (totalSize > MAX_SHARE_BYTES) throw new Error("Combined file size exceeds the 1 GB limit per share.");
   signal?.throwIfAborted();
 
-  const result = await new Promise<any>((resolve, reject) => {
+  const result = await new Promise<{ code: string; expiresAt?: string; files?: Array<{ file_name: string; file_url: string; file_size: number }> }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API}/api/upload`);
     const abort = () => xhr.abort();

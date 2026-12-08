@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
         "Cache-Control": "no-store",
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof PdfConversionError) {
       const status = error.code === "PASSWORD_PROTECTED" ? 422 : 400;
       return NextResponse.json(
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.error("[convert-pdf-to-docx] error:", error?.message, error?.stack);
+    console.error("[convert-pdf-to-docx] error:", (error instanceof Error ? error.message : undefined), (error instanceof Error ? error.stack : undefined));
     return NextResponse.json(
       { error: "PDF conversion failed. Please try again." },
       { status: 500 }

@@ -314,7 +314,6 @@ export default function CompressPdfTool({
                 }
               }}
               disabled={compressing}
-              aria-pressed={selected}
               style={{
                 flex: 1,
                 padding: "10px 14px",

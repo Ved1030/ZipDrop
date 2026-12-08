@@ -39,7 +39,7 @@ function getIntroText(intro: ReactNode): string {
     return intro.filter(c => typeof c === "string").join("");
   }
   if (intro && typeof intro === "object" && "props" in intro) {
-    const element = intro as React.ReactElement<any>;
+    const element = intro as React.ReactElement<{ children?: React.ReactNode }>;
     if (element.props?.children) {
       return getIntroText(element.props.children);
     }

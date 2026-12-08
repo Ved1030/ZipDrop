@@ -692,7 +692,7 @@ function extractRules(operatorList: PdfOperatorList, ops: PdfOps): DrawnRule[] {
       const rawOps = Array.from(pathArgs ? pathArgs.ops : Array.isArray(firstArg) ? firstArg : []);
       const coords = (pathArgs ? pathArgs.coords : groups[0]) as CoordList | undefined;
       if (!coords) continue;
-      if ((globalThis as any).__probe) console.log("DBG1", i, rawOps.length, coords.length, opFn);
+      if ((globalThis as typeof globalThis & { __probe?: boolean }).__probe) console.log("DBG1", i, rawOps.length, coords.length, opFn);
       const opFnLocal = 0; void opFnLocal;
 
       let arg = 0;
@@ -711,7 +711,7 @@ function extractRules(operatorList: PdfOperatorList, ops: PdfOps): DrawnRule[] {
 
       // Without op codes a single segment is still recoverable from its points.
       // Without op codes, a segment's one move and one line are implied by its points.
-      if ((globalThis as any).__probe) console.log("DBG2", PATH_MOVE_TO, PATH_LINE_TO, ops.moveTo);
+      if ((globalThis as typeof globalThis & { __probe?: boolean }).__probe) console.log("DBG2", PATH_MOVE_TO, PATH_LINE_TO, ops.moveTo);
       const pathOps = rawOps.length
         ? rawOps
         : coords.length > 2
@@ -1064,15 +1064,15 @@ export async function debugRules(data: Uint8Array) {
   const pdf = await pdfjs.getDocument({ data, useWorkerFetch: false, useSystemFonts: true }).promise;
   const page = await pdf.getPage(2);
   const ol = await page.getOperatorList();
-  (globalThis as any).__probe = false;
+  (globalThis as typeof globalThis & { __probe?: boolean }).__probe = false;
   const direct = (() => {
-    const plist = new Array();
+    const plist = [];
     for (let i = 0; i < ol.fnArray.length; i++) {
       if (ol.fnArray[i] !== 91) continue;
       const rawArgs = ol.argsArray[i] as unknown[];
-      const groups = rawArgs.slice(1) as any[];
+      const groups = rawArgs.slice(1) as ArrayLike<number>[];
       console.log("G", i, groups.length, typeof groups[0], groups[0]?.length, typeof groups[0]?.[0]);
-      const c = groups[0] as any;
+      const c = groups[0];
       console.log("  pts", [c[0], c[1]], [c[2], c[3]]);
     }
   })();

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -78,7 +79,7 @@ export default function Page() {
       </p>
 
       <p>
-        Files keep their original quality, and the process works across platforms — Windows, macOS, Android, iOS, and Linux all work through the browser. Files are uploaded to ZipDrop's server, so transfer time depends on your upload and download speeds.
+        Files keep their original quality, and the process works across platforms — Windows, macOS, Android, iOS, and Linux all work through the browser. Files are uploaded to ZipDrop&apos;s server, so transfer time depends on your upload and download speeds.
       </p>
 
       <h2>Step-by-Step Guide to Using ZipDrop</h2>
@@ -120,7 +121,7 @@ export default function Page() {
       <p>Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced. Until cleanup is added, files remain stored on our server. Do not upload anything you would not want kept there.</p>
 
       <h3>Is ZipDrop secure?</h3>
-      <p>Files travel over HTTPS and require the 4-character code to open the download page. There is no server-managed AES-256-GCM encryption at rest: files are stored on ZipDrop's server, and the code is the only access control. A 4-character code is not hard to guess, so avoid sensitive files.</p>
+      <p>Files travel over HTTPS and require the 4-character code to open the download page. There is no server-managed AES-256-GCM encryption at rest: files are stored on ZipDrop&apos;s server, and the code is the only access control. A 4-character code is not hard to guess, so avoid sensitive files.</p>
 
       <h2>Conclusion</h2>
 
@@ -129,12 +130,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

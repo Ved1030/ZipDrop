@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { openFileInEditor } from "../utils/openFileInEditor";
 
+import type { EditorFile } from "@/utils/openFileInEditor";
+
 interface Props {
-  file: any;
+  file: EditorFile | null;
   onEditClick: () => void; // kept for API compatibility — no longer used
 }
 

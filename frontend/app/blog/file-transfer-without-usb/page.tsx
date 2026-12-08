@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -40,7 +41,7 @@ export default function Page() {
       <h1>How to Transfer Files Without a USB Cable</h1>
 
       <p style={{ marginBottom: "16px" }}>
-        <strong>Try it now:</strong> <a className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</a>
+        <strong>Try it now:</strong> <Link className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</Link>
       </p>
 
       <p>
@@ -87,12 +88,12 @@ export default function Page() {
         with no account needed.
       </p>
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <p style={{ marginTop: "24px", fontSize: "13px", color: "var(--text-muted)" }}>

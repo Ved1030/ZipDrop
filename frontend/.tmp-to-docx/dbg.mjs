@@ -735,7 +735,7 @@ async function debugRules(data) {
   const ol = await page.getOperatorList();
   globalThis.__probe = false;
   const direct = (() => {
-    const plist = new Array();
+    const plist = [];
     for (let i = 0; i < ol.fnArray.length; i++) {
       if (ol.fnArray[i] !== 91) continue;
       const rawArgs = ol.argsArray[i];

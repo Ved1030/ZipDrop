@@ -154,7 +154,7 @@ export default function PdfToJpgPage() {
       const isZip = contentType.includes("application/zip");
       const blob = await response.blob();
 
-      let pageCount = 1;
+      const pageCount = 1;
       const filename = isZip
         ? file.name.replace(/\.pdf$/i, "_jpg.zip")
         : file.name.replace(/\.pdf$/i, ".jpg");
@@ -164,8 +164,8 @@ export default function PdfToJpgPage() {
       trackConversionCompleted("PDF to JPG", "conversion", "pdf", isZip ? "zip" : "jpg", blob.size, durationMs);
 
       setResultState({ blob, filename, isZip, pageCount });
-    } catch (err: any) {
-      setError(err.message || "Conversion failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Conversion failed. Please try again.");
     } finally {
       setConverting(false);
     }

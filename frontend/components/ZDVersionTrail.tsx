@@ -22,15 +22,15 @@ export default function ZDVersionTrail({ content, onRestore }: Props) {
     if (!content) return;
 
     const timer = setTimeout(() => {
-      const newSnapshot: Snapshot = {
+      const snapshot = {
         id: Math.random().toString(36).substr(2, 9),
-        tag: `v${snapshots.length + 1}`,
         author: 'You',
         timestamp: Date.now(),
         content: content
       };
 
       setSnapshots(prev => {
+        const newSnapshot: Snapshot = { ...snapshot, tag: `v${prev.length + 1}` };
         const next = [newSnapshot, ...prev];
         return next.slice(0, 10);
       });

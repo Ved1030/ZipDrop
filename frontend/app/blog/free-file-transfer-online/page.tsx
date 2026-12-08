@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -40,7 +41,7 @@ export default function Page() {
       <h1>Free File Transfer Online: The Ultimate Guide for 2026</h1>
 
       <p>
-        The phrase "free file transfer online" gets searched millions of times every year. People from all walks of life are looking for a way to send files without paying for a subscription or dealing with complicated software. Yet, despite the high demand, many services that claim to be free come with strings attached.
+        The phrase &quot;free file transfer online&quot; gets searched millions of times every year. People from all walks of life are looking for a way to send files without paying for a subscription or dealing with complicated software. Yet, despite the high demand, many services that claim to be free come with strings attached.
       </p>
 
       <p>
@@ -110,7 +111,7 @@ export default function Page() {
       </ol>
 
       <p>
-        This process requires no accounts and no long links. The file is stored on the service's server until the recipient downloads it.
+        This process requires no accounts and no long links. The file is stored on the service&apos;s server until the recipient downloads it.
       </p>
 
       <h2>Why ZipDrop Is a Practical Choice</h2>
@@ -181,12 +182,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

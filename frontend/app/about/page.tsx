@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import PageShell from "@/components/PageShell";
 import { AUTHORS, CONTACT_EMAIL, GITHUB_URL, SITE_URL } from "@/lib/site";
@@ -153,9 +154,9 @@ export default function AboutPage() {
         </p>
 
         <div className="cta-row">
-          <a className="cta" href="/">
+          <Link className="cta" href="/">
             Try ZipDrop
-          </a>
+          </Link>
           <a className="cta secondary" href="/contact">
             Contact us
           </a>

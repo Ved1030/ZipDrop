@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -76,7 +77,7 @@ export default function Page() {
         <a href="/blog/snapdrop-alternative">Snapdrop alternatives</a>, plus{" "}
         <a href="/conversion">conversion tools</a>.
       </p>
-      <div className="mt-10"><a href="/" className="zd-blog-cta">Try ZipDrop Now</a></div>
+      <div className="mt-10"><Link href="/" className="zd-blog-cta">Try ZipDrop Now</Link></div>
     </main>
   );
 }

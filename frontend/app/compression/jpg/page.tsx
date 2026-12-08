@@ -14,7 +14,7 @@ import {
   ErrorDisplay,
   SuccessDisplay,
 } from "../../../components/compression/CompressionUpload";
-import { compressJpg } from "../../../utils/api";
+import { type CompressionResult, compressJpg } from "../../../utils/api";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
@@ -44,7 +44,7 @@ export default function CompressJpgPage() {
   const [result, setResult] = useState<{
     blob: Blob;
     filename: string;
-    stats: any;
+    stats: CompressionResult["stats"];
   } | null>(null);
 
   const validateFile = (f: File) => {
@@ -103,8 +103,8 @@ export default function CompressJpgPage() {
         filename: result.filename,
         stats: result.stats,
       });
-    } catch (err: any) {
-      setError(err.message || "Compression failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Compression failed. Please try again.");
     } finally {
       setCompressing(false);
     }

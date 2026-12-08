@@ -91,7 +91,6 @@ export default function EditorShell({
 
   const canvasHandleRef = useRef<PaginatedEditorHandle>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const autosaveTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const adapterRef = useRef<PageEditorAdapter | null>(null);
   const createdAt = "Today, " + nowFormatted();
 
@@ -133,7 +132,6 @@ export default function EditorShell({
   useEffect(() => {
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      if (autosaveTimerRef.current) clearInterval(autosaveTimerRef.current);
       adapterRef.current?.destroy();
     };
   }, []);
@@ -220,7 +218,7 @@ const handleDownload = useCallback(async (format?: string) => {
             useCORS: true,
             logging: false,
             backgroundColor: "#ffffff",
-          } as any);
+          });
 
           const imgData = canvas.toDataURL("image/png");
           const imgWidth = pdfWidth - margin * 2;

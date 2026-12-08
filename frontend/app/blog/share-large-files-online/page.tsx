@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -109,7 +110,7 @@ export default function Page() {
       <h2>How Code-Based Transfer Works</h2>
 
       <p>
-        Code-based file transfer is a simple way to handle sharing large files online. The file is uploaded to the service's server, and the service gives you a 4-character code. The recipient enters that code to reach the download page. The file still travels through a server, but there is no long link to copy and no account to create.
+        Code-based file transfer is a simple way to handle sharing large files online. The file is uploaded to the service&apos;s server, and the service gives you a 4-character code. The recipient enters that code to reach the download page. The file still travels through a server, but there is no long link to copy and no account to create.
       </p>
 
       <p>
@@ -126,7 +127,7 @@ export default function Page() {
       </ol>
 
       <p>
-        This approach preserves the file as-is because there is no compression step. The only constraint is the service's stated size limit, and upload time depends on your connection.
+        This approach preserves the file as-is because there is no compression step. The only constraint is the service&apos;s stated size limit, and upload time depends on your connection.
       </p>
 
       <h2>Why ZipDrop Works for Large File Transfers</h2>
@@ -204,12 +205,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

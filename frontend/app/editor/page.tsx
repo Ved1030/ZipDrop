@@ -14,12 +14,12 @@ function isPrivateShareView(searchParams: EditorSearchParams): boolean {
   return Boolean(searchParams.code || searchParams.fileUrl || searchParams.transfer);
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: EditorSearchParams;
-}): Metadata {
-  if (isPrivateShareView(searchParams)) {
+  searchParams: Promise<EditorSearchParams>;
+}): Promise<Metadata> {
+  if (isPrivateShareView(await searchParams)) {
     return {
       title: "Open Shared Document",
       robots: {

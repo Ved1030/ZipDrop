@@ -135,8 +135,8 @@ function paragraphXml(para: DocxParagraph): string {
 function tableBordersXml(borders: TableProperties["borders"]): string {
   if (!borders) return "";
   let xml = `<w:tblBorders>`;
-  for (const side of ["top", "bottom", "left", "right", "insideH", "insideV"]) {
-    const b = (borders as any)[side];
+  for (const side of ["top", "bottom", "left", "right", "insideH", "insideV"] as const) {
+    const b = borders[side];
     if (b) {
       xml += `<w:${side} w:val="${esc(b.style || 'single')}"`;
       if (b.size) xml += ` w:sz="${b.size}"`;

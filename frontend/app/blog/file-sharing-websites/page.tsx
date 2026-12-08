@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -117,7 +118,7 @@ export default function Page() {
       <p>Any file type is supported. ZipDrop does not restrict formats, so you can share documents, images, videos, archives, and more.</p>
 
       <h3>How are my files handled?</h3>
-      <p>Files are uploaded over HTTPS and stored on ZipDrop's server. The 4-character code is the only access control, and there is no server-managed AES-256-GCM encryption at rest. Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced.</p>
+      <p>Files are uploaded over HTTPS and stored on ZipDrop&apos;s server. The 4-character code is the only access control, and there is no server-managed AES-256-GCM encryption at rest. Each transfer is created with a 15-minute expiry timestamp, but automatic deletion is not yet enforced.</p>
 
       <h3>Can I cancel a transfer after uploading?</h3>
       <p>Manual cancellation is not available yet. Files remain on the server until cleanup is added, so only upload content you are comfortable leaving there.</p>
@@ -129,12 +130,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

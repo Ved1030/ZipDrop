@@ -2,8 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 
+import type { EditorFile } from "@/utils/openFileInEditor";
+
 interface Props {
-  file: any;
+  file: EditorFile;
   content: string;
   onChange: (content: string) => void;
 }
@@ -12,7 +14,6 @@ export default function ZDFormatAwareEditor({ file, content, onChange }: Props) 
   const [editorType, setEditorType] = useState<string>("text");
   const [activeCell, setActiveCell] = useState("A1");
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const editorRef = useRef<any>(null);
 
   useEffect(() => {
     const ext = file.file_name.split('.').pop()?.toLowerCase();
@@ -24,7 +25,7 @@ export default function ZDFormatAwareEditor({ file, content, onChange }: Props) 
     
     // Code highlighting injection
     if (['py', 'js', 'ts', 'jsx', 'tsx', 'html', 'css', 'json'].includes(ext || '')) {
-       if (!(window as any).hljs) {
+       if (!window.hljs) {
          const script = document.createElement("script");
          script.src = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js";
          script.async = true;
@@ -62,7 +63,7 @@ export default function ZDFormatAwareEditor({ file, content, onChange }: Props) 
       const data = imageData.data;
 
       for (let i = 0; i < data.length; i += 4) {
-        let r = data[i], g = data[i + 1], b = data[i + 2];
+        const r = data[i], g = data[i + 1], b = data[i + 2];
         if (filter === 'grayscale') {
           const v = 0.3 * r + 0.59 * g + 0.11 * b;
           data[i] = data[i + 1] = data[i + 2] = v;
@@ -98,7 +99,6 @@ export default function ZDFormatAwareEditor({ file, content, onChange }: Props) 
               ))}
             </div>
             <div 
-              ref={editorRef}
               contentEditable 
               suppressContentEditableWarning
               onInput={e => onChange(e.currentTarget.innerHTML)}
@@ -152,7 +152,6 @@ export default function ZDFormatAwareEditor({ file, content, onChange }: Props) 
                {content.split('\n').map((_, i) => <div key={i}>{i+1}</div>)}
             </div>
             <pre 
-              ref={editorRef}
               contentEditable 
               suppressContentEditableWarning
               onInput={e => {

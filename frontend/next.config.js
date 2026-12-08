@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingRoot: __dirname,
   ...(process.env.ZIPDROP_BUILD_DIR ? { distDir: process.env.ZIPDROP_BUILD_DIR } : {}),
   async redirects() {
     return [

@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, Suspense, lazy } from "react";
+import React, { useState, useEffect, useRef, Suspense, lazy } from "react";
 import ZDErrorBoundary from "./ZDErrorBoundary";
 
 const ZDFormatAwareEditor = lazy(() => import("./ZDFormatAwareEditor"));
 const ZDCollabSidebar = lazy(() => import("./ZDCollabSidebar"));
 
+import type { EditorFile } from "@/utils/openFileInEditor";
+
 interface Props {
-  file: any;
+  file: EditorFile | null;
   onClose: () => void;
   onResend: (newCode: string) => void;
 }
@@ -17,9 +19,15 @@ export default function ZDEditorDrawer({ file, onClose, onResend }: Props) {
   const [zd_content, set_zd_content] = useState("");
   const [zd_newCode, set_zd_newCode] = useState<string | null>(null);
 
+  const contentRef = useRef(zd_content);
+  useEffect(() => {
+    contentRef.current = zd_content;
+  }, [zd_content]);
+
   useEffect(() => {
     set_zd_isOpen(true);
-    if (file && file.file_url) {
+    if (!file) return;
+    if (file.file_url) {
       fetch(file.file_url)
         .then(res => res.text())
         .then(text => set_zd_content(text))
@@ -33,12 +41,12 @@ export default function ZDEditorDrawer({ file, onClose, onResend }: Props) {
         channel.onmessage = (msg) => {
           if (msg.data.type === 'edit' && msg.data.author !== 'You') {
             set_zd_content(msg.data.content);
-            (window as any).zd_addRemoteSnapshot?.(msg.data.content, msg.data.author);
+            window.zd_addRemoteSnapshot?.(msg.data.content, msg.data.author);
           }
         };
 
         const debounceTimer = setTimeout(() => {
-           channel.postMessage({ type: 'edit', content: zd_content, author: 'You' });
+           channel.postMessage({ type: 'edit', content: contentRef.current, author: 'You' });
         }, 1000);
 
         return () => {
@@ -53,8 +61,8 @@ export default function ZDEditorDrawer({ file, onClose, onResend }: Props) {
 
   const handleResend = () => {
     const newCode = Math.floor(1000 + Math.random() * 9000).toString();
-    (window as any).zdDropStore = (window as any).zdDropStore || new Map();
-    (window as any).zdDropStore.set(newCode, zd_content);
+    window.zdDropStore = window.zdDropStore || new Map();
+    window.zdDropStore.set(newCode, zd_content);
     set_zd_newCode(newCode);
     onResend(newCode);
   };

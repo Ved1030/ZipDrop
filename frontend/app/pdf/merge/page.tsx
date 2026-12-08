@@ -45,6 +45,27 @@ interface MergeResult {
   };
 }
 
+const formatBytes = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const validateFile = (f: File) => {
+  const isPdf =
+    f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+  if (!isPdf) {
+    return "Unsupported format. Only PDF files are allowed.";
+  }
+  if (f.size === 0) {
+    return "Empty file uploaded.";
+  }
+  if (f.size > MAX_FILE_SIZE) {
+    return `File is too large. Maximum size is ${formatBytes(MAX_FILE_SIZE)}.`;
+  }
+  return null;
+};
+
 export default function MergePdfPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [merging, setMerging] = useState(false);
@@ -60,28 +81,7 @@ export default function MergePdfPage() {
     trackToolOpen("Merge PDF", "pdf-tools");
   }, []);
 
-  const formatBytes = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
   const totalSize = files.reduce((sum, f) => sum + f.size, 0);
-
-  const validateFile = (f: File) => {
-    const isPdf =
-      f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      return "Unsupported format. Only PDF files are allowed.";
-    }
-    if (f.size === 0) {
-      return "Empty file uploaded.";
-    }
-    if (f.size > MAX_FILE_SIZE) {
-      return `File is too large. Maximum size is ${formatBytes(MAX_FILE_SIZE)}.`;
-    }
-    return null;
-  };
 
   const addIncomingFiles = useCallback((incoming: File[]) => {
     setError(null);
@@ -189,8 +189,8 @@ export default function MergePdfPage() {
     try {
       const res = await mergePdf(files);
       setResult(res);
-    } catch (err: any) {
-      setError(err.message || "Merge failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Merge failed. Please try again.");
     } finally {
       setMerging(false);
     }

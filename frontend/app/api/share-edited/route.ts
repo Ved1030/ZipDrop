@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
 
     const data = await res.json();
     return NextResponse.json(data);
-  } catch (err: any) {
-    console.error("[share-edited] error:", err.message, err.stack);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    console.error("[share-edited] error:", (err instanceof Error ? err.message : undefined), (err instanceof Error ? err.stack : undefined));
+    return NextResponse.json({ error: (err instanceof Error ? err.message : undefined) }, { status: 500 });
   }
 }

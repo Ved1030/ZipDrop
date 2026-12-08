@@ -51,7 +51,7 @@ export default function Page() {
       intro={
         <>
           Transferring files from a phone to a laptop is something most people do
-          regularly. Whether you're moving photos, videos, documents, or study
+          regularly. Whether you&apos;re moving photos, videos, documents, or study
           materials, finding a fast and convenient method can save a lot of time.
         </>
       }
@@ -111,7 +111,7 @@ export default function Page() {
       <h2>Conclusion</h2>
 
       <p>
-        If you're looking for an easy way to transfer files from your phone to
+        If you&apos;re looking for an easy way to transfer files from your phone to
         your laptop, ZipDrop keeps the process short. Upload your file, get a
         code, and download it on another device.
       </p>

@@ -101,7 +101,7 @@ export default function BackgroundRemoverPage() {
     if (!file || processing) return;
     setProcessing(true); setError(null);
     try { const res = await removeBackground(file.file); const objectUrl = URL.createObjectURL(res.blob); setResult({ ...res, objectUrl }); }
-    catch (err: any) { setError(err.message || "Background removal failed. Please try again."); }
+    catch (err) { setError((err instanceof Error && err.message) || "Background removal failed. Please try again."); }
     finally { setProcessing(false); }
   };
 

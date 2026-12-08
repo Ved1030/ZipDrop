@@ -1,5 +1,5 @@
-const { chromium } = require('playwright');
-const path = require('path');
+import { chromium } from "playwright";
+import path from "node:path";
 
 (async () => {
   const browser = await chromium.launch({ headless: false });

@@ -100,7 +100,7 @@ function resolveParagraphProps(
   if (!ppr) return props;
 
   const jc = firstChild(ppr, "jc");
-  if (jc) props.alignment = getVal(jc) as any;
+  if (jc) props.alignment = getVal(jc) as ParagraphProperties["alignment"];
 
   const ind = firstChild(ppr, "ind");
   if (ind) {
@@ -125,7 +125,7 @@ function resolveParagraphProps(
     if (before) props.spacing.before = parseInt(before, 10);
     if (after) props.spacing.after = parseInt(after, 10);
     if (line) props.spacing.line = parseInt(line, 10);
-    if (lineRule) props.spacing.lineRule = lineRule as any;
+    if (lineRule) props.spacing.lineRule = lineRule as NonNullable<ParagraphProperties["spacing"]>["lineRule"];
   }
 
   const numPr = firstChild(ppr, "numPr");
@@ -193,7 +193,7 @@ function resolveRunProps(
     const themeColor = getAttr(color, "themeColor");
     props.color = val || undefined;
     if (themeColor && !val) {
-      const resolved = resolveThemeColor({ colorScheme: { colors: new Map() } } as any, themeColor);
+      const resolved = resolveThemeColor({ colorScheme: { colors: new Map() } }, themeColor);
       if (resolved) props.color = resolved;
     }
   }
@@ -248,7 +248,7 @@ function parseRuns(parent: Element, inheritedRpr: RunProperties): InlineContent[
         const cn = getLocalName(child);
         if (cn === "t") text += child.textContent || "";
         else if (cn === "tab") { items.push({ kind: "run", properties: rp, text }); text = ""; items.push({ kind: "tab" }); }
-        else if (cn === "br") { items.push({ kind: "run", properties: rp, text }); text = ""; items.push({ kind: "break", breakType: getVal(child) as any || undefined }); }
+        else if (cn === "br") { items.push({ kind: "run", properties: rp, text }); text = ""; items.push({ kind: "break", breakType: (getVal(child) || undefined) as import("./types").DocxBreak["breakType"] }); }
         else if (cn === "sym") { text += String.fromCharCode(parseInt(getAttr(child, "char") || "0", 16)); }
         else if (cn === "noBreakHyphen") { text += "\u2011"; }
         else if (cn === "softHyphen") { text += "\u00AD"; }
@@ -307,7 +307,7 @@ function parseRunPropsFromElement(rpr: Element): RunProperties {
 function mergeRunProps(base: RunProperties, override: RunProperties): RunProperties {
   const result = { ...base };
   for (const [k, v] of Object.entries(override)) {
-    if (v !== undefined && v !== null) (result as any)[k] = v;
+    if (v !== undefined && v !== null) Object.assign(result, { [k]: v });
   }
   return result;
 }
@@ -389,14 +389,14 @@ function parseTableProps(tblPr: Element | null): TableProperties {
   if (tblW) props.width = { value: getInt(tblW), type: getVal(tblW) || "dxa" };
 
   const jc = firstChild(tblPr, "jc");
-  if (jc) props.alignment = getVal(jc) as any;
+  if (jc) props.alignment = getVal(jc) as TableProperties["alignment"];
 
   const tblBorders = firstChild(tblPr, "tblBorders");
   if (tblBorders) {
     props.borders = {};
-    for (const side of ["top", "bottom", "left", "right", "insideH", "insideV"]) {
+    for (const side of ["top", "bottom", "left", "right", "insideH", "insideV"] as const) {
       const border = firstChild(tblBorders, side);
-      if (border) (props.borders as any)[side] = {
+      if (border) props.borders[side] = {
         style: getVal(border), size: getInt(border, "w:sz"),
         color: getAttr(border, "color") || undefined,
       };
@@ -406,9 +406,9 @@ function parseTableProps(tblPr: Element | null): TableProperties {
   const tblCellMar = firstChild(tblPr, "tblCellMar");
   if (tblCellMar) {
     props.cellMargin = {};
-    for (const side of ["top", "bottom", "left", "right"]) {
+    for (const side of ["top", "bottom", "left", "right"] as const) {
       const m = firstChild(tblCellMar, side);
-      if (m) (props.cellMargin as any)[side] = getInt(m);
+      if (m) props.cellMargin[side] = getInt(m);
     }
   }
 
@@ -429,7 +429,7 @@ function parseCellProps(tcPr: Element | null): TableCellProperties {
   if (tcW) props.width = { value: getInt(tcW), type: getVal(tcW) || "dxa" };
 
   const vAlign = firstChild(tcPr, "vAlign");
-  if (vAlign) props.verticalAlign = getVal(vAlign) as any;
+  if (vAlign) props.verticalAlign = getVal(vAlign) as TableCellProperties["verticalAlign"];
 
   const gridSpan = firstChild(tcPr, "gridSpan");
   if (gridSpan) props.columnSpan = getInt(gridSpan);
@@ -443,9 +443,9 @@ function parseCellProps(tcPr: Element | null): TableCellProperties {
   const tcBorders = firstChild(tcPr, "tcBorders");
   if (tcBorders) {
     props.borders = {};
-    for (const side of ["top", "bottom", "left", "right"]) {
+    for (const side of ["top", "bottom", "left", "right"] as const) {
       const border = firstChild(tcBorders, side);
-      if (border) (props.borders as any)[side] = {
+      if (border) props.borders[side] = {
         style: getVal(border), size: getInt(border, "w:sz"),
         color: getAttr(border, "color") || undefined,
       };

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -40,7 +41,7 @@ export default function Page() {
       <h1>Mobile to PC File Transfer: The Fastest Ways to Send Files</h1>
 
       <p style={{ marginBottom: "16px" }}>
-        <strong>Try it now:</strong> <a className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</a>
+        <strong>Try it now:</strong> <Link className="zd-blog-link" href="/#share-receive">Open ZipDrop Share/Receive</Link>
       </p>
 
       <p>
@@ -151,7 +152,7 @@ export default function Page() {
           Windows, or macOS, ZipDrop works identically.
         </li>
         <li>
-          <strong>Fast transfers:</strong> Files are uploaded to ZipDrop's server
+          <strong>Fast transfers:</strong> Files are uploaded to ZipDrop&apos;s server
           and downloaded on your PC.
         </li>
         <li>
@@ -202,7 +203,7 @@ export default function Page() {
       </p>
 
       <p>
-        Files are uploaded to ZipDrop's server so the other device can download
+        Files are uploaded to ZipDrop&apos;s server so the other device can download
         them. The 4-character code is required to retrieve the transfer. Automatic
         deletion is not yet enforced, so avoid uploading content you need
         removed immediately.
@@ -263,12 +264,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

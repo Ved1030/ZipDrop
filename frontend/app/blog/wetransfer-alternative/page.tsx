@@ -1,3 +1,4 @@
+import Link from "next/link";
 export default function Page() {
   return (
     <main style={{ maxWidth: "800px", margin: "50px auto", padding: "20px" }}>
@@ -25,12 +26,12 @@ export default function Page() {
         on another device.
       </p>
       <div className="mt-10">
-  <a
+  <Link
     href="/"
     className="zd-blog-cta"
   >
     Try ZipDrop Now
-  </a>
+  </Link>
 </div>
     </main>
     

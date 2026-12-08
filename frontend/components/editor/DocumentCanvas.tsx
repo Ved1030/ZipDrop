@@ -1284,9 +1284,7 @@ const PaginatedDocumentCanvas = forwardRef<PaginatedEditorHandle, DocumentCanvas
       focusEnd: () => focusDocument("end"),
     }));
 
-    const handleInputEvent = useCallback(() => handleInput(), []);
     const handleCompositionStartEvent = useCallback(() => handleCompositionStart(), []);
-    const handleCompositionEndEvent = useCallback(() => handleCompositionEnd(), []);
     const handleFocusInEvent = useCallback(
       (event: React.FocusEvent<HTMLDivElement>) => handleFocusIn(event),
       []
@@ -1321,9 +1319,9 @@ const PaginatedDocumentCanvas = forwardRef<PaginatedEditorHandle, DocumentCanvas
           <div
             ref={hostRef}
             className="zd-host"
-            onInput={handleInputEvent}
+            onInput={handleInput}
             onCompositionStart={handleCompositionStartEvent}
-            onCompositionEnd={handleCompositionEndEvent}
+            onCompositionEnd={handleCompositionEnd}
             onFocus={handleFocusInEvent}
             style={{
               width: "100%",

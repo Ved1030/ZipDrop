@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
 
     const data = await res.json();
     return NextResponse.json(data);
-  } catch (err: any) {
-    console.error("[api/send] error:", err.message);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    console.error("[api/send] error:", (err instanceof Error ? err.message : undefined));
+    return NextResponse.json({ error: (err instanceof Error ? err.message : undefined) }, { status: 500 });
   }
 }

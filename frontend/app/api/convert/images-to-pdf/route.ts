@@ -66,8 +66,8 @@ export async function POST(req: NextRequest) {
         "Cache-Control": "no-store",
       },
     });
-  } catch (error: any) {
-    console.error("[images-to-pdf] error:", error?.message, error?.stack);
+  } catch (error) {
+    console.error("[images-to-pdf] error:", (error instanceof Error ? error.message : undefined), (error instanceof Error ? error.stack : undefined));
     return NextResponse.json(
       { error: "Conversion failed. Please try again." },
       { status: 500 }

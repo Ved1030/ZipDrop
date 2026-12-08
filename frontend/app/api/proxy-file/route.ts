@@ -56,8 +56,8 @@ export async function GET(req: NextRequest) {
     headers.set("Access-Control-Allow-Origin", "*");
 
     return new NextResponse(arrayBuffer, { headers });
-  } catch (error: any) {
-    console.error("[proxy-file] error:", error?.message, error?.stack);
+  } catch (error) {
+    console.error("[proxy-file] error:", (error instanceof Error ? error.message : undefined), (error instanceof Error ? error.stack : undefined));
     return NextResponse.json(
       { error: "Failed to proxy file" },
       { status: 500 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -136,7 +137,7 @@ export default function Page() {
         The process is straightforward. Open the ZipDrop website on your
         Android phone. Select the file you want to send. A 4-character code appears.
         On your Windows PC, open the same website and enter the code. The file
-        is downloaded from ZipDrop's server.
+        is downloaded from ZipDrop&apos;s server.
       </p>
 
       <p>
@@ -150,7 +151,7 @@ export default function Page() {
         </li>
         <li>
           No cloud account is needed, although files are still uploaded to
-          ZipDrop's server for the transfer.
+          ZipDrop&apos;s server for the transfer.
         </li>
         <li>
           No technical setup means anyone can use it, regardless of technical
@@ -204,7 +205,7 @@ export default function Page() {
       </p>
 
       <p>
-        Files travel over HTTPS and are stored on ZipDrop's server until they
+        Files travel over HTTPS and are stored on ZipDrop&apos;s server until they
         are downloaded, with no server-managed AES-256-GCM encryption at rest. The 4-character code is the
         access control; it is convenient, but with only 10,000 possible values it
         is not strong protection. Each transfer gets a 15-minute expiry timestamp,
@@ -267,12 +268,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -40,7 +41,7 @@ export default function Page() {
       <h1>How to Send Photos From Phone to Laptop</h1>
 
       <p>
-        Whether you're backing up memories, sharing work, or moving screenshots,
+        Whether you&apos;re backing up memories, sharing work, or moving screenshots,
         sending photos from your phone to your laptop should be quick and easy.
       </p>
 
@@ -82,12 +83,12 @@ export default function Page() {
         cables or extra software.
       </p>
       <div className="mt-10">
-  <a
+  <Link
     href="/"
     className="zd-blog-cta"
   >
     Try ZipDrop Now
-  </a>
+  </Link>
 </div>
     </main>
   );

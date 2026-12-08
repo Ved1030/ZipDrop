@@ -1,8 +1,8 @@
-const { test, expect } = require("@playwright/test");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
-const AdmZip = require("adm-zip");
+import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import AdmZip from "adm-zip";
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 const API_URL = process.env.API_URL || "http://localhost:5001";

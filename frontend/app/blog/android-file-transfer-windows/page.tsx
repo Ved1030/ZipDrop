@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -147,7 +148,7 @@ export default function Page() {
       <p>
         On your Android phone, open the ZipDrop website and select your file. A
         4-character code appears. On your Windows PC, open the same website and
-        enter the code. The file is uploaded to ZipDrop's server and downloaded on your Windows PC.
+        enter the code. The file is uploaded to ZipDrop&apos;s server and downloaded on your Windows PC.
       </p>
 
       <p>
@@ -161,7 +162,7 @@ export default function Page() {
         </li>
         <li>
           No cloud account means you do not need to sign in to a storage
-          service. The file is uploaded to ZipDrop's server and downloaded on
+          service. The file is uploaded to ZipDrop&apos;s server and downloaded on
           your PC.
         </li>
         <li>
@@ -221,7 +222,7 @@ export default function Page() {
       </p>
 
       <p>
-        Your files are uploaded to ZipDrop's server over HTTPS, and the 4-character
+        Your files are uploaded to ZipDrop&apos;s server over HTTPS, and the 4-character
         code is required to retrieve them. Automatic deletion is not yet
         enforced, so avoid uploading content you need removed immediately.
       </p>
@@ -280,12 +281,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

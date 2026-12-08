@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -41,7 +42,7 @@ export default function Page() {
 
       <p>
         Moving files from an Android phone to a PC should be simple. Whether
-        you're sharing photos, videos, documents, or presentations, traditional
+        you&apos;re sharing photos, videos, documents, or presentations, traditional
         methods often require extra steps.
       </p>
 
@@ -83,12 +84,12 @@ export default function Page() {
         convenient.
       </p>
       <div className="mt-10">
-  <a
+  <Link
     href="/"
     className="zd-blog-cta"
   >
     Try ZipDrop Now
-  </a>
+  </Link>
 </div>
     </main>
   );

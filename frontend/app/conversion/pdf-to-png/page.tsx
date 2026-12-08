@@ -122,14 +122,14 @@ export default function PdfToPngPage() {
       const isZip = contentType.includes("application/zip");
       const blob = await response.blob();
       
-      let pageCount = 1;
+      const pageCount = 1;
       const filename = isZip 
         ? file.name.replace(/\.pdf$/i, "_png.zip")
         : file.name.replace(/\.pdf$/i, ".png");
       
       setResult({ blob, filename, isZip, pageCount });
-    } catch (err: any) {
-      setError(err.message || "Conversion failed. Please try again.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Conversion failed. Please try again.");
     } finally {
       setConverting(false);
     }

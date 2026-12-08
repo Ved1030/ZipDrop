@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 
@@ -119,7 +120,7 @@ export default function Page() {
       </p>
 
       <p>
-        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload up to 10 files, get a 4-character code, and the recipient enters that code to download. Files travel over HTTPS and are stored on ZipDrop's server; there is no server-managed AES-256-GCM encryption at rest.
+        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload up to 10 files, get a 4-character code, and the recipient enters that code to download. Files travel over HTTPS and are stored on ZipDrop&apos;s server; there is no server-managed AES-256-GCM encryption at rest.
       </p>
 
       <p>
@@ -129,7 +130,7 @@ export default function Page() {
       <ul>
         <li>Sharing documents between your work computer and personal laptop.</li>
         <li>Sending design files to a client who is not technically inclined.</li>
-        <li>Transferring photos from your phone to a friend's phone.</li>
+        <li>Transferring photos from your phone to a friend&apos;s phone.</li>
         <li>Providing access to files on a shared or public computer.</li>
       </ul>
 
@@ -183,12 +184,12 @@ export default function Page() {
       </p>
 
       <div className="mt-10">
-        <a
+        <Link
           href="/"
           className="zd-blog-cta"
         >
           Try ZipDrop Now
-        </a>
+        </Link>
       </div>
 
       <div className="mt-16">

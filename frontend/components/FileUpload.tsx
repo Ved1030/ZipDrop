@@ -3,10 +3,50 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
+import { startP2PSender, type P2PProgress, type P2PState } from "@/utils/p2p";
 
 interface UploadedFile {
   file_name: string;
   file_url?: string;
+}
+
+type ShareFile = File & { relativePath: string };
+const folderInputAttributes = { webkitdirectory: "", directory: "" } as Record<string, string>;
+
+function normaliseRelativePath(value: string): string | null {
+  const raw = value.replace(/\\/g, "/").trim();
+  if (!raw || raw.startsWith("/") || /^[A-Za-z]:\//.test(raw)) return null;
+  const parts = raw.split("/").filter(Boolean);
+  if (parts.some((part) => part === "." || part === ".." || part.includes("\0"))) return null;
+  return parts.join("/").slice(0, 1024) || null;
+}
+
+function withRelativePath(file: File, relativePath?: string): ShareFile | null {
+  const safePath = normaliseRelativePath(relativePath || (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name);
+  if (!safePath) return null;
+  Object.defineProperty(file, "relativePath", { configurable: true, value: safePath });
+  return file as ShareFile;
+}
+
+type DirectoryEntry = FileSystemEntry & { isFile: boolean; isDirectory: boolean; file?: (callback: (file: File) => void, error?: (error: DOMException) => void) => void; createReader?: () => { readEntries: (callback: (entries: DirectoryEntry[]) => void, error?: (error: DOMException) => void) => void } };
+
+async function readDroppedEntry(entry: DirectoryEntry, prefix = ""): Promise<ShareFile[]> {
+  const currentPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+  if (entry.isFile && entry.file) {
+    const file = await new Promise<File>((resolve, reject) => entry.file!(resolve, reject));
+    const shareFile = withRelativePath(file, currentPath);
+    return shareFile ? [shareFile] : [];
+  }
+  if (!entry.isDirectory || !entry.createReader) return [];
+  const reader = entry.createReader();
+  const entries: DirectoryEntry[] = [];
+  while (true) {
+    const batch = await new Promise<DirectoryEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+    if (!batch.length) break;
+    entries.push(...batch);
+  }
+  const nested = await Promise.all(entries.map((child) => readDroppedEntry(child, currentPath)));
+  return nested.flat();
 }
 
 function UploadIcon({ size = 40 }: { size?: number }) {
@@ -15,6 +55,14 @@ function UploadIcon({ size = 40 }: { size?: number }) {
       <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
       <polyline points="17 8 12 3 7 8" />
       <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  );
+}
+function FolderIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M3 7.5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M3 10h18" />
     </svg>
   );
 }
@@ -64,7 +112,7 @@ function formatRemaining(ms: number) {
 }
 
 export default function FileUpload() {
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<ShareFile[]>([]);
   const [code, setCode] = useState("");
   const [links, setLinks] = useState<UploadedFile[]>([]);
   const [loading, setLoading] = useState(false);
@@ -74,11 +122,32 @@ export default function FileUpload() {
   const [copied, setCopied] = useState(false);
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [remainingMs, setRemainingMs] = useState<number>(15 * 60 * 1000);
+  const [directDialog, setDirectDialog] = useState(false);
+  const [selectionMenu, setSelectionMenu] = useState(false);
+  const [directState, setDirectState] = useState<P2PState | null>(null);
+  const [directProgress, setDirectProgress] = useState<P2PProgress | null>(null);
+  const directCancel = useRef<(() => void) | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const uploadController = useRef<AbortController | null>(null);
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
   const overLimit = totalSize > MAX_SHARE_BYTES;
-  useEffect(() => () => uploadController.current?.abort(), []);
+  const setFolderInputRef = useCallback((node: HTMLInputElement | null) => {
+    folderInputRef.current = node;
+    const input = node as (HTMLInputElement & { webkitdirectory?: boolean }) | null;
+    if (!input) return;
+    input.setAttribute("webkitdirectory", "");
+    input.setAttribute("directory", "");
+    input.webkitdirectory = true;
+  }, []);
+  useEffect(() => () => { uploadController.current?.abort(); directCancel.current?.(); }, []);
+  useEffect(() => {
+    const input = folderInputRef.current as (HTMLInputElement & { webkitdirectory?: boolean }) | null;
+    if (!input) return;
+    input.setAttribute("webkitdirectory", "");
+    input.setAttribute("directory", "");
+    input.webkitdirectory = true;
+  }, []);
 
   useEffect(() => {
     if (!expiresAt) return;
@@ -90,8 +159,26 @@ export default function FileUpload() {
 
   const addFiles = useCallback((incoming: File[]) => {
     setFiles((prev) => {
-      const existing = new Set(prev.map((f) => f.name + f.size + f.lastModified));
-      const fresh = incoming.filter((f) => !existing.has(f.name + f.size + f.lastModified));
+      const existing = new Set(prev.map((f) => `${f.relativePath}:${f.size}:${f.lastModified}`));
+      const paths = new Set(prev.map((f) => f.relativePath));
+      const fresh: ShareFile[] = [];
+      for (const source of incoming) {
+        const file = withRelativePath(source);
+        if (!file) continue;
+        let relativePath = file.relativePath;
+        const key = () => `${relativePath}:${file.size}:${file.lastModified}`;
+        if (existing.has(key())) continue;
+        if (paths.has(relativePath)) {
+          const dot = relativePath.lastIndexOf(".");
+          const stem = dot > relativePath.lastIndexOf("/") ? relativePath.slice(0, dot) : relativePath;
+          const extension = dot > relativePath.lastIndexOf("/") ? relativePath.slice(dot) : "";
+          let suffix = 2;
+          while (paths.has(`${stem} (${suffix})${extension}`)) suffix++;
+          relativePath = `${stem} (${suffix})${extension}`;
+          Object.defineProperty(file, "relativePath", { configurable: true, value: relativePath });
+        }
+        paths.add(relativePath); existing.add(key()); fresh.push(file);
+      }
       return [...prev, ...fresh];
     });
     setError("");
@@ -99,11 +186,56 @@ export default function FileUpload() {
 
   const removeFile = (index: number) => setFiles((prev) => prev.filter((_, i) => i !== index));
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    addFiles(Array.from(e.dataTransfer.files));
+    const entries = Array.from(e.dataTransfer.items || []).map((item) => (item as DataTransferItem & { webkitGetAsEntry?: () => DirectoryEntry | null }).webkitGetAsEntry?.()).filter((entry): entry is DirectoryEntry => Boolean(entry));
+    if (entries.length) {
+      const dropped = await Promise.all(entries.map((entry) => readDroppedEntry(entry)));
+      addFiles(dropped.flat());
+    } else addFiles(Array.from(e.dataTransfer.files));
   }, [addFiles]);
+
+  const handleChooseFolder = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const input = folderInputRef.current as (HTMLInputElement & { webkitdirectory?: boolean }) | null;
+    if (!input) { setError("Folder selection is not supported in this browser. Drag the folder here instead."); return; }
+    input.setAttribute("webkitdirectory", "");
+    input.setAttribute("directory", "");
+    input.webkitdirectory = true;
+    if (!input.hasAttribute("webkitdirectory") || input.webkitdirectory !== true) {
+      setError("Folder selection is not supported in this browser. Drag the folder here instead.");
+      return;
+    }
+    input.click();
+  }, []);
+
+  const handleChooseFiles = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const input = inputRef.current;
+    if (!input) return;
+    input.click();
+  }, []);
+
+  const handleFileInputChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    addFiles(Array.from(event.currentTarget.files || []));
+    event.currentTarget.value = "";
+    setSelectionMenu(false);
+  }, [addFiles]);
+
+  const handleFolderInputChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    addFiles(Array.from(event.currentTarget.files || []));
+    event.currentTarget.value = "";
+    setSelectionMenu(false);
+  }, [addFiles]);
+
+  const openSelectionMenu = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setSelectionMenu(true);
+  }, []);
 
   const copyCode = async () => {
     if (!code) return;
@@ -116,13 +248,14 @@ export default function FileUpload() {
 
   const handleUpload = async () => {
     if (files.length === 0) { setError("Please select at least one file."); return; }
-    if (overLimit || uploadController.current) return;
+    if (overLimit) { setDirectDialog(true); return; }
+    if (uploadController.current) return;
     const controller = new AbortController();
     uploadController.current = controller;
     setLoading(true); setError(""); setProgress(0); setCode(""); setLinks([]); setExpiresAt(null);
     try {
       const formData = new FormData();
-      files.forEach((file) => formData.append("files", file));
+      files.forEach((file) => formData.append("files", file, file.relativePath));
       const data = await uploadFile(formData, setProgress, controller.signal);
       setCode(data.code);
       setLinks(data.files || []);
@@ -137,25 +270,53 @@ export default function FileUpload() {
     }
   };
 
+  const startDirectTransfer = async () => {
+    setDirectDialog(false); setLoading(true); setError(""); setCode(""); setLinks([]); setExpiresAt(null); setDirectState("connecting"); setDirectProgress(null);
+    try {
+      // startP2PSender resolves only after the signalling server acknowledges
+      // registration. Do not display a code before that acknowledgement.
+      const session = await startP2PSender(files, setDirectState, setDirectProgress, undefined, undefined, (cancel) => { directCancel.current = cancel; });
+      setCode(session.code);
+      directCancel.current = session.cancel;
+      try {
+        await session.completion;
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "Direct transfer could not be completed.");
+        setDirectState("disconnected");
+      } finally {
+        setLoading(false);
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : "Direct transfer could not be started."); setDirectState("disconnected"); setLoading(false); }
+  };
+
+  const cancelDirectTransfer = () => { directCancel.current?.(); directCancel.current = null; setCode(""); setDirectState(null); setDirectProgress(null); setDirectDialog(false); setLoading(false); };
+
   const expired = Boolean(expiresAt) && remainingMs <= 0;
+  const folderNames = Array.from(new Set(files.map((file) => file.relativePath.split("/")[0]).filter((name, index, names) => names.indexOf(name) === index && files.some((file) => file.relativePath.includes("/")))));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <div className={`drag-zone ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={() => inputRef.current?.click()} style={{ cursor: "pointer" }}>
-        <input ref={inputRef} type="file" multiple style={{ display: "none" }} onChange={(e) => addFiles(Array.from(e.target.files || []))} />
+      <input ref={inputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFileInputChange} />
+      <input {...folderInputAttributes} ref={setFolderInputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFolderInputChange} />
+      <div className={`drag-zone ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={openSelectionMenu} style={{ cursor: "pointer", position: "relative" }}>
         <div style={{ color: dragging ? "var(--primary-teal)" : "var(--text-muted)", transition: "color 0.2s ease" }}><UploadIcon /></div>
-        <p style={{ fontSize: "14px", fontWeight: 500, color: dragging ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease", textAlign: "center" }}>{dragging ? "Release to drop files" : "Drag & drop files here"}</p>
-        <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>or click to browse · up to 1 GB total per share</p>
+        <p style={{ fontSize: "14px", fontWeight: 500, color: dragging ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease", textAlign: "center" }}>{dragging ? "Release to drop files or folders" : "Drag & drop files or folders here"}</p>
+        <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>Share files or folders of any size</p>
+        <p style={{ fontSize: "12px", color: "var(--primary-teal)", marginTop: 8 }}>or click to browse</p>
+        {selectionMenu && <div role="menu" aria-label="Choose what to browse" onClick={(event) => event.stopPropagation()} style={{ position: "absolute", zIndex: 4, left: "50%", bottom: 14, transform: "translateX(-50%)", display: "flex", gap: 6, padding: 6, borderRadius: 10, border: "1px solid rgba(13, 148, 136, 0.24)", background: "var(--bg-card)", boxShadow: "0 8px 24px rgba(15, 58, 74, 0.14)" }}>
+          <button type="button" role="menuitem" className="btn-ghost" onClick={handleChooseFiles} style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "7px 10px", color: "var(--primary-teal)" }}><FileIcon size={15} />Files</button>
+          <button type="button" role="menuitem" className="btn-ghost" onClick={handleChooseFolder} style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "7px 10px", color: "var(--primary-teal)" }}><FolderIcon size={15} />Folder</button>
+        </div>}
       </div>
 
       {files.length > 0 && (
         <div className="animate-slideUp">
-          <p className="section-label" style={{ marginBottom: "8px" }}>{files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total</p>
+          <p className="section-label" style={{ marginBottom: "8px" }}>{folderNames.length > 0 && <>{folderNames.join(", ")} · </>}{files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total</p>
           <div className="file-list">
             {files.map((file, index) => (
-              <div key={`${file.name}-${file.size}-${index}`} className="file-item">
+              <div key={`${file.relativePath}-${file.size}-${index}`} className="file-item">
                 <span style={{ color: "var(--primary-teal)", flexShrink: 0 }}><FileIcon /></span>
-                <span style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.name}</span>
+                <span title={file.relativePath} style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.relativePath}</span>
                 <span style={{ fontSize: "11px", color: "var(--text-muted)", flexShrink: 0 }}>{formatBytes(file.size)}</span>
                 <button onClick={(e) => { e.stopPropagation(); removeFile(index); }} className="btn-ghost" style={{ padding: "4px", borderRadius: "6px", flexShrink: 0 }} aria-label={`Remove ${file.name}`}><XIcon /></button>
               </div>
@@ -167,9 +328,9 @@ export default function FileUpload() {
       {loading && (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: 6 }}>
-            <span>Uploading securely...</span><span>{progress}%</span>
+            <span>{directState ? (directState === "waiting" ? "Waiting for receiver..." : directState === "connecting" ? "Connecting directly..." : "Transferring directly...") : "Uploading securely..."}</span><span>{directState ? "" : `${progress}%`}</span>
           </div>
-          <div style={{ height: 8, background: "var(--border)", borderRadius: 999, overflow: "hidden" }}>
+          <div style={{ height: 8, background: "var(--border)", borderRadius: 999, overflow: "hidden", opacity: directState ? 0.35 : 1 }}>
             <div style={{ width: `${progress}%`, height: "100%", background: "var(--primary-teal)", transition: "width 0.2s ease" }} />
           </div>
         </div>
@@ -177,11 +338,11 @@ export default function FileUpload() {
 
       {error && <p style={{ fontSize: "12px", color: "var(--danger)", padding: "8px 12px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "8px" }}>{error}</p>}
 
-      {loading && <button type="button" className="btn-ghost" onClick={() => uploadController.current?.abort()}>Cancel upload</button>}
-      {overLimit && <p role="alert">Combined file size exceeds the 1 GB limit per share.</p>}
-      <button className="btn-cyan" onClick={handleUpload} disabled={loading || overLimit || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || overLimit || files.length === 0 ? 0.5 : 1, cursor: loading || overLimit || files.length === 0 ? "not-allowed" : "pointer" }}>
+      {loading && <button type="button" className="btn-ghost" onClick={() => directState ? cancelDirectTransfer() : uploadController.current?.abort()}>{directState ? "Cancel direct transfer" : "Cancel upload"}</button>}
+      {directProgress && <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--blue-light)", color: "var(--text-secondary)", fontSize: 12 }}>Direct transfer: {directProgress.fileName} · {Math.round((directProgress.transferredBytes / Math.max(1, directProgress.totalBytes)) * 100)}% · {formatBytes(directProgress.speedBytesPerSecond)}/s · {formatRemaining(directProgress.etaSeconds * 1000)} remaining</div>}
+      <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />
-        {loading ? (<><div className="spinner" />Uploading {progress}%</>) : (<><UploadIcon />Upload &amp; Share</>)}
+        {loading ? (<><div className="spinner" />{directState ? (directState === "waiting" ? "Waiting for receiver…" : directState === "connecting" ? "Connecting directly…" : "Transferring…") : `Uploading ${progress}%`}</>) : (<><UploadIcon />Upload &amp; Share</>)}
       </button>
 
       {code && (
@@ -189,16 +350,16 @@ export default function FileUpload() {
           <div className="divider" />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <p className="section-label">Your share code</p>
-            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "11px", color: expired ? "var(--danger)" : "var(--primary-teal)" }}>{expired ? "Expired" : <><CheckIcon size={13} /> Active</>}</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "11px", color: expired || directState === "disconnected" ? "var(--danger)" : "var(--primary-teal)" }}>{expired ? "Expired" : directState === "completed" ? "Completed" : directState === "disconnected" ? "Disconnected" : <><CheckIcon size={13} /> Active</>}</span>
           </div>
           <div className="code-display" aria-label="Share code">
             {code.split("").map((digit, i) => (<div key={i} className="code-digit" style={{ animationDelay: `${i * 0.08}s` }}>{digit}</div>))}
           </div>
           <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
             <button className="btn-ghost" onClick={copyCode} style={{ padding: "8px 12px" }}><CopyIcon /> {copied ? "Copied" : "Copy Code"}</button>
-            <div style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 12, color: expired ? "var(--danger)" : "var(--text-secondary)" }}>Expires in {formatRemaining(remainingMs)}</div>
+            {!directState && <div style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 12, color: expired ? "var(--danger)" : "var(--text-secondary)" }}>Expires in {formatRemaining(remainingMs)}</div>}
           </div>
-          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>Share this four-character code (A–Z, 0–9). Files travel over HTTPS and use server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup deletes the stored files.</p>
+          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>{directState ? "Direct transfer stays active while this tab remains open. Keep both devices connected until the transfer completes." : "Share this four-character code (A–Z, 0–9). Files travel over HTTPS and use server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup deletes the stored files."}</p>
           {links.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <p className="section-label">Uploaded files</p>
@@ -212,6 +373,15 @@ export default function FileUpload() {
           )}
         </div>
       )}
+
+      {directDialog && <div role="dialog" aria-modal="true" aria-labelledby="direct-transfer-title" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,31,45,.45)", display: "grid", placeItems: "center", padding: 20 }}>
+        <div className="glass-card" style={{ maxWidth: 480, width: "100%", padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
+          <h2 id="direct-transfer-title" style={{ margin: 0, fontSize: 20 }}>Direct transfer required</h2>
+          <p style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.6 }}>This batch is <strong>{formatBytes(totalSize)}</strong> across <strong>{files.length} files</strong>. It will transfer directly between browsers and will not be uploaded to ZipDrop storage.</p>
+          <ul style={{ margin: 0, paddingLeft: 20, color: "var(--text-secondary)", lineHeight: 1.7 }}><li>Keep this website open until the receiver finishes.</li><li>Remain connected to the internet.</li><li>Share the generated four-character code with the receiver.</li></ul>
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 6 }}><button className="btn-ghost" onClick={() => setDirectDialog(false)}>Cancel</button><button className="btn-cyan" onClick={startDirectTransfer}>Continue with Direct Transfer</button></div>
+        </div>
+      </div>}
     </div>
   );
 }

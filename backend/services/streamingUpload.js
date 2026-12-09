@@ -35,7 +35,14 @@ class StreamingUploadError extends Error {
 }
 
 function sanitizeFilename(filename) {
-  return String(filename || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 255);
+  const raw = String(filename || "file").replace(/\\/g, "/");
+  const parts = raw.split("/").filter(Boolean);
+  if (!parts.length || parts.some((part) => part === "." || part === ".." || part.includes("\0"))) {
+    throw new StreamingUploadError("Invalid relative file path", "INVALID_FILE_PATH", 400);
+  }
+  const safe = parts.map((part) => part.replace(/[^a-zA-Z0-9._ -]/g, "_").trim()).filter(Boolean);
+  if (!safe.length) throw new StreamingUploadError("Invalid relative file path", "INVALID_FILE_PATH", 400);
+  return safe.join("/").slice(0, 1024);
 }
 
 class StreamingUploadHandler {
@@ -56,7 +63,7 @@ class StreamingUploadHandler {
     }
     let parser;
     try {
-      parser = Busboy({ headers: req.headers, limits: {
+      parser = Busboy({ headers: req.headers, preservePath: true, limits: {
         fileSize: this.maxFileSize + 1,
         fields: 5, fieldSize: 65536,
       }});

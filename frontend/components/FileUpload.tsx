@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
-import { startP2PSender, type P2PProgress, type P2PState } from "@/utils/p2p";
+import { startP2PSender, type P2PProgress, type P2PReceiverSummary, type P2PState } from "@/utils/p2p";
 
 interface UploadedFile {
   file_name: string;
@@ -126,6 +126,7 @@ export default function FileUpload() {
   const [selectionMenu, setSelectionMenu] = useState(false);
   const [directState, setDirectState] = useState<P2PState | null>(null);
   const [directProgress, setDirectProgress] = useState<P2PProgress | null>(null);
+  const [directReceivers, setDirectReceivers] = useState<P2PReceiverSummary[]>([]);
   const directCancel = useRef<(() => void) | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -271,11 +272,23 @@ export default function FileUpload() {
   };
 
   const startDirectTransfer = async () => {
-    setDirectDialog(false); setLoading(true); setError(""); setCode(""); setLinks([]); setExpiresAt(null); setDirectState("connecting"); setDirectProgress(null);
+    setDirectDialog(false); setLoading(true); setError(""); setCode(""); setLinks([]); setExpiresAt(null); setDirectState("connecting"); setDirectProgress(null); setDirectReceivers([]);
     try {
       // startP2PSender resolves only after the signalling server acknowledges
       // registration. Do not display a code before that acknowledgement.
-      const session = await startP2PSender(files, setDirectState, setDirectProgress, undefined, undefined, (cancel) => { directCancel.current = cancel; });
+      const session = await startP2PSender(
+        files,
+        setDirectState,
+        setDirectProgress,
+        (error) => { setError(error.message); setDirectProgress(null); },
+        undefined,
+        (cancel) => { directCancel.current = cancel; },
+        (receivers) => {
+          setDirectReceivers(receivers);
+          if (receivers.some((receiver) => receiver.state === "connecting" || receiver.state === "transferring")) setError("");
+          if (receivers.length > 0 && receivers.every((receiver) => receiver.state === "completed" || receiver.state === "disconnected")) setDirectProgress(null);
+        },
+      );
       setCode(session.code);
       directCancel.current = session.cancel;
       try {
@@ -289,7 +302,7 @@ export default function FileUpload() {
     } catch (err) { setError(err instanceof Error ? err.message : "Direct transfer could not be started."); setDirectState("disconnected"); setLoading(false); }
   };
 
-  const cancelDirectTransfer = () => { directCancel.current?.(); directCancel.current = null; setCode(""); setDirectState(null); setDirectProgress(null); setDirectDialog(false); setLoading(false); };
+  const cancelDirectTransfer = () => { directCancel.current?.(); directCancel.current = null; setCode(""); setDirectState(null); setDirectProgress(null); setDirectReceivers([]); setDirectDialog(false); setLoading(false); };
 
   const expired = Boolean(expiresAt) && remainingMs <= 0;
   const folderNames = Array.from(new Set(files.map((file) => file.relativePath.split("/")[0]).filter((name, index, names) => names.indexOf(name) === index && files.some((file) => file.relativePath.includes("/")))));
@@ -339,6 +352,14 @@ export default function FileUpload() {
       {error && <p style={{ fontSize: "12px", color: "var(--danger)", padding: "8px 12px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "8px" }}>{error}</p>}
 
       {loading && <button type="button" className="btn-ghost" onClick={() => directState ? cancelDirectTransfer() : uploadController.current?.abort()}>{directState ? "Cancel direct transfer" : "Cancel upload"}</button>}
+      {directReceivers.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 8, background: "var(--blue-light)", color: "var(--text-secondary)", fontSize: 12 }}>
+        <strong>{directReceivers.filter((receiver) => receiver.state === "connecting" || receiver.state === "transferring").length} active receiver{directReceivers.filter((receiver) => receiver.state === "connecting" || receiver.state === "transferring").length === 1 ? "" : "s"}{directReceivers.some((receiver) => receiver.state === "queued") ? ` · ${directReceivers.filter((receiver) => receiver.state === "queued").length} waiting` : ""}</strong>
+        {directReceivers.map((receiver) => {
+          const receiverProgress = receiver.progress;
+          const percent = receiverProgress ? Math.round((receiverProgress.transferredBytes / Math.max(1, receiverProgress.totalBytes)) * 100) : 0;
+          return <div key={receiver.receiverId} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>{receiver.receiverId.slice(0, 8)} · {receiver.state === "queued" ? "Waiting for capacity" : receiver.state}</span><span>{receiverProgress && receiver.state === "transferring" ? `${percent}% · ${formatBytes(receiverProgress.speedBytesPerSecond)}/s · ${formatRemaining(receiverProgress.etaSeconds * 1000)}` : receiverProgress && receiver.state === "completed" ? "Complete" : ""}</span></div>;
+        })}
+      </div>}
       {directProgress && <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--blue-light)", color: "var(--text-secondary)", fontSize: 12 }}>Direct transfer: {directProgress.fileName} · {Math.round((directProgress.transferredBytes / Math.max(1, directProgress.totalBytes)) * 100)}% · {formatBytes(directProgress.speedBytesPerSecond)}/s · {formatRemaining(directProgress.etaSeconds * 1000)} remaining</div>}
       <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />

@@ -63,7 +63,7 @@ export default function ReceiveCard() {
 
   const receiveFiles = async () => {
     if (!isExistingShareCode(code)) { setError(SHARE_CODE_MESSAGE); return; }
-    setLoading(true); setError(""); setFetched(false); setCopied(false); setFiles([]); setText("");
+    setLoading(true); setError(""); setFetched(false); setCopied(false); setFiles([]); setText(""); setP2pState(null); setP2pProgress(null);
     try {
       const res = await fetch(`${API}/api/receive/${code}`);
       const data = await res.json().catch(() => ({}));
@@ -73,6 +73,7 @@ export default function ReceiveCard() {
           setFiles(directFiles.map(file => ({ ...file, file_url: file.file_url })));
           setReceivedCode(code); setFetched(true); return;
         } catch (directError) {
+          setP2pState("disconnected"); setP2pProgress(null);
           setError(directError instanceof Error ? directError.message : sharingErrorMessage(res.status, data, "receive"));
           return;
         }
@@ -94,6 +95,7 @@ export default function ReceiveCard() {
       setReceivedCode(code);
       setFetched(true);
     } catch {
+      setP2pState("disconnected"); setP2pProgress(null);
       setError(sharingErrorMessage(0, null, "receive"));
     } finally { setLoading(false); }
   };
@@ -204,7 +206,7 @@ export default function ReceiveCard() {
         <span className="shimmer" />
         {loading ? (<><span className="spinner" />Retrieving...</>) : (<><SearchIcon />Receive</>)}
       </button>
-      {p2pState && <p style={{ margin: 0, fontSize: 12, textAlign: "center", color: "var(--text-secondary)" }}>Direct transfer: {p2pState === "transferring" && p2pProgress ? `${p2pProgress.fileName} · ${Math.round((p2pProgress.transferredBytes / Math.max(1, p2pProgress.totalBytes)) * 100)}% · ${(p2pProgress.speedBytesPerSecond / 1_000_000).toFixed(1)} MB/s · ${Math.ceil(p2pProgress.etaSeconds)}s remaining` : p2pState}</p>}
+      {p2pState && <p style={{ margin: 0, fontSize: 12, textAlign: "center", color: p2pState === "disconnected" ? "var(--danger)" : "var(--text-secondary)" }}>Direct transfer: {p2pState === "transferring" && p2pProgress ? `${p2pProgress.fileName} · ${Math.round((p2pProgress.transferredBytes / Math.max(1, p2pProgress.totalBytes)) * 100)}% · ${(p2pProgress.speedBytesPerSecond / 1_000_000).toFixed(1)} MB/s · ${Math.ceil(p2pProgress.etaSeconds)}s remaining${p2pProgress.rttMs ? ` · ${Math.round(p2pProgress.rttMs)} ms RTT` : ""}${p2pProgress.candidateType ? ` · ${p2pProgress.candidateType}` : ""}` : p2pState}</p>}
       {fetched && text && (
         <div className="animate-fadeIn" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           <div className="divider" />

@@ -908,6 +908,7 @@ const pendingShareCodes = new Set();
 const p2pSessions = new Map();
 const P2P_HEARTBEAT_TIMEOUT_MS = 35_000;
 const P2P_SIGNALING_MAX_MESSAGE_BYTES = 64 * 1024;
+const P2P_MAX_RECEIVERS = Math.max(1, Math.min(32, Number.parseInt(process.env.P2P_MAX_RECEIVERS || "8", 10)));
 const p2pWss = new WebSocketServer({ noServer: true });
 
 function generateRandomCode() {
@@ -933,31 +934,64 @@ async function generateUniqueCode({ reserve = false } = {}) {
 app.post("/p2p/session", async (req, res) => {
   try {
     const code = await generateUniqueCode({ reserve: true });
-    p2pSessions.set(code, { sender: null, receiver: null, lastHeartbeat: Date.now() });
-    res.status(201).json({ code, mode: "p2p", signalingPath: "/ws/p2p", expiresInMs: P2P_HEARTBEAT_TIMEOUT_MS });
+    p2pSessions.set(code, { sender: null, receivers: new Map(), waitingReceivers: new Map(), senderHeartbeat: 0, lastHeartbeat: Date.now() });
+    res.status(201).json({ code, mode: "p2p", signalingPath: "/ws/p2p", expiresInMs: P2P_HEARTBEAT_TIMEOUT_MS, maxReceivers: P2P_MAX_RECEIVERS });
   } catch (error) {
     console.error("[P2P] Session creation failed:", error);
     res.status(503).json({ error: "Direct transfer is temporarily unavailable", code: "P2P_UNAVAILABLE" });
   }
 });
 
-function closeP2pPeer(peer, code, reason = "Session ended") {
+function sendP2p(peer, message) {
+  if (peer?.readyState === WebSocket.OPEN) peer.send(JSON.stringify(message));
+}
+
+function endP2pSession(code, reason = "Session ended") {
   const session = p2pSessions.get(code);
-  const peers = session ? [session.sender, session.receiver] : [peer];
-  for (const candidate of peers) {
-    if (candidate && candidate.readyState === WebSocket.OPEN) {
-      candidate.send(JSON.stringify({ type: "session-ended", reason }));
-      candidate.close(1000, reason.slice(0, 120));
-    }
+  if (!session) return;
+  sendP2p(session.sender, { type: "session-ended", reason });
+  session.sender?.close(1000, reason.slice(0, 120));
+  for (const receiver of session.receivers.values()) {
+    sendP2p(receiver.ws, { type: "session-ended", reason });
+    receiver.ws.close(1000, reason.slice(0, 120));
   }
-  if (session && (!peer || session.sender === peer || session.receiver === peer)) {
-    p2pSessions.delete(code);
-    pendingShareCodes.delete(code);
+  for (const receiver of session.waitingReceivers.values()) {
+    sendP2p(receiver.ws, { type: "session-ended", reason });
+    receiver.ws.close(1000, reason.slice(0, 120));
+  }
+  p2pSessions.delete(code);
+  pendingShareCodes.delete(code);
+}
+
+function admitQueuedP2pReceivers(code) {
+  const session = p2pSessions.get(code);
+  if (!session?.sender) return;
+  while (session.receivers.size < P2P_MAX_RECEIVERS && session.waitingReceivers.size > 0) {
+    const [receiverId, receiver] = session.waitingReceivers.entries().next().value;
+    session.waitingReceivers.delete(receiverId);
+    session.receivers.set(receiverId, receiver);
+    sendP2p(receiver.ws, { type: "joined", code, receiverId });
+    sendP2p(session.sender, { type: "peer-joined", receiverId });
+  }
+  let position = 1;
+  for (const [receiverId, receiver] of session.waitingReceivers) {
+    sendP2p(receiver.ws, { type: "queued", code, receiverId, position: position++, maxReceivers: P2P_MAX_RECEIVERS });
+    sendP2p(session.sender, { type: "peer-queued", receiverId, position: position - 1, maxReceivers: P2P_MAX_RECEIVERS });
   }
 }
 
-function sendP2p(peer, message) {
-  if (peer?.readyState === WebSocket.OPEN) peer.send(JSON.stringify(message));
+function removeP2pReceiver(code, receiverId, reason = "Receiver disconnected") {
+  const session = p2pSessions.get(code);
+  if (!session) return;
+  const receiver = session.receivers.get(receiverId);
+  if (receiver) {
+    session.receivers.delete(receiverId);
+    sendP2p(session.sender, { type: "peer-left", receiverId, reason });
+  } else {
+    session.waitingReceivers.delete(receiverId);
+  }
+  session.lastHeartbeat = Date.now();
+  admitQueuedP2pReceivers(code);
 }
 
 function configureP2pWebSocket(httpServer) {
@@ -983,52 +1017,76 @@ function configureP2pWebSocket(httpServer) {
 p2pWss.on("connection", ws => {
   let code = null;
   let role = null;
+  let receiverId = null;
   const touch = () => {
     const session = code && p2pSessions.get(code);
-    if (session) session.lastHeartbeat = Date.now();
+    if (!session) return;
+    if (role === "sender") session.senderHeartbeat = Date.now();
+    session.lastHeartbeat = Date.now();
+    if (role === "receiver" && receiverId) {
+      const receiver = session.receivers.get(receiverId) || session.waitingReceivers.get(receiverId);
+      if (receiver) receiver.lastHeartbeat = Date.now();
+    }
   };
   const leave = () => {
     if (!code) return;
     const session = p2pSessions.get(code);
     if (!session) return;
     if (role === "sender") {
-      closeP2pPeer(session.receiver, code, "Sender disconnected");
-    } else {
-      if (session.sender) sendP2p(session.sender, { type: "peer-left" });
-      session.receiver = null;
-      session.lastHeartbeat = Date.now();
+      endP2pSession(code, "Sender disconnected");
+    } else if (receiverId) {
+      removeP2pReceiver(code, receiverId);
     }
   };
   ws.on("message", raw => {
-    if (Buffer.byteLength(raw) > P2P_SIGNALING_MAX_MESSAGE_BYTES) return closeP2pPeer(ws, code, "Signalling message too large");
+    if (Buffer.byteLength(raw) > P2P_SIGNALING_MAX_MESSAGE_BYTES) return role === "sender" ? endP2pSession(code, "Signalling message too large") : removeP2pReceiver(code, receiverId, "Signalling message too large");
     let message;
-    try { message = JSON.parse(raw.toString()); } catch { return closeP2pPeer(ws, code, "Invalid signalling message"); }
+    try { message = JSON.parse(raw.toString()); } catch { return role === "sender" ? endP2pSession(code, "Invalid signalling message") : removeP2pReceiver(code, receiverId, "Invalid signalling message"); }
     if (!message || typeof message.type !== "string") return;
     if (message.type === "heartbeat") { touch(); sendP2p(ws, { type: "heartbeat-ack" }); return; }
     if (message.type === "register") {
-      if (role || typeof message.code !== "string" || !/^[A-Z0-9]{4}$/.test(message.code)) return closeP2pPeer(ws, code, "Invalid session");
+      if (role || typeof message.code !== "string" || !/^[A-Z0-9]{4}$/.test(message.code)) return ws.close(1008, "Invalid session");
       const session = p2pSessions.get(message.code);
-      if (!session || session.sender) return closeP2pPeer(ws, message.code, "Session unavailable");
-      code = message.code; role = "sender"; session.sender = ws; session.lastHeartbeat = Date.now();
+      if (!session || session.sender) return ws.close(1008, "Session unavailable");
+      code = message.code; role = "sender"; session.sender = ws; session.senderHeartbeat = Date.now(); session.lastHeartbeat = Date.now();
       sendP2p(ws, { type: "registered", code });
-      if (session.receiver) sendP2p(ws, { type: "peer-joined" });
+      for (const id of session.receivers.keys()) sendP2p(ws, { type: "peer-joined", receiverId: id });
+      admitQueuedP2pReceivers(code);
       return;
     }
     if (message.type === "join") {
-      if (role || typeof message.code !== "string" || !/^[A-Z0-9]{4}$/.test(message.code)) return closeP2pPeer(ws, code, "Invalid session");
+      if (role || typeof message.code !== "string" || !/^[A-Z0-9]{4}$/.test(message.code)) return ws.close(1008, "Invalid session");
       const session = p2pSessions.get(message.code);
       if (!session) return sendP2p(ws, { type: "session-not-found" });
-      if (session.receiver) return sendP2p(ws, { type: "session-busy" });
-      code = message.code; role = "receiver"; session.receiver = ws; session.lastHeartbeat = Date.now();
-      sendP2p(ws, { type: "joined", code });
-      sendP2p(session.sender, { type: "peer-joined" });
+      receiverId = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+      code = message.code; role = "receiver"; session.lastHeartbeat = Date.now();
+      const receiver = { ws, lastHeartbeat: Date.now() };
+      if (!session.sender || session.receivers.size >= P2P_MAX_RECEIVERS) {
+        session.waitingReceivers.set(receiverId, receiver);
+        sendP2p(ws, { type: "queued", code, receiverId, position: session.waitingReceivers.size, maxReceivers: P2P_MAX_RECEIVERS });
+        sendP2p(session.sender, { type: "peer-queued", receiverId, position: session.waitingReceivers.size, maxReceivers: P2P_MAX_RECEIVERS });
+      } else {
+        session.receivers.set(receiverId, receiver);
+        sendP2p(ws, { type: "joined", code, receiverId });
+        sendP2p(session.sender, { type: "peer-joined", receiverId });
+      }
       return;
     }
     if (!code || !role) return;
     touch();
     const session = p2pSessions.get(code);
-    const peer = role === "sender" ? session?.receiver : session?.sender;
-    if (message.type === "signal" && peer) sendP2p(peer, { type: "signal", signal: message.signal });
+    if (!session || (message.type !== "signal" && message.type !== "peer-ended")) return;
+    if (role === "sender") {
+      if (typeof message.receiverId !== "string") return;
+      const receiver = session.receivers.get(message.receiverId);
+      if (receiver && message.type === "signal") sendP2p(receiver.ws, { type: "signal", receiverId: message.receiverId, signal: message.signal });
+      else if (receiver && message.type === "peer-ended") {
+        sendP2p(receiver.ws, { type: "peer-ended", receiverId: message.receiverId, reason: message.reason || "Sender ended this receiver connection" });
+        removeP2pReceiver(code, message.receiverId, message.reason || "Sender ended this receiver connection");
+      }
+    } else if (receiverId && session.sender) {
+      sendP2p(session.sender, { type: "signal", receiverId, signal: message.signal });
+    }
   });
   ws.on("close", leave);
   ws.on("error", leave);
@@ -1037,7 +1095,16 @@ p2pWss.on("connection", ws => {
 setInterval(() => {
   const cutoff = Date.now() - P2P_HEARTBEAT_TIMEOUT_MS;
   for (const [code, session] of p2pSessions) {
-    if (session.lastHeartbeat < cutoff) closeP2pPeer(session.sender || session.receiver, code, "Session timed out");
+    if (session.sender && session.senderHeartbeat < cutoff) {
+      endP2pSession(code, "Session timed out");
+      continue;
+    }
+    for (const [receiverId, receiver] of session.receivers) {
+      if (receiver.lastHeartbeat < cutoff) removeP2pReceiver(code, receiverId, "Receiver timed out");
+    }
+    for (const [receiverId, receiver] of session.waitingReceivers) {
+      if (receiver.lastHeartbeat < cutoff) removeP2pReceiver(code, receiverId, "Queued receiver timed out");
+    }
   }
 }, 10_000).unref();
 
@@ -3865,7 +3932,7 @@ app.get("/receive/:code", async (req, res) => {
     const p2pSession = p2pSessions.get(code);
     if (p2pSession?.sender) {
       console.info(`[P2P] discoverable receiver lookup code=${code}`);
-      return res.status(200).json({ type: "p2p", mode: "p2p", code, signalingPath: "/ws/p2p" });
+      return res.status(200).json({ type: "p2p", mode: "p2p", code, signalingPath: "/ws/p2p", receiverCount: p2pSession.receivers.size, maxReceivers: P2P_MAX_RECEIVERS });
     }
 
     const file = await store.findOne({ file_id: code });

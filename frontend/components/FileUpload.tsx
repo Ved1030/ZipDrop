@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 import { startP2PSender, type P2PProgress, type P2PReceiverSummary, type P2PState } from "@/utils/p2p";
@@ -123,6 +124,7 @@ export default function FileUpload() {
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [remainingMs, setRemainingMs] = useState<number>(15 * 60 * 1000);
   const [directDialog, setDirectDialog] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
   const [selectionMenu, setSelectionMenu] = useState(false);
   const [directState, setDirectState] = useState<P2PState | null>(null);
   const [directProgress, setDirectProgress] = useState<P2PProgress | null>(null);
@@ -142,6 +144,13 @@ export default function FileUpload() {
     input.webkitdirectory = true;
   }, []);
   useEffect(() => () => { uploadController.current?.abort(); directCancel.current?.(); }, []);
+  useEffect(() => { setPortalReady(true); }, []);
+  useEffect(() => {
+    if (!directDialog) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [directDialog]);
   useEffect(() => {
     const input = folderInputRef.current as (HTMLInputElement & { webkitdirectory?: boolean }) | null;
     if (!input) return;
@@ -306,6 +315,10 @@ export default function FileUpload() {
 
   const expired = Boolean(expiresAt) && remainingMs <= 0;
   const folderNames = Array.from(new Set(files.map((file) => file.relativePath.split("/")[0]).filter((name, index, names) => names.indexOf(name) === index && files.some((file) => file.relativePath.includes("/")))));
+  const activeDirectReceivers = directReceivers.filter((receiver) => receiver.state === "connecting" || receiver.state === "transferring").length;
+  const queuedDirectReceivers = directReceivers.filter((receiver) => receiver.state === "queued").length;
+  const directTransferCompleted = directReceivers.length > 0 && directReceivers.every((receiver) => receiver.state === "completed");
+  const directReceiverStateLabel = (state: P2PReceiverSummary["state"]) => ({ queued: "Waiting for capacity", connecting: "Connecting", transferring: "Transferring", completed: "Completed", disconnected: "Disconnected" }[state]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -338,32 +351,32 @@ export default function FileUpload() {
         </div>
       )}
 
-      {loading && (
+      {loading && !directState && (
         <div>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: 6 }}>
-            <span>{directState ? (directState === "waiting" ? "Waiting for receiver..." : directState === "connecting" ? "Connecting directly..." : "Transferring directly...") : "Uploading securely..."}</span><span>{directState ? "" : `${progress}%`}</span>
-          </div>
-          <div style={{ height: 8, background: "var(--border)", borderRadius: 999, overflow: "hidden", opacity: directState ? 0.35 : 1 }}>
-            <div style={{ width: `${progress}%`, height: "100%", background: "var(--primary-teal)", transition: "width 0.2s ease" }} />
-          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: 6 }}><span>Uploading securely...</span><span>{progress}%</span></div>
+          <div style={{ height: 8, background: "var(--border)", borderRadius: 999, overflow: "hidden" }}><div style={{ width: `${progress}%`, height: "100%", background: "var(--primary-teal)", transition: "width 0.2s ease" }} /></div>
         </div>
       )}
 
       {error && <p style={{ fontSize: "12px", color: "var(--danger)", padding: "8px 12px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "8px" }}>{error}</p>}
 
-      {loading && <button type="button" className="btn-ghost" onClick={() => directState ? cancelDirectTransfer() : uploadController.current?.abort()}>{directState ? "Cancel direct transfer" : "Cancel upload"}</button>}
-      {directReceivers.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 8, background: "var(--blue-light)", color: "var(--text-secondary)", fontSize: 12 }}>
-        <strong>{directReceivers.filter((receiver) => receiver.state === "connecting" || receiver.state === "transferring").length} active receiver{directReceivers.filter((receiver) => receiver.state === "connecting" || receiver.state === "transferring").length === 1 ? "" : "s"}{directReceivers.some((receiver) => receiver.state === "queued") ? ` · ${directReceivers.filter((receiver) => receiver.state === "queued").length} waiting` : ""}</strong>
-        {directReceivers.map((receiver) => {
+      {loading && (directState ? <button type="button" className="btn-ghost" onClick={cancelDirectTransfer} style={{ width: "100%", minHeight: 46, padding: "12px 18px", border: "1px solid var(--danger)", color: "var(--danger)", background: "transparent", fontWeight: 600 }}>Cancel direct transfer</button> : <button type="button" className="btn-ghost" onClick={() => uploadController.current?.abort()} style={{ width: "100%", minHeight: 46, padding: "12px 18px" }}>Cancel upload</button>)}
+      {directReceivers.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--bg-card)", color: "var(--text-secondary)", fontSize: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><strong style={{ color: "var(--text-primary)", fontSize: 14 }}>{activeDirectReceivers} active receiver{activeDirectReceivers === 1 ? "" : "s"}{queuedDirectReceivers > 0 ? ` · ${queuedDirectReceivers} waiting` : ""}</strong><span style={{ color: directTransferCompleted ? "var(--primary-teal)" : "var(--text-muted)" }}>{directTransferCompleted ? "Transfer complete" : directState === "waiting" ? "Ready for another receiver" : "Direct transfer"}</span></div>
+        {directProgress && <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "12px", borderRadius: 10, background: "var(--editor-workspace)", border: "1px solid var(--border)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, color: "var(--text-primary)", fontWeight: 600 }}><span>{directProgress.fileName}</span><span>{Math.round((directProgress.transferredBytes / Math.max(1, directProgress.totalBytes)) * 100)}%</span></div>
+          <div style={{ height: 8, background: "var(--border)", borderRadius: 999, overflow: "hidden" }}><div style={{ width: `${Math.min(100, (directProgress.transferredBytes / Math.max(1, directProgress.totalBytes)) * 100)}%`, height: "100%", background: "var(--primary-teal)", transition: "width 0.2s ease" }} /></div>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", color: "var(--text-muted)" }}><span>{formatBytes(directProgress.transferredBytes)} of {formatBytes(directProgress.totalBytes)}</span><span>{formatBytes(directProgress.speedBytesPerSecond)}/s</span><span>{formatRemaining(directProgress.etaSeconds * 1000)} remaining</span></div>
+        </div>}
+        {directReceivers.map((receiver, index) => {
           const receiverProgress = receiver.progress;
           const percent = receiverProgress ? Math.round((receiverProgress.transferredBytes / Math.max(1, receiverProgress.totalBytes)) * 100) : 0;
-          return <div key={receiver.receiverId} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>{receiver.receiverId.slice(0, 8)} · {receiver.state === "queued" ? "Waiting for capacity" : receiver.state}</span><span>{receiverProgress && receiver.state === "transferring" ? `${percent}% · ${formatBytes(receiverProgress.speedBytesPerSecond)}/s · ${formatRemaining(receiverProgress.etaSeconds * 1000)}` : receiverProgress && receiver.state === "completed" ? "Complete" : ""}</span></div>;
+          return <div key={receiver.receiverId} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 10, background: "var(--editor-workspace)", border: "1px solid var(--border)" }}><div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Receiver {index + 1}</span><span style={{ color: receiver.state === "disconnected" ? "var(--danger)" : receiver.state === "completed" ? "var(--primary-teal)" : "var(--text-secondary)" }}>{directReceiverStateLabel(receiver.state)}</span></div>{receiverProgress && receiver.state === "transferring" && <span style={{ color: "var(--text-muted)" }}>{percent}% complete</span>}</div>;
         })}
       </div>}
-      {directProgress && <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--blue-light)", color: "var(--text-secondary)", fontSize: 12 }}>Direct transfer: {directProgress.fileName} · {Math.round((directProgress.transferredBytes / Math.max(1, directProgress.totalBytes)) * 100)}% · {formatBytes(directProgress.speedBytesPerSecond)}/s · {formatRemaining(directProgress.etaSeconds * 1000)} remaining</div>}
       <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />
-        {loading ? (<><div className="spinner" />{directState ? (directState === "waiting" ? "Waiting for receiver…" : directState === "connecting" ? "Connecting directly…" : "Transferring…") : `Uploading ${progress}%`}</>) : (<><UploadIcon />Upload &amp; Share</>)}
+        {loading ? (<>{!directTransferCompleted && <div className="spinner" />}{directState ? (directTransferCompleted ? "Transfer complete — ready for another receiver" : directState === "waiting" ? "Waiting for receiver…" : directState === "connecting" ? "Connecting directly…" : "Transferring…") : `Uploading ${progress}%`}</>) : (<><UploadIcon />Upload &amp; Share</>)}
       </button>
 
       {code && (
@@ -380,7 +393,7 @@ export default function FileUpload() {
             <button className="btn-ghost" onClick={copyCode} style={{ padding: "8px 12px" }}><CopyIcon /> {copied ? "Copied" : "Copy Code"}</button>
             {!directState && <div style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 12, color: expired ? "var(--danger)" : "var(--text-secondary)" }}>Expires in {formatRemaining(remainingMs)}</div>}
           </div>
-          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>{directState ? "Direct transfer stays active while this tab remains open. Keep both devices connected until the transfer completes." : "Share this four-character code (A–Z, 0–9). Files travel over HTTPS and use server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup deletes the stored files."}</p>
+          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>{directState ? (directTransferCompleted ? "Transfer complete. This code remains active while this tab stays open, so another receiver can join." : "Direct transfer stays active while this tab remains open. Keep both devices connected until the transfer completes.") : "Share this four-character code (A–Z, 0–9). Files travel over HTTPS and use server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup deletes the stored files."}</p>
           {links.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <p className="section-label">Uploaded files</p>
@@ -395,14 +408,15 @@ export default function FileUpload() {
         </div>
       )}
 
-      {directDialog && <div role="dialog" aria-modal="true" aria-labelledby="direct-transfer-title" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,31,45,.45)", display: "grid", placeItems: "center", padding: 20 }}>
-        <div className="glass-card" style={{ maxWidth: 480, width: "100%", padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
-          <h2 id="direct-transfer-title" style={{ margin: 0, fontSize: 20 }}>Direct transfer required</h2>
-          <p style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.6 }}>This batch is <strong>{formatBytes(totalSize)}</strong> across <strong>{files.length} files</strong>. It will transfer directly between browsers and will not be uploaded to ZipDrop storage.</p>
-          <ul style={{ margin: 0, paddingLeft: 20, color: "var(--text-secondary)", lineHeight: 1.7 }}><li>Keep this website open until the receiver finishes.</li><li>Remain connected to the internet.</li><li>Share the generated four-character code with the receiver.</li></ul>
-          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 6 }}><button className="btn-ghost" onClick={() => setDirectDialog(false)}>Cancel</button><button className="btn-cyan" onClick={startDirectTransfer}>Continue with Direct Transfer</button></div>
+      {directDialog && portalReady && createPortal(<div role="dialog" aria-modal="true" aria-labelledby="direct-transfer-title" style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(15,31,45,.52)", display: "grid", placeItems: "center", padding: 16, overflowY: "auto" }}>
+        <div className="glass-card" style={{ maxWidth: 680, width: "100%", padding: "24px 30px", display: "flex", flexDirection: "column", gap: 14, border: "1px solid rgba(7,140,145,.2)", boxShadow: "0 24px 70px rgba(15,58,74,.22)" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}><div style={{ width: 46, height: 46, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 14, background: "var(--teal-light)", color: "var(--primary-teal)" }}><UploadIcon size={24} /></div><div><h2 id="direct-transfer-title" style={{ margin: 0, fontSize: 22, lineHeight: 1.2, color: "var(--text-primary)" }}>Direct transfer required</h2><p style={{ margin: "6px 0 0", color: "var(--text-muted)", fontSize: 13 }}>Your files will move directly between the two browsers.</p></div></div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}><div style={{ padding: "12px 14px", borderRadius: 10, background: "var(--editor-workspace)", border: "1px solid var(--border)" }}><span style={{ display: "block", color: "var(--text-muted)", fontSize: 11, marginBottom: 4 }}>Files</span><strong style={{ color: "var(--text-primary)", fontSize: 16 }}>{files.length} {files.length === 1 ? "file" : "files"}</strong></div><div style={{ padding: "12px 14px", borderRadius: 10, background: "var(--editor-workspace)", border: "1px solid var(--border)" }}><span style={{ display: "block", color: "var(--text-muted)", fontSize: 11, marginBottom: 4 }}>Total size</span><strong style={{ color: "var(--text-primary)", fontSize: 16 }}>{formatBytes(totalSize)}</strong></div></div>
+          <p style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.5, fontSize: 14 }}>This batch is too large for temporary server storage. ZipDrop will not upload the file contents to its servers.</p>
+          <div style={{ padding: "11px 14px", borderRadius: 10, background: "var(--teal-light)", color: "var(--text-secondary)", fontSize: 13, lineHeight: 1.5 }}><strong style={{ display: "block", color: "var(--text-primary)", marginBottom: 4 }}>Before you continue</strong><ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}><li>Keep this tab open until the receiver finishes.</li><li>Stay connected to the internet.</li><li>Share the generated four-character code with the receiver.</li></ul></div>
+          <div style={{ display: "flex", gap: 10, marginTop: 2 }}><button type="button" className="btn-ghost" onClick={() => setDirectDialog(false)} style={{ flex: 1, minHeight: 48, padding: "12px 18px", border: "1px solid var(--border)", color: "var(--text-secondary)", fontWeight: 600 }}>Cancel</button><button type="button" className="btn-cyan" onClick={startDirectTransfer} style={{ flex: 1, minHeight: 48, padding: "12px 18px", fontWeight: 600 }}>Continue with Direct Transfer</button></div>
         </div>
-      </div>}
+      </div>, document.body)}
     </div>
   );
 }

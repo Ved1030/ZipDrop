@@ -79,6 +79,7 @@ const nextConfig = {
 
   images: {
     ...(isCloudflareBuild ? { unoptimized: true } : {}),
+    qualities: [75, 100],
     remotePatterns: [
       {
         protocol: "https",

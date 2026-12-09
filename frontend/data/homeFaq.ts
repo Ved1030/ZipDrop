@@ -17,7 +17,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
       { type: "link", text: "online file converter", href: "/conversion" },
       {
         type: "text",
-        text: " and file-sharing tool at www.getzipdrop.com. Use it to transfer files from phone to laptop with a 4-character uppercase alphanumeric code, convert PDFs and office documents, compress files, remove image backgrounds and edit documents — without an app or sign-up.",
+        text: " and file-sharing tool at www.getzipdrop.com. Use it to transfer files from phone to laptop with a four-character code, convert PDFs and office documents, compress files, remove image backgrounds and edit documents — without an app or sign-up.",
       },
     ],
   },
@@ -49,7 +49,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Open ZipDrop on the sending device, add files or folders, and share the four-character code. New codes use uppercase letters (A–Z) and digits (0–9). Batches up to 1 GB use temporary server storage, so the sender can close the site after upload and the recipient has 15 minutes to retrieve them. Larger batches use direct browser-to-browser transfer, so the sender keeps the sharing tab open until the receiver finishes.",
+        text: "Open ZipDrop on the sending device, add files or folders, and share the four-character code. Batches up to 1 GB use temporary server storage, so the sender can close the site after upload and the recipient has 15 minutes to retrieve them. Larger batches use direct browser-to-browser transfer, so the sender keeps the sharing tab open until the receiver finishes.",
       },
     ],
   },

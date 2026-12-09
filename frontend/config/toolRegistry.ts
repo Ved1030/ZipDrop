@@ -283,6 +283,14 @@ const TOOL_METADATA: Record<string, ToolMetadata> = {
     outputFormats: ["jpg", "png", "webp"],
     relatedToolIds: ["compress-jpg", "compress-png", "compress-webp", "jpg-to-png", "png-to-webp", "remove-background"],
   },
+  "create-zip": {
+    category: "compression", inputFormats: [], outputFormats: [],
+    relatedToolIds: ["extract-zip", "compress-pdf", "compress-image", "share-file", "merge-pdf", "images-to-pdf", "word-to-pdf", "pdf-to-word"],
+  },
+  "extract-zip": {
+    category: "compression", inputFormats: [], outputFormats: [],
+    relatedToolIds: ["create-zip", "compress-pdf", "compress-image", "share-file", "pdf-to-word", "word-to-pdf", "images-to-pdf", "merge-pdf"],
+  },
   "remove-background": {
     category: "image",
     inputFormats: ["jpg", "png", "webp"],
@@ -332,6 +340,24 @@ const EXTRA_TOOLS: Tool[] = [
     href: "/compression/compress-image",
     icon: ImageIcon,
     iconColor: "#9152D4",
+    available: true,
+  },
+  {
+    id: "create-zip",
+    name: "Create ZIP",
+    description: "Create ZIP archives from files and folders",
+    href: "/compression/create-zip",
+    icon: FileDown,
+    iconColor: "#E5A129",
+    available: true,
+  },
+  {
+    id: "extract-zip",
+    name: "Extract ZIP",
+    description: "Extract selected ZIP files and folders",
+    href: "/compression/extract-zip",
+    icon: FileDown,
+    iconColor: "#E5A129",
     available: true,
   },
   {

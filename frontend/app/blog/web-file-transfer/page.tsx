@@ -155,7 +155,7 @@ export default function Page() {
         </li>
         <li>Choose the files you want to send. Up to 10 files, 1 GB combined.</li>
         <li>Wait for the upload to complete.</li>
-        <li>Copy the four-character uppercase alphanumeric code.</li>
+        <li>Copy the four-character code.</li>
         <li>Enter the code on the receiving device and download.</li>
       </ol>
       <Note>

@@ -83,7 +83,7 @@ export default function Page() {
       <h2>How ZipDrop Replaces the Link With a 4-character code</h2>
 
       <p>
-        ZipDrop uses a 4-character code instead of a URL. When you upload files to ZipDrop, you receive a code made from uppercase letters (A–Z) and digits (0–9). That code is easy to share: you can type it in a text message, read it over the phone, or write it on a whiteboard. It is not a link, so the recipient enters it on the ZipDrop site rather than clicking anything.
+        ZipDrop uses a four-character code instead of a URL. When you upload files to ZipDrop, you receive a code that is easy to share: you can type it in a text message, read it over the phone, or write it on a whiteboard. It is not a link, so the recipient enters it on the ZipDrop site rather than clicking anything.
       </p>
 
       <p>

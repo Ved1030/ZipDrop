@@ -118,7 +118,7 @@ export default function Page() {
       <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h3>What happens if someone guesses my code?</h3>
-      <p>New codes use exactly four characters drawn from uppercase A–Z and digits 0–9. Anyone with an active code can retrieve the files, so share it only with the intended recipient. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.</p>
+      <p>New codes use four characters. Anyone with an active code can retrieve the files, so share it only with the intended recipient. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.</p>
 
       <h3>Can I share files with multiple people?</h3>
       <p>Yes. Anyone with the 4-character code can open the transfer, so you can pass the code to more than one person.</p>

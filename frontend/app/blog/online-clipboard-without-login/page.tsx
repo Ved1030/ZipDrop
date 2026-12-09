@@ -20,7 +20,7 @@ const meta = {
   faqs: [
     {
       q: "Do I need an account to use an online clipboard?",
-      a: "Not for basic transfers. Both services work without signing up. ZipDrop uses four characters drawn from uppercase A–Z and digits 0–9. Accounts normally only add long-term storage or transfer history, which most clipboard use-cases do not need.",
+      a: "Not for basic transfers. Both services work without signing up. ZipDrop uses a four-character code. Accounts normally only add long-term storage or transfer history, which most clipboard use-cases do not need.",
     },
     {
       q: "Is a no-login online clipboard private?",

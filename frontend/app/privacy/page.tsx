@@ -72,7 +72,7 @@ export default function PrivacyPage() {
             share, along with file names and sizes.
           </li>
           <li>
-            <strong>Transfer details:</strong> the 4-character uppercase alphanumeric code generated for a
+            <strong>Transfer details:</strong> the four-character code generated for a
             transfer, the upload time, and an expiry timestamp.
           </li>
           <li>
@@ -122,8 +122,8 @@ export default function PrivacyPage() {
         <p>
           Files shared with a 4-character code are uploaded to ZipDrop&apos;s private
           server storage. They are not placed in a publicly readable storage bucket.
-          New share codes use four characters drawn from uppercase letters (A–Z)
-          and digits (0–9). Anyone with an active code can access the transfer.
+          New share codes use four characters. Anyone with an active code can access
+          the transfer.
         </p>
         <p>
           While the code is the access control, it can still be guessed. Do not use

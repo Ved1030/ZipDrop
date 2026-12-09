@@ -85,7 +85,7 @@ export const metadata: Metadata = {
         url: OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "ZipDrop — share files and text with a four-character uppercase alphanumeric code",
+        alt: "ZipDrop — share files and text with a four-character code",
       },
     ],
     locale: "en_US",

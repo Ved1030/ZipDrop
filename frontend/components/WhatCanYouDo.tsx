@@ -7,7 +7,7 @@ const WHAT_YOU_CAN_DO = [
   {
     id: "file-sharing",
     title: "File Sharing",
-    description: "Transfer files between devices using a four-character uppercase alphanumeric code.",
+    description: "Transfer files between devices using a four-character code.",
     href: "/#share-receive",
     icon: Send,
     iconColor: "var(--primary-teal)",

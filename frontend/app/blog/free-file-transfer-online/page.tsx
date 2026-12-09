@@ -104,7 +104,7 @@ export default function Page() {
       <ol>
         <li>Visit the file transfer website on the sending device.</li>
         <li>Select the file or files you want to transfer.</li>
-        <li>A unique 4-character code using uppercase letters (A–Z) and numbers (0–9) is generated for your transfer.</li>
+        <li>A unique four-character code is generated for your transfer.</li>
         <li>Share this code with the intended recipient.</li>
         <li>The recipient visits the same website and enters the code.</li>
         <li>The recipient downloads the file from the server.</li>

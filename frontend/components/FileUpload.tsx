@@ -393,7 +393,7 @@ export default function FileUpload() {
             <button className="btn-ghost" onClick={copyCode} style={{ padding: "8px 12px" }}><CopyIcon /> {copied ? "Copied" : "Copy Code"}</button>
             {!directState && <div style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 12, color: expired ? "var(--danger)" : "var(--text-secondary)" }}>Expires in {formatRemaining(remainingMs)}</div>}
           </div>
-          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>{directState ? (directTransferCompleted ? "Transfer complete. This code remains active while this tab stays open, so another receiver can join." : "Direct transfer stays active while this tab remains open. Keep both devices connected until the transfer completes.") : "Share this four-character code (A–Z, 0–9). Files travel over HTTPS and use server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup deletes the stored files."}</p>
+          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>{directState ? (directTransferCompleted ? "Transfer complete. This code remains active while this tab stays open, so another receiver can join." : "Direct transfer stays active while this tab remains open. Keep both devices connected until the transfer completes.") : "Share files using a four-character code. Files travel over HTTPS and use server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup deletes the stored files."}</p>
           {links.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <p className="section-label">Uploaded files</p>

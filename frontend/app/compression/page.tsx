@@ -72,8 +72,8 @@ const COMPRESSION_CATEGORIES = [
     color: "var(--yellow-highlight)",
     bg: "var(--yellow-light)",
     tools: [
-      { id: "create-zip", name: "Create ZIP", description: "Create ZIP archives from files", from: "Files", to: "ZIP", available: false, comingSoon: true },
-      { id: "extract-zip", name: "Extract ZIP", description: "Extract files from ZIP archives", from: "ZIP", to: "Files", available: false, comingSoon: true },
+      { id: "create-zip", name: "Create ZIP", description: "Create ZIP archives from files and folders", from: "Files", to: "ZIP", available: true },
+      { id: "extract-zip", name: "Extract ZIP", description: "Extract selected files while preserving folders", from: "ZIP", to: "Files", available: true },
     ],
   },
 ];

@@ -6,7 +6,7 @@ import { AUTHORS, CONTACT_EMAIL, GITHUB_URL, SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About ZipDrop – Free File Tools & Sharing",
   description:
-    "Learn about ZipDrop: a free, browser-based file utility platform built by Ved Mehta and Virti Panchamia. Share files with a 4-character uppercase alphanumeric code, convert 30+ formats, compress PDFs and images, remove backgrounds, and edit documents online — no account needed.",
+    "Learn about ZipDrop: a free, browser-based file utility platform built by Ved Mehta and Virti Panchamia. Share files with a four-character code, convert 30+ formats, compress PDFs and images, remove backgrounds, and edit documents online — no account needed.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },
@@ -79,7 +79,7 @@ export default function AboutPage() {
       <PageShell title="About ZipDrop">
         <p>
           ZipDrop is a free file and text sharing site. You open it in a browser,
-          upload what you want to send, and get a four-character code using uppercase letters (A–Z) and digits (0–9). The recipient opens
+          upload what you want to send, and get a four-character code. The recipient opens
           the same site, enters the code, and downloads the files. There is no
           account, no app, and no fee.
         </p>
@@ -94,7 +94,7 @@ export default function AboutPage() {
         <h2>How it works</h2>
         <ol>
           <li>Upload files up to 1 GB combined per transfer.</li>
-          <li>ZipDrop uploads them and gives you a 4-character uppercase alphanumeric code.</li>
+          <li>ZipDrop uploads them and gives you a four-character code.</li>
           <li>You send the code to the person who needs the files.</li>
           <li>They open ZipDrop, enter the code, and download.</li>
         </ol>

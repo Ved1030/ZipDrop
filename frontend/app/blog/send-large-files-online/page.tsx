@@ -71,7 +71,7 @@ export default function Page() {
           </Link>
           . Batches up to 1 GB use temporary server storage; larger batches use
           direct browser-to-browser transfer while the sender keeps the tab open.
-          Share the four-character code (A–Z, 0–9) with the recipient. No account is needed
+          Share the four-character code with the recipient. No account is needed
           on either side.
         </>
       }
@@ -138,7 +138,7 @@ export default function Page() {
           count at or below 10.
         </li>
         <li>Wait for the upload to finish. Do not close the tab mid-upload.</li>
-        <li>Copy the four-character uppercase alphanumeric code.</li>
+        <li>Copy the four-character code.</li>
         <li>Send the code to the recipient through a channel you trust.</li>
         <li>
           On the receiving device, enter the code and download before the share

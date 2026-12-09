@@ -181,7 +181,7 @@ export default function Page() {
       <p>
         The code-based system is intuitive and requires no technical knowledge.
         Anyone who can open a browser can send a file. Access is controlled by the
-        4-character code: there is no public link to share. Each new code uses exactly four characters drawn from uppercase A–Z and digits 0–9.
+        four-character code: there is no public link to share.
         Anyone with an active code can retrieve the files.
       </p>
 

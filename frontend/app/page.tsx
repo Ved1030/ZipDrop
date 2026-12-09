@@ -389,7 +389,7 @@ export default function Home() {
     },
     screenshot: `${SITE_URL}${OG_IMAGE}`,
     featureList: [
-      "File and text sharing with a four-character code (A–Z, 0–9); server shares expire after 15 minutes",
+      "File and text sharing with a four-character code; server shares expire after 15 minutes",
       "Text sharing between devices",
       "Phone to computer file transfer",
       "Multiple files in one transfer",

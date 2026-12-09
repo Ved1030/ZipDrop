@@ -75,7 +75,7 @@ export default function Page() {
       <h2>Why ZipDrop Is Among the Best File Sharing Websites</h2>
 
       <p>
-        ZipDrop stands out because it strips away everything unnecessary. There is no sign-up form, no email verification, and no dashboard cluttered with ads and upsells. You arrive at the site, upload your files, and receive a 4-character code made from uppercase letters (A–Z) and numbers (0–9). Share that code with anyone, and they can download the files from their own browser.
+        ZipDrop stands out because it strips away everything unnecessary. There is no sign-up form, no email verification, and no dashboard cluttered with ads and upsells. You arrive at the site, upload your files, and receive a four-character code. Share that code with anyone, and they can download the files from their own browser.
       </p>
 
       <p>

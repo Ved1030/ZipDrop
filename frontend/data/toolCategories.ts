@@ -305,6 +305,13 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
           { id: "bulk-images", name: "Bulk Image Compressor", description: "Multiple images → ZIP archive", href: "/compression/bulk-images", available: false, comingSoon: true, icon: Download, iconColor: "#25A85A" },
         ],
       },
+      {
+        title: "ZIP and Archives",
+        tools: [
+          { id: "create-zip", name: "Create ZIP", description: "Create ZIP archives from files and folders", href: "/compression/create-zip", available: true, icon: Archive, iconColor: "#E5A129" },
+          { id: "extract-zip", name: "Extract ZIP", description: "Extract selected files while preserving folders", href: "/compression/extract-zip", available: true, icon: Archive, iconColor: "#E5A129" },
+        ],
+      },
     ],
   },
   {

@@ -386,7 +386,7 @@ export default function E2EEFileShare() {
               ))}
             </div>
             <p style={{ fontSize: "11px", color: "var(--text-muted)", textAlign: "center" }}>
-              4 uppercase letters or digits
+              Share files using a four-character code
             </p>
           </div>
 

@@ -399,7 +399,7 @@ function zdCloseResendModal(){
 function zdConfirmResend(){
   var code=document.getElementById('zd-resend-code');
   if(!code||(code.value && !/^[A-Z0-9]{4}$/.test(code.value))){
-    alert('Enter exactly 4 uppercase letters or digits.');
+    alert('Enter the four-character code to receive files.');
     return;
   }
   var btn=document.getElementById('zd-resend-send-btn');

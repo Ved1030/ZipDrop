@@ -71,7 +71,7 @@ export default function TextShare() {
             <button className="btn-ghost" onClick={copyCode} style={{ padding: "8px 12px" }}><CopyIcon /> {copied ? "Copied" : "Copy Code"}</button>
             <div style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 12, color: expired ? "var(--danger)" : "var(--text-secondary)" }}>Expires in {formatRemaining(remainingMs)}</div>
           </div>
-          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>Share this four-character code (A–Z, 0–9). Text travels over HTTPS and uses server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup removes the share.</p>
+          <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>Share text using a four-character code. Text travels over HTTPS and uses server-managed encryption at rest. Access ends after 15 minutes, and scheduled cleanup removes the share.</p>
         </div>
       )}
     </div>

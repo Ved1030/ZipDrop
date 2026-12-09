@@ -67,8 +67,7 @@ export default function TermsPage() {
             You can upload files up to 1 GB combined per transfer.
           </li>
           <li>
-            Each file share receives a four-character code using uppercase letters
-            (A–Z) and digits (0–9). Anyone who enters an active code can open
+            Each file share receives a four-character code. Anyone who enters an active code can open
             the transfer.
           </li>
           <li>Text can also be shared through the same code-based flow.</li>

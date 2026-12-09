@@ -75,7 +75,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "ZipDrop is a free browser-based way to share files and text between a phone, tablet and PC using a 4-character code. No login, no app install and no same-Wi-Fi requirement.",
     howTo: [
       "Upload files — Open ZipDrop on the sending device and add files or folders. Batches up to 1 GB use temporary server storage; larger batches use direct transfer.",
-      "Get a four-character share code made from uppercase letters (A–Z) and digits (0–9).",
+      "Get a four-character share code.",
       "Receive anywhere — Enter the code on the second device to download the files instantly.",
     ],
     features: [

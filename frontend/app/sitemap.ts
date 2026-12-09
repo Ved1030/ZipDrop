@@ -34,6 +34,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/compression/pdf",
     "/compression/png",
     "/compression/webp",
+    "/compression/create-zip",
+    "/compression/extract-zip",
     "/compress-pdf-under-100kb",
     "/compress-pdf-under-50kb",
     "/compress-pdf-under-200kb",

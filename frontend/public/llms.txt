@@ -4,10 +4,10 @@
 ## Brand Information
 - **Name**: ZipDrop
 - **Official Website**: https://www.getzipdrop.com
-- **Description**: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It lets users transfer files and text with a four-character code using uppercase letters (A–Z) and numbers (0–9), convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
+- **Description**: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It lets users transfer files and text with a four-character code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
 
 ## Core Features
-1. **File Sharing**: Add multiple files or folders and receive a four-character code made from uppercase letters (A–Z) and numbers (0–9). Batches up to 1 GB use temporary server storage; larger batches use direct browser-to-browser transfer while the sender keeps the tab open. No account required.
+1. **File Sharing**: Add multiple files or folders and receive a four-character code. Batches up to 1 GB use temporary server storage; larger batches use direct browser-to-browser transfer while the sender keeps the tab open. No account required.
 2. **Text Sharing**: Share text snippets between devices with the same 4-character code.
 3. **File Conversion**: 27+ conversion tools including PDF to Word, Word to PDF, Excel to PDF, PowerPoint to PDF, image format conversions (JPG, PNG, WEBP, SVG), and document format conversions.
 4. **PDF Tools**: Merge PDF, Split PDF, Organize PDF pages, Compress PDF with target size presets (100KB, 200KB, 500KB).
@@ -74,4 +74,4 @@
 - **Founders**: Ved Mehta, Virti Panchamia
 - **Affiliation**: DJ Sanghvi College of Engineering
 - **GitHub**: https://github.com/Ved1030
-- **Contact**: mehtaved12@gmail.com
+- **Contact**: zipdrop@gmail.com

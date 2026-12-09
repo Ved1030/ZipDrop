@@ -6,7 +6,7 @@ const meta = {
   slug: "zipdrop-vs-online-clipboard",
   title: "ZipDrop vs Online Clipboard: An Honest Comparison",
   description:
-    "ZipDrop uses a four-character code (A–Z, 0–9) and 15-minute expiry; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
+    "ZipDrop uses a four-character code and 15-minute expiry; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
   published: "2026-11-13",
   modified: "2026-11-14",
   sections: [
@@ -26,7 +26,7 @@ const meta = {
   faqs: [
     {
       q: "Is ZipDrop the same as Online Clipboard?",
-      a: "No. Both let you retrieve content with a code and without an account. ZipDrop uses four characters drawn from uppercase A–Z and digits 0–9, supports up to 10 files per share, and automatically cleans up after the 15-minute expiry. Online Clipboard focuses on short-lived snippets (~17-minute expiry).",
+      a: "No. Both let you retrieve content with a code and without an account. ZipDrop uses a four-character code, supports file and folder sharing, and automatically cleans up after the 15-minute expiry. Online Clipboard focuses on short-lived snippets (~17-minute expiry).",
     },
     {
       q: "Which has the shorter code, ZipDrop or Online Clipboard?",

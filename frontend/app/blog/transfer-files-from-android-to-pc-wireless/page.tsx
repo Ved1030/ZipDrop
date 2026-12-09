@@ -246,7 +246,7 @@ export default function Page() {
 
       <h3>What if the code does not work?</h3>
       <p>
-        New codes use exactly four characters drawn from uppercase A–Z and digits 0–9. Double-check that you
+        New codes use four characters. Double-check that you
         entered the code correctly. If the issue persists, generate a new code
         and try again.
       </p>

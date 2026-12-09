@@ -5,7 +5,7 @@ export const viewOf = (bytes: Uint8Array) => new DataView(bytes.buffer,bytes.byt
 export const readRange = async (file: Blob, start: number, length: number) =>
   new Uint8Array(await file.slice(start,start+length).arrayBuffer());
 
-type ZipEntry = { name: string; offset: number; compressed: number; size: number; method: number; flags: number };
+export type ZipEntry = { name: string; offset: number; compressed: number; size: number; method: number; flags: number };
 
 export async function readZipDirectory(file: Blob) {
   const tailStart = Math.max(0,file.size-65557);
@@ -67,5 +67,51 @@ export async function readZipProperty(file: Blob, entry: ZipEntry) {
     inflator.push(bytes.subarray(offset,offset+256),offset+256>=bytes.length);
   }
   if (used!==entry.size) throw new Error("ZIP property size did not match its directory entry.");
+  return output;
+}
+
+/**
+ * Read one ZIP entry with strict bounds and expansion checks. This is intended
+ * for the browser extractor, where an untrusted archive must not allocate
+ * unbounded memory or write outside the selected extraction directory.
+ */
+export async function readZipEntry(file: Blob, entry: ZipEntry, limits?: { maxEntryBytes?: number; maxRatio?: number }) {
+  const maxEntryBytes = limits?.maxEntryBytes ?? 256 * 1024 * 1024;
+  const maxRatio = limits?.maxRatio ?? 200;
+  if (entry.flags & 1) throw new Error("Password-protected ZIP archives are not supported in the browser.");
+  if (![0, 8].includes(entry.method)) throw new Error(`Unsupported ZIP compression method for ${entry.name}.`);
+  if (entry.size > maxEntryBytes || entry.size > Math.max(64 * 1024 * 1024, entry.compressed * maxRatio)) {
+    throw new Error(`The archive entry ${entry.name} exceeds safe extraction limits.`);
+  }
+
+  const header = viewOf(await readRange(file, entry.offset, 30));
+  if (header.byteLength !== 30 || header.getUint32(0, true) !== 0x04034b50 ||
+      header.getUint16(8, true) !== entry.method || header.getUint16(6, true) !== entry.flags) {
+    throw new Error("Invalid ZIP entry header.");
+  }
+  const nameSize = header.getUint16(26, true);
+  const extraSize = header.getUint16(28, true);
+  const start = entry.offset + 30 + nameSize + extraSize;
+  const entryName = new TextDecoder().decode(await readRange(file, entry.offset + 30, nameSize));
+  if (entryName !== entry.name || start + entry.compressed > file.size) throw new Error("Invalid ZIP entry bounds.");
+  if (entry.method === 0) {
+    const data = await readRange(file, start, entry.compressed);
+    if (data.length !== entry.size) throw new Error("ZIP entry size did not match its directory entry.");
+    return data;
+  }
+
+  const { Inflate } = await import("fflate");
+  const output = new Uint8Array(entry.size);
+  let used = 0;
+  const inflator = new Inflate((chunk) => {
+    if (used + chunk.length > output.length) throw new Error("ZIP entry expands beyond its declared size.");
+    output.set(chunk, used);
+    used += chunk.length;
+  });
+  for (let offset = 0; offset < entry.compressed; offset += 1024 * 1024) {
+    const chunk = await readRange(file, start + offset, Math.min(1024 * 1024, entry.compressed - offset));
+    inflator.push(chunk, offset + chunk.length >= entry.compressed);
+  }
+  if (used !== entry.size) throw new Error("ZIP entry size did not match its directory entry.");
   return output;
 }

@@ -22,6 +22,8 @@ const tools = [
   { name: "Compress PNG", slug: "png" },
   { name: "Compress WEBP", slug: "webp" },
   { name: "Compress Image (Target KB)", slug: "compress-image" },
+  { name: "Create ZIP", slug: "create-zip" },
+  { name: "Extract ZIP", slug: "extract-zip" },
 ];
 
 const structuredData = {

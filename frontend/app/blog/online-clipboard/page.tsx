@@ -99,7 +99,7 @@ export default function Page() {
         </a>{" "}
         offer a 6-digit code with text, images and small files that expire in
         about 17 minutes. ZipDrop uses a four-character code made from uppercase
-        letters (A–Z) and digits (0–9). It supports text, multiple files or
+        code. It supports text, multiple files or
         folders, and a browser-based editor. Server-stored shares expire after
         15 minutes; larger direct transfers remain active while the sender stays
         connected.

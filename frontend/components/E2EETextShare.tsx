@@ -295,7 +295,7 @@ export default function E2EETextShare() {
               ))}
             </div>
             <p style={{ fontSize: "11px", color: "var(--text-muted)", textAlign: "center" }}>
-              4 uppercase letters or digits
+              Share text using a four-character code
             </p>
           </div>
 

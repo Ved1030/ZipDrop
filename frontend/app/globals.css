@@ -2051,6 +2051,91 @@ body {
 .zd-tool-option-full {
   grid-column: 1 / -1;
 }
+.zd-tool-input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.zd-tool-input:focus {
+  border-color: var(--primary-teal);
+  box-shadow: 0 0 0 3px rgba(7, 140, 145, .12);
+}
+.zd-tool-input:disabled { opacity: .6; cursor: not-allowed; }
+.zd-zip-filename {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.zd-zip-filename:focus-within {
+  border-color: var(--primary-teal);
+  box-shadow: 0 0 0 3px rgba(7, 140, 145, .12);
+}
+.zd-zip-filename .zd-tool-input {
+  min-height: 42px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.zd-zip-filename-suffix {
+  flex: 0 0 auto;
+  padding: 0 13px 0 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.zd-zip-picker-button,
+.zd-zip-selection-button {
+  min-height: 40px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.zd-zip-remove-button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 7px;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+.zd-zip-remove-button:hover { color: var(--danger); border-color: rgba(209, 67, 67, .28); }
+.zd-zip-radio {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 1px 0 0;
+  border: 2px solid var(--border-strong, var(--border));
+  border-radius: 50%;
+  background: var(--bg-card);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.zd-zip-radio::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-teal);
+  transform: scale(0);
+  transition: transform .15s ease;
+}
+.zd-zip-radio:checked { border-color: var(--primary-teal); }
+.zd-zip-radio:checked::before { transform: scale(1); }
+.zd-zip-radio:focus-visible { outline: 3px solid rgba(7, 140, 145, .2); outline-offset: 2px; }
 .zd-tool-quality-row {
   display: flex;
   align-items: center;

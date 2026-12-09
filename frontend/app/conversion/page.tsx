@@ -296,6 +296,8 @@ export default function ConversionToolsPage() {
               { href: "/conversion/word-to-pdf", label: "Word to PDF" },
               { href: "/compression/pdf", label: "Compress PDF" },
               { href: "/text-tools", label: "Text Tools" },
+              { href: "/conversion/excel-to-pdf", label: "Excel to PDF" },
+              { href: "/conversion/pdf-to-html", label: "PDF to HTML" },
             ].map((link) => (
               <Link
                 key={link.href}

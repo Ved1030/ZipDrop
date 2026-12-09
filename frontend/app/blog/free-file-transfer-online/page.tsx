@@ -104,14 +104,14 @@ export default function Page() {
       <ol>
         <li>Visit the file transfer website on the sending device.</li>
         <li>Select the file or files you want to transfer.</li>
-        <li>A unique 4-character code is generated for your transfer.</li>
+        <li>A unique 4-character code using uppercase letters (A–Z) and numbers (0–9) is generated for your transfer.</li>
         <li>Share this code with the intended recipient.</li>
         <li>The recipient visits the same website and enters the code.</li>
         <li>The recipient downloads the file from the server.</li>
       </ol>
 
       <p>
-        This process requires no accounts and no long links. The file is held in private storage so the recipient can download it before the share expires.
+        This process requires no accounts and no long links. Batches up to 1 GB use temporary server storage so the recipient can download them before the share expires; larger batches can use direct browser-to-browser transfer while the sender remains connected.
       </p>
 
       <h2>Why ZipDrop Is a Practical Choice</h2>
@@ -157,10 +157,10 @@ export default function Page() {
       <h2>Frequently Asked Questions</h2>
 
       <h3>Is free file transfer online really free?</h3>
-      <p>Yes, when you use a service like ZipDrop that does not charge fees. Each transfer supports up to 10 files.</p>
+      <p>Yes, when you use a service like ZipDrop that does not charge fees. Add multiple files or folders and ZipDrop chooses server storage or direct transfer based on the combined size.</p>
 
       <h3>Can I send large files for free?</h3>
-      <p>ZipDrop supports large files, with up to 10 files per transfer.</p>
+      <p>ZipDrop supports large files and folders. Batches up to 1 GB use temporary server storage; larger batches use direct transfer while the sender keeps the sharing tab open.</p>
 
       <h3>Do I need to install software?</h3>
       <p>No. ZipDrop works entirely in your browser. There is nothing to download or install.</p>

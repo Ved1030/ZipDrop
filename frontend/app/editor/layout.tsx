@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Edit Word (DOCX) Online Free – No Sign-up";
+const TITLE = "Online Word Editor – Edit DOCX Free";
 const DESCRIPTION =
   "Edit Word (DOCX) documents online for free. Open a file, make changes in your browser and download it—no account required.";
 

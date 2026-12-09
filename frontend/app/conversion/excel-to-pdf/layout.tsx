@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Excel to PDF Converter – Free Online XLSX to PDF";
+const TITLE = "Excel to PDF Converter Online";
 const DESCRIPTION =
-  "Convert Excel spreadsheets to PDF online for free with ZipDrop. High-fidelity conversion preserving sheets and formatting. No account required.";
+  "Convert Excel spreadsheets to PDF online with ZipDrop. Preserve sheet layout and formatting, then download a ready-to-share PDF without an account.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,
@@ -24,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/excel-to-pdf",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online Excel to PDF converter. Convert XLSX/XLS to PDF with sheet fidelity. No account required.",
+  description: DESCRIPTION,
   offers: {
     "@type": "Offer",
     price: "0",

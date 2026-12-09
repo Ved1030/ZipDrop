@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = toolMetadata({
-  title: "Free Online Image Editor – Crop, Resize, Filter & Annotate | ZipDrop",
-  description: "Edit images online in your browser. Crop, resize, adjust, filter, annotate and remove backgrounds from PNG, JPEG and WEBP images without installing software.",
+  title: "Image Editor Online – Crop, Resize & Annotate",
+  description: "Edit PNG, JPEG and WEBP images in your browser. Crop, resize, adjust, filter and annotate images without installing software or an account.",
   path: "/image-tools/editor",
   keywords: ["online image editor", "free image editor", "crop resize image online", "photo editor browser"],
 });

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "PDF to HTML Converter – Free Online";
+const TITLE = "PDF to HTML Converter Online";
 const DESCRIPTION =
-  "Convert PDF to HTML online with ZipDrop. Download HTML generated from your PDF document. No account required.";
+  "Convert PDF files to clean HTML online with ZipDrop. Download structured HTML from your document without installing software or creating an account.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,
@@ -24,7 +24,7 @@ const structuredData = {
   url: "https://www.getzipdrop.com/conversion/pdf-to-html",
   applicationCategory: "FileConverter",
   operatingSystem: "Web",
-  description: "Free online PDF to HTML converter. Convert PDF to structured HTML with layout preservation. No account required.",
+  description: DESCRIPTION,
   offers: {
     "@type": "Offer",
     price: "0",

@@ -3,8 +3,8 @@ import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { toolMetadata, itemListJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = toolMetadata({
-  title: "Free Online File Compression – PDF, JPG, PNG & WEBP Compressor",
-  description: "Compress PDF, JPG, PNG, and WEBP files online with ZipDrop. Choose a quality level, reduce file size, and download the result. No account required.",
+  title: "File Compression Online – PDF, JPG & PNG",
+  description: "Compress PDF, JPG, PNG and WEBP files online with ZipDrop. Choose a quality level or target size, then download the result without an account.",
   path: "/compression",
   keywords: [
     "file compression getzipdrop",
@@ -32,7 +32,7 @@ const structuredData = {
       "@type": "WebPage",
       "@id": `${SITE_URL}/compression#webpage`,
       name: "ZipDrop File Compression",
-      description: "Compress PDF, JPG, PNG, and WEBP files online with ZipDrop. Choose a quality level, reduce file size, and download the result.",
+      description: "Compress PDF, JPG, PNG and WEBP files online with ZipDrop. Choose a quality level or target size, then download the result without an account.",
       url: `${SITE_URL}/compression`,
       inLanguage: "en",
       isPartOf: { "@id": `${SITE_URL}/#website` },

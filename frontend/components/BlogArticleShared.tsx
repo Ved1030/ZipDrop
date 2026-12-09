@@ -72,14 +72,15 @@ export function BlogPostingJsonLd({
 
 export function blogMetadata(meta: BlogMeta) {
   const url = `${SITE_URL}/blog/${meta.slug}`;
-  const image = { url: "/og-image.png", width: 1200, height: 630, alt: meta.title };
+  const pageTitle = meta.title.replace(/\s*\|\s*ZipDrop\s*$/i, "").trim();
+  const image = { url: "/og-image.png", width: 1200, height: 630, alt: pageTitle };
   return {
-    title: meta.title,
+    title: pageTitle,
     description: meta.description,
     keywords: meta.keywords ?? ["file sharing", "file transfer", "zipdrop", "online tools"],
     alternates: { canonical: url },
     openGraph: {
-      title: meta.title,
+      title: pageTitle,
       description: meta.description,
       url,
       siteName: "ZipDrop",
@@ -92,7 +93,7 @@ export function blogMetadata(meta: BlogMeta) {
     },
     twitter: {
       card: "summary_large_image" as const,
-      title: meta.title,
+      title: pageTitle,
       description: meta.description,
       images: ["/og-image.png"],
     },

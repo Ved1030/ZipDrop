@@ -1,5 +1,5 @@
 export const MAX_SHARE_BYTES = 1_000_000_000;
-export const SHARE_CODE_MESSAGE = "Enter the 4-character code using letters or digits.";
+export const SHARE_CODE_MESSAGE = "Enter the 4-character code using uppercase letters (A–Z) and numbers (0–9).";
 
 export function isShareCode(value: unknown): value is string {
   return typeof value === "string" && value.length === 4 && /^[A-Z0-9]{4}$/.test(value);

@@ -49,7 +49,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Open ZipDrop on the sending device, add files up to 1 GB combined or paste text, and share the four-character code. New codes use uppercase letters (A–Z) and digits (0–9). On the receiving device, open ZipDrop and enter that code to download. The devices do not need to be on the same Wi-Fi network, and ZipDrop handles the transfer through its private server storage rather than directly between devices. The sender can close the site once the upload finishes. The recipient has 15 minutes from share creation to retrieve the content.",
+        text: "Open ZipDrop on the sending device, add files or folders, and share the four-character code. New codes use uppercase letters (A–Z) and digits (0–9). Batches up to 1 GB use temporary server storage, so the sender can close the site after upload and the recipient has 15 minutes to retrieve them. Larger batches use direct browser-to-browser transfer, so the sender keeps the sharing tab open until the receiver finishes.",
       },
     ],
   },
@@ -142,7 +142,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Shares expire 15 minutes after creation. Access ends at expiry, and scheduled cleanup deletes the stored files and their share records. Uploads and downloads use HTTPS. Retained shares use server-managed AES-256-GCM encryption at rest, and ZipDrop holds the keys. Some tools run locally in your browser. For tools that upload files for processing, temporary server working files are cleaned up after the job. For removal requests, ",
+        text: "Server-stored shares expire 15 minutes after creation. Access ends at expiry, and scheduled cleanup deletes the stored files and their share records. Larger direct transfers do not upload file contents to server storage and remain active while the sender is connected. Uploads and downloads use HTTPS. Retained shares use server-managed AES-256-GCM encryption at rest, and ZipDrop holds the keys. Some tools run locally in your browser. For tools that upload files for processing, temporary server working files are cleaned up after the job. For removal requests, ",
       },
       { type: "link", text: "contact us", href: "/contact" },
       { type: "text", text: "." },

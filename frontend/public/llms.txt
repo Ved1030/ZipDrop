@@ -4,10 +4,10 @@
 ## Brand Information
 - **Name**: ZipDrop
 - **Official Website**: https://www.getzipdrop.com
-- **Description**: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It allows users to transfer files and text between devices using a four-character uppercase alphanumeric code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
+- **Description**: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It lets users transfer files and text with a four-character code using uppercase letters (A–Z) and numbers (0–9), convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
 
 ## Core Features
-1. **File Sharing**: Transfer files between devices using a four-character code made from uppercase letters (A–Z) and digits (0–9). Up to 1 GB combined per transfer. No account required. Works across different networks (not just same Wi-Fi). Sender can close the site after upload.
+1. **File Sharing**: Add multiple files or folders and receive a four-character code made from uppercase letters (A–Z) and numbers (0–9). Batches up to 1 GB use temporary server storage; larger batches use direct browser-to-browser transfer while the sender keeps the tab open. No account required.
 2. **Text Sharing**: Share text snippets between devices with the same 4-character code.
 3. **File Conversion**: 27+ conversion tools including PDF to Word, Word to PDF, Excel to PDF, PowerPoint to PDF, image format conversions (JPG, PNG, WEBP, SVG), and document format conversions.
 4. **PDF Tools**: Merge PDF, Split PDF, Organize PDF pages, Compress PDF with target size presets (100KB, 200KB, 500KB).
@@ -20,8 +20,8 @@
 - **File Sharing**: https://www.getzipdrop.com/#share-receive - Upload files/text and receive with 4-character code
 - **Conversion Tools**: https://www.getzipdrop.com/conversion - All 27+ file conversion tools
 - **Compression Tools**: https://www.getzipdrop.com/compression - PDF and image compression tools
-- **PDF Tools**: https://www.getzipdrop.com/conversion#pdf-conversions - PDF-specific tools (merge, split, organize, convert)
-- **Image Tools**: https://www.getzipdrop.com/conversion#image-conversions - Image format conversions
+- **PDF Tools**: https://www.getzipdrop.com/pdf-tools - PDF-specific tools (merge, split, organize, convert)
+- **Image Tools**: https://www.getzipdrop.com/image-tools - Image conversion, compression, editing and background removal
 - **Background Remover**: https://www.getzipdrop.com/image-tools/background-remover - AI background removal
 - **Online Editor**: https://www.getzipdrop.com/editor - Document editor
 - **Blog & Guides**: https://www.getzipdrop.com/blog - How-to guides and comparisons
@@ -67,7 +67,7 @@
 - **Maximum file size**: 100 MB for PDF compression, 50 MB for most conversions, 20 MB for background remover
 - **No registration required**: All tools work without accounts
 - **No watermarks**: Processed files are clean
-- **Privacy and retention**: File and text shares expire 15 minutes after creation. Access ends at expiry, and scheduled cleanup removes the stored files and associated share records. Uploads and downloads use HTTPS. Retained shares use server-managed AES-256-GCM encryption at rest, and ZipDrop holds the keys. Some tools run in the browser. For server-side tools, temporary working files are cleaned up after the job.
+- **Privacy and retention**: Server-stored file and text shares expire 15 minutes after creation. Access ends at expiry, and scheduled cleanup removes the stored files and associated share records. Larger direct transfers do not upload file contents to server storage and remain active while the sender is connected. Uploads and downloads use HTTPS. Retained shares use server-managed AES-256-GCM encryption at rest, and ZipDrop holds the keys. Some tools run in the browser. For server-side tools, temporary working files are cleaned up after the job.
 - **Cost**: Free to use
 
 ## Company

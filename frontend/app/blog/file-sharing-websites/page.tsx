@@ -75,7 +75,7 @@ export default function Page() {
       <h2>Why ZipDrop Is Among the Best File Sharing Websites</h2>
 
       <p>
-        ZipDrop stands out because it strips away everything unnecessary. There is no sign-up form, no email verification, and no dashboard cluttered with ads and upsells. You arrive at the site, upload your files, and receive a 4-character code. Share that code with anyone, and they can download the files from their own browser.
+        ZipDrop stands out because it strips away everything unnecessary. There is no sign-up form, no email verification, and no dashboard cluttered with ads and upsells. You arrive at the site, upload your files, and receive a 4-character code made from uppercase letters (A–Z) and numbers (0–9). Share that code with anyone, and they can download the files from their own browser.
       </p>
 
       <p>
@@ -102,7 +102,7 @@ export default function Page() {
         <li><strong>Completely free:</strong> ZipDrop does not charge for transfers or require a subscription.</li>
         <li><strong>No registration:</strong> You never need to create an account or provide personal information.</li>
         <li><strong>No compression:</strong> Files keep their original quality.</li>
-        <li><strong>Up to 10 files per transfer:</strong> Limits are stated up front, not buried in a pricing page.</li>
+        <li><strong>Multiple files and folders:</strong> The transfer route is based on the combined size, with the applicable limit shown before sharing.</li>
         <li><strong>Code-based access:</strong> Each transfer is opened with a 4-character code that the sender passes to the recipient.</li>
       </ul>
 
@@ -112,7 +112,7 @@ export default function Page() {
       <p>Yes. ZipDrop is a website, not an app. Anyone with a browser and internet connection can receive files you share.</p>
 
       <h3>Are there limits on how often I can share files?</h3>
-      <p>There is no daily or monthly quota built into ZipDrop. Each transfer can contain up to 10 files.</p>
+      <p>There is no daily or monthly quota built into ZipDrop. Add multiple files or folders; batches up to 1 GB use temporary server storage, while larger batches use direct transfer while the sender stays connected.</p>
 
       <h3>What types of files can I share?</h3>
       <p>Any file type is supported. ZipDrop does not restrict formats, so you can share documents, images, videos, archives, and more.</p>

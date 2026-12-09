@@ -222,9 +222,9 @@ export default function Page() {
       </p>
 
       <p>
-        Your files are uploaded to ZipDrop&apos;s server over HTTPS, and the 4-character
-        code is required to retrieve them. Automatic deletion is not yet
-        enforced, so avoid uploading content you need removed immediately.
+        Server-stored files use HTTPS and the 4-character code is required to
+        retrieve them. Server shares expire after 15 minutes, and scheduled
+        cleanup deletes the stored files and associated share record.
       </p>
 
       <p>
@@ -261,7 +261,9 @@ export default function Page() {
 
       <h3>How many files can I send in a single transfer?</h3>
       <p>
-        You can send up to 10 files at once.
+        You can send multiple files or folders at once. Batches up to 1 GB use
+        temporary server storage; larger batches use direct transfer while the
+        sender stays connected.
       </p>
 
       <h2>Conclusion</h2>

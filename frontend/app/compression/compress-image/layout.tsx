@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Compress Image Online – JPG, PNG & WEBP to Target KB Size";
+const TITLE = "Compress Image Online to Target KB Size";
 const DESCRIPTION =
-  "Compress JPG, PNG and WEBP images to a target KB size online free with ZipDrop. Use 100 KB, 200 KB, 500 KB presets or quality levels. No watermark, no login.";
+  "Compress JPG, PNG and WEBP images online with target size presets and quality controls. Download smaller files in your browser without an account.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,

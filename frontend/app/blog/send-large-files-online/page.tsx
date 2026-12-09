@@ -31,11 +31,11 @@ const meta = {
   faqs: [
     {
       q: "Can I send large files without creating an account?",
-      a: "Yes. ZipDrop lets you upload up to 1 GB combined and share a four-character code without registration. The recipient also does not need an account.",
+      a: "Yes. ZipDrop lets you share a four-character code without registration. Batches up to 1 GB use temporary server storage; larger batches can use direct transfer while the sender keeps the tab open.",
     },
     {
       q: "What is the exact size limit?",
-      a: "The combined size of all files in one ZipDrop share is 1 GB, with a maximum of 10 files. The limit applies to the total upload, not to each file individually.",
+      a: "Server-stored shares accept a combined size of up to 1 GB. Larger batches can use direct browser-to-browser transfer, and there is no separate public file-count cap in the sharing flow.",
     },
     {
       q: "Does ZipDrop compress large files?",
@@ -69,10 +69,10 @@ export default function Page() {
           <Link className="zd-blog-link" href="/">
             ZipDrop
           </Link>
-          , up to 1 GB combined and 10 files, then share the four-character code.
-          No account is needed on either side. The recipient can download after you
-          close the site, as long as the upload completed and the 15-minute share
-          has not expired.
+          . Batches up to 1 GB use temporary server storage; larger batches use
+          direct browser-to-browser transfer while the sender keeps the tab open.
+          Share the four-character code (A–Z, 0–9) with the recipient. No account is needed
+          on either side.
         </>
       }
       related={[
@@ -92,7 +92,7 @@ export default function Page() {
         the file without forcing you to create an account, install software or
         split the file into pieces. ZipDrop&apos;s limit is 1 GB combined per
         share, which covers most photo sets, PDF packs, presentation bundles and
-        short video clips.
+        short video clips. Larger batches can use the direct-transfer flow instead.
       </p>
 
       <h2 id="why-large-files-break-normal-sharing-methods">
@@ -175,19 +175,22 @@ export default function Page() {
       <ul>
         <li>
           <strong>Combined vs per-file limits.</strong> Some services cap each file;
-          others cap the whole transfer. ZipDrop caps the combined total.
+          others cap the whole transfer. ZipDrop uses the combined total to choose
+          server storage or direct transfer.
         </li>
         <li>
-          <strong>File count.</strong> Ten large videos and ten small PDFs are
-          different workloads. ZipDrop allows up to 10 files.
+          <strong>File count.</strong> Large videos and small PDFs are different
+          workloads. ZipDrop supports multiple files and folders without a separate
+          public file-count cap.
         </li>
         <li>
-          <strong>Expiry.</strong> A 15-minute window is convenient for privacy but
-          leaves little room for a recipient who is away from their desk.
+          <strong>Expiry.</strong> Server-stored shares are available for 15 minutes;
+          direct transfers remain active while the sender keeps the tab connected.
         </li>
         <li>
-          <strong>Download requirements.</strong> Confirm the receiver does not
-          need to keep the sender&apos;s tab open.
+          <strong>Download requirements.</strong> Server-stored shares can be
+          downloaded after upload; direct transfers require the sender&apos;s tab to
+          stay open.
         </li>
         <li>
           <strong>Compression.</strong> Some services transcode video or recompress
@@ -197,10 +200,9 @@ export default function Page() {
 
       <h2 id="when-1-gb-is-not-enough">When 1 GB is not enough</h2>
       <p>
-        For a single file larger than 1 GB, split it into parts with an archive
-        tool and send the parts in batches, or use a service designed for very large
-        uploads. For a set of files, send the most important items first and use a
-        cloud drive for the rest. If the file is a PDF,{" "}
+        For a single file larger than 1 GB, use direct transfer and keep the sender
+        tab open; splitting into parts or using a cloud drive is another option for
+        long-term access. If the file is a PDF,{" "}
         <Link className="zd-blog-link" href="/compression/pdf">
           Compress PDF
         </Link>{" "}
@@ -219,12 +221,10 @@ export default function Page() {
 
       <h2 id="security-and-privacy-expectations">Security and privacy expectations</h2>
       <p>
-        ZipDrop serves the site over HTTPS, keeps new shared files in private server
-        storage, and uses server-managed AES-256-GCM encryption for retained
-        shares. There is no peer-to-peer connection or WebRTC involved. That is a
-        reasonable baseline for everyday files, but it is not end-to-end
-        encryption: the server can access the content, and a four-character code is
-        not a strong secret.
+        Server-stored ZipDrop shares use HTTPS and server-managed AES-256-GCM
+        encryption at rest. Direct transfers use a browser-to-browser WebRTC
+        connection and do not upload file contents to server storage. Neither mode
+        is end-to-end encryption, and a four-character code is not a strong secret.
       </p>
       <p>
         For contracts, identity documents or confidential client material, use a
@@ -236,10 +236,10 @@ export default function Page() {
       <h2 id="conclusion">Conclusion</h2>
       <p>
         Sending a large file without registration is possible when the service is
-        built for transfer rather than storage. ZipDrop accepts up to 1 GB combined
-        across 10 files, needs no account, and lets the receiver download after the
-        sender leaves. Check your upload speed, stay under the limit and share the
-        code privately.
+        built for transfer rather than storage. ZipDrop supports server-stored
+        batches up to 1 GB and direct transfers above that threshold, needs no
+        account, and uses a four-character code. Check your connection and share
+        the code privately.
       </p>
       <p>
         <Link className="zd-blog-cta" href="/#share-receive">

@@ -183,7 +183,7 @@ export default function Page() {
       <p>Access requires the active share code. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
 
       <h3>How long does the code stay active?</h3>
-      <p>The code stays active while the transfer is stored. Automatic expiration and manual cancellation are not yet available.</p>
+      <p>Server-stored codes expire after 15 minutes and scheduled cleanup removes the stored files. Direct-transfer codes stay active while the sender keeps the sharing tab connected.</p>
 
       <h2>Conclusion</h2>
 

@@ -232,13 +232,16 @@ export default function Page() {
 
       <h3>Is there a limit on how many files I can transfer?</h3>
       <p>
-        Each transfer supports up to 10 files. There is no daily cap on the number of transfers.
+        Add multiple files or folders. Batches up to 1 GB use temporary server
+        storage; larger batches use direct transfer while the sender stays connected.
+        There is no daily cap on the number of transfers.
       </p>
 
       <h3>How long does the 4-character code stay active?</h3>
       <p>
-        The code stays active while the transfer is stored. Automatic
-        expiration and manual cancellation are not yet available.
+        Server-stored codes expire after 15 minutes and scheduled cleanup removes
+        the stored files. Direct-transfer codes stay active while the sender keeps
+        the sharing tab connected.
       </p>
 
       <h3>Is my data encrypted during transfer?</h3>

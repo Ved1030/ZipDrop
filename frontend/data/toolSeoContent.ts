@@ -30,7 +30,7 @@ const SHARED_FAQS: ToolFaq[] = [
   {
     question: "How long are my files kept on ZipDrop?",
     answer:
-      "Temporary server working files are cleaned up after conversion or compression. If you create a share, the recipient can use the code for 15 minutes. Scheduled cleanup then deletes the stored files and share record.",
+      "Temporary server working files are cleaned up after conversion or compression. Server-stored shares are available for 15 minutes and scheduled cleanup deletes the stored files and share record; direct transfers remain active while the sender stays connected.",
   },
   {
     question: "Can I use ZipDrop on a phone and send the result to my laptop?",
@@ -61,6 +61,8 @@ const RELATED_TOOLS: ToolLink[] = [
   { label: "Remove image background to transparent PNG", href: "/image-tools/background-remover" },
   { label: "Compress JPG, PNG and WEBP images", href: "/compression/compress-image" },
   { label: "Share files with a 4-character code", href: "/#share-receive" },
+  { label: "Convert Excel to PDF online", href: "/conversion/excel-to-pdf" },
+  { label: "Convert PDF to HTML online", href: "/conversion/pdf-to-html" },
 ];
 
 export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
@@ -72,7 +74,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
     intro:
       "ZipDrop is a free browser-based way to share files and text between a phone, tablet and PC using a 4-character code. No login, no app install and no same-Wi-Fi requirement.",
     howTo: [
-      "Upload files — Open ZipDrop on the sending device and add files up to 1 GB combined or paste text.",
+      "Upload files — Open ZipDrop on the sending device and add files or folders. Batches up to 1 GB use temporary server storage; larger batches use direct transfer.",
       "Get a four-character share code made from uppercase letters (A–Z) and digits (0–9).",
       "Receive anywhere — Enter the code on the second device to download the files instantly.",
     ],
@@ -97,7 +99,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       },
       {
         question: "How many files can I send at once?",
-        answer: "You can add files up to 1 GB combined in a single ZipDrop transfer.",
+        answer: "You can add multiple files or folders. The combined size determines whether ZipDrop uses temporary server storage (up to 1 GB) or direct transfer.",
       },
       {
         question: "Is ZipDrop really free and does it need an account?",
@@ -107,7 +109,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Are my shared files deleted automatically?",
         answer:
-          "ZipDrop shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and the associated share record.",
+          "Server-stored ZipDrop shares expire after 15 minutes. Scheduled cleanup then deletes the stored files and associated share record; direct transfers do not create server file objects.",
       },
       {
         question: "Can I send an exam form or college assignment this way?",

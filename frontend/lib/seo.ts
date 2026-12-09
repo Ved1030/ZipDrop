@@ -17,15 +17,20 @@ export interface PageSeoOptions {
 }
 
 export function toolMetadata({ title, description, path, keywords = [] }: PageSeoOptions) {
+  // The root layout appends "| ZipDrop" through its title template.  A number
+  // of older tool layouts included the brand suffix themselves, which produced
+  // duplicate brands in rendered titles.  Normalize at the shared boundary so
+  // every tool page gets one consistent title without requiring per-route hacks.
+  const normalizedTitle = title.replace(/\s*\|\s*ZipDrop\s*$/i, "").trim();
   const url = canonicalUrl(path);
   return {
-    title,
+    title: normalizedTitle,
     description,
     keywords,
     authors: [{ name: "Ved Mehta" }, { name: "Virti Panchamia" }],
     alternates: { canonical: url },
     openGraph: {
-      title,
+      title: normalizedTitle,
       description,
       url,
       siteName: SITE_NAME,
@@ -35,7 +40,7 @@ export function toolMetadata({ title, description, path, keywords = [] }: PageSe
     },
     twitter: {
       card: "summary_large_image" as const,
-      title,
+      title: normalizedTitle,
       description,
       images: ["/og-image.png"],
     },

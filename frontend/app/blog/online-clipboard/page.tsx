@@ -26,7 +26,7 @@ const meta = {
     },
     {
       q: "What is the best free online clipboard?",
-      a: "If you need quick text between your own devices, short-lived tools like Online Clipboard (1000-second expiry) can be enough. If you regularly move files, need larger transfers, or want to edit documents in the browser, ZipDrop is a better fit: 4-character code, 10 files per transfer, 15-minute expiry and automatic cleanup.",
+      a: "If you need quick text between your own devices, short-lived tools like Online Clipboard (1000-second expiry) can be enough. If you regularly move files, need larger transfers, or want to edit documents in the browser, ZipDrop is a better fit: a four-character code, multiple files or folders, server-stored shares up to 1 GB, and direct transfer for larger batches.",
     },
   ],
 };
@@ -99,8 +99,10 @@ export default function Page() {
         </a>{" "}
         offer a 6-digit code with text, images and small files that expire in
         about 17 minutes. ZipDrop uses a four-character code made from uppercase
-        letters (A–Z) and digits (0–9). It supports text, up to 10 files per share,
-        and a browser-based editor. Shares expire after 15 minutes.
+        letters (A–Z) and digits (0–9). It supports text, multiple files or
+        folders, and a browser-based editor. Server-stored shares expire after
+        15 minutes; larger direct transfers remain active while the sender stays
+        connected.
       </p>
       <Note>
         Note: ZipDrop is not an operating-system clipboard sync service. It does

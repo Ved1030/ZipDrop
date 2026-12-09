@@ -40,7 +40,7 @@ const meta = {
     },
     {
       q: "How large can a ZipDrop transfer be?",
-      a: "A ZipDrop share can include up to 10 files with a combined size of up to 1 GB. The recipient uses a four-character code to download.",
+      a: "A ZipDrop server-stored share supports a combined size of up to 1 GB. Larger batches can use direct transfer while the sender stays connected, and the recipient uses a four-character code.",
     },
     {
       q: "Are free file sharing websites private?",
@@ -72,8 +72,9 @@ export default function Page() {
           <Link className="zd-blog-link" href="/">
             ZipDrop
           </Link>{" "}
-          gives you a four-character code, up to 10 files, 1 GB combined and a
-          15-minute expiry. For files you want to revisit, a cloud drive is a
+          gives you a four-character code, multiple files or folders, and a
+          server-storage threshold of 1 GB. Larger batches can use direct transfer
+          while the sender stays connected. For files you want to revisit, a cloud drive is a
           better fit. For two devices on one Wi-Fi network, Snapdrop is the
           simplest option.
         </>
@@ -153,10 +154,11 @@ export default function Page() {
       </h2>
       <p>
         ZipDrop is a browser-based sharing tool built around a short code. You
-        upload up to 10 files (1 GB combined), receive a four-character
-        uppercase alphanumeric code, and the recipient enters that code on another device.
-        There is no registration, no desktop app and no peer-to-peer connection to
-        negotiate.
+        upload multiple files or folders, receive a four-character uppercase
+        alphanumeric code, and the recipient enters that code on another device.
+        Batches up to 1 GB use temporary server storage; larger batches use direct
+        transfer while the sender stays connected. There is no registration or
+        desktop app.
       </p>
       <p>
         Because the file is uploaded to ZipDrop&apos;s server, the two devices do
@@ -175,8 +177,8 @@ export default function Page() {
       </ul>
       <h3>Limits to know</h3>
       <ul>
-        <li>1 GB combined per share, with a maximum of 10 files.</li>
-        <li>Shares expire after 15 minutes.</li>
+        <li>1 GB combined for server-stored shares; larger batches use direct transfer while the sender stays connected.</li>
+        <li>Server-stored shares expire after 15 minutes.</li>
         <li>
           HTTPS protects data in transit, and retained shares use server-managed
           AES-256-GCM encryption at rest. This is not end-to-end encryption.

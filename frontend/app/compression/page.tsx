@@ -299,6 +299,30 @@ export default function CompressionToolsPage() {
           </nav>
         </section>
 
+        <section className="glass-card" aria-labelledby="target-size-tools" style={{ padding: "20px 24px" }}>
+          <h2 id="target-size-tools" style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>
+            Compress to a target size
+          </h2>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.6, margin: "6px 0 14px" }}>
+            Start with a size-specific PDF or image preset, then confirm the exact output size before submitting it to a form or portal.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: "10px" }}>
+            {[
+              ["Compress PDF under 50KB", "/compress-pdf-under-50kb"],
+              ["Compress PDF under 100KB", "/compress-pdf-under-100kb"],
+              ["Compress PDF under 200KB", "/compress-pdf-under-200kb"],
+              ["Compress PDF under 500KB", "/compress-pdf-under-500kb"],
+              ["Compress image to 50KB", "/compress-image-to-50kb"],
+              ["Compress image to 100KB", "/compress-image-to-100kb"],
+              ["Compress image to 200KB", "/compress-image-to-200kb"],
+            ].map(([label, href]) => (
+              <Link key={href} href={href} className="zd-blog-link" style={{ padding: "10px 12px", border: "1px solid var(--border)", borderRadius: "10px", textDecoration: "none", fontSize: "13px" }}>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {/* Categories */}
         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
           {COMPRESSION_CATEGORIES.map((category) => {

@@ -219,9 +219,9 @@ export default function PrivacyPage() {
 
         <h2>Changes to this policy</h2>
         <p>
-          We will update this page when the service changes, for example when
-          automatic deletion is added. The date at the top shows when it was last
-          revised.
+          We will update this page when the service changes, including changes to
+          retention, scheduled cleanup or processing. The date at the top shows
+          when it was last revised.
         </p>
 
         <h2>Contact</h2>

@@ -8,7 +8,6 @@ import {
   Share2,
   type LucideIcon,
 } from "lucide-react";
-import { CONTACT_EMAIL } from "@/lib/site";
 import { TOOL_REGISTRY, type ToolCategoryId } from "@/config/toolRegistry";
 import { TOOL_CATEGORIES } from "@/data/toolCategories";
 
@@ -32,7 +31,7 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [HOME_ITEM, TOOLS_ITEM, SHARE_ITEM, 
 
 export const HELP_NAV_ITEM: NavItem = {
   id: "help",
-  href: `mailto:${CONTACT_EMAIL}?subject=ZipDrop%20Help`,
+  href: "/help",
   label: "Help",
   icon: HelpCircle,
   sectionId: null,

@@ -458,16 +458,14 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
               />
             ))}
 
-            <a
+            <Link
               href={HELP_NAV_ITEM.href}
               className="zd-mobile-nav-link"
-              target="_blank"
-              rel="noopener noreferrer"
               onClick={onClose}
             >
               <HelpIcon size={19} aria-hidden="true" />
               <span>Help</span>
-            </a>
+            </Link>
           </nav>
         </div>
 

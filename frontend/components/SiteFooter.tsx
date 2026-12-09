@@ -79,9 +79,9 @@ export default function SiteFooter() {
                   {item.label}
                 </Link>
               ))}
-              <a className="zd-footer-link" href={`mailto:${CONTACT_EMAIL}?subject=ZipDrop%20feedback`}>
+              <Link className="zd-footer-link" href="/feedback">
                 Send Feedback
-              </a>
+              </Link>
             </div>
           </nav>
 

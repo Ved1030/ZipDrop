@@ -100,14 +100,12 @@ export default function Navbar() {
         </div>
 
         <div className="zd-nav-actions">
-          <a
+          <Link
             href={HELP_NAV_ITEM.href}
             className="zd-nav-link zd-nav-help-link"
-            target="_blank"
-            rel="noopener noreferrer"
           >
             Help
-          </a>
+          </Link>
 
           <Link
             href={GET_STARTED_NAV_ITEM.href}

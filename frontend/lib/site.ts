@@ -19,5 +19,3 @@ export const AUTHORS = [
   { name: "Ved Mehta", linkedin: LINKEDIN.ved },
   { name: "Virti Panchamia", linkedin: LINKEDIN.virti },
 ];
-
-export const MAX_FILES_PER_TRANSFER = 10;

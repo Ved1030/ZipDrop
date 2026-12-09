@@ -3,9 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import ZDReceivedFileCard from "./ZDReceivedFileCard";
 import { isExistingShareCode, SHARE_CODE_MESSAGE, sharingErrorMessage } from "@/lib/sharePolicy";
+import { receiveP2P, type P2PProgress, type P2PState } from "@/utils/p2p";
 
 interface ReceivedFile { file_name: string; file_url: string; file_size?: number; mime_type?: string; }
-const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
+const configuredApi = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
+const API = typeof window !== "undefined" && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname) && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(configuredApi)
+  ? "https://api.getzipdrop.com"
+  : configuredApi;
 
 function SearchIcon() { return (<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>); }
 function ZipIcon() { return (<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="21 8 21 21 3 21 3 8" /><rect x="1" y="3" width="22" height="5" /><line x1="10" y1="12" x2="14" y2="12" /></svg>); }
@@ -23,8 +27,18 @@ export default function ReceiveCard() {
   const [fetched, setFetched] = useState(false);
   const [receivedCode, setReceivedCode] = useState("");
   const [copied, setCopied] = useState(false);
+  const [p2pState, setP2pState] = useState<P2PState | null>(null);
+  const [p2pProgress, setP2pProgress] = useState<P2PProgress | null>(null);
+  const [zipDownloading, setZipDownloading] = useState(false);
+  const [zipRetrySeconds, setZipRetrySeconds] = useState(0);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const code = digits.join("");
+
+  useEffect(() => {
+    if (zipRetrySeconds <= 0) return;
+    const timer = window.setInterval(() => setZipRetrySeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [zipRetrySeconds]);
 
   const resolveUrl = (u: string) => !u ? u : u.startsWith("http") ? u : `${API}${u.startsWith("/") ? "" : "/"}${u}`;
 
@@ -53,7 +67,19 @@ export default function ReceiveCard() {
     try {
       const res = await fetch(`${API}/api/receive/${code}`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(sharingErrorMessage(res.status, data, "receive")); return; }
+      if ((res.ok && (data.type === "p2p" || data.mode === "p2p")) || (res.status === 404 && data.code === "P2P_SESSION")) {
+        try {
+          const directFiles = await receiveP2P(code.toUpperCase(), setP2pState, setP2pProgress);
+          setFiles(directFiles.map(file => ({ ...file, file_url: file.file_url })));
+          setReceivedCode(code); setFetched(true); return;
+        } catch (directError) {
+          setError(directError instanceof Error ? directError.message : sharingErrorMessage(res.status, data, "receive"));
+          return;
+        }
+      }
+      if (!res.ok) {
+        setError(sharingErrorMessage(res.status, data, "receive")); return;
+      }
       if (data.type === "files") {
         if (data.e2ee) { setError("This legacy encrypted share requires its original share code and cannot be opened in code-only mode."); return; }
         setFiles((data.files || []).map((f: ReceivedFile) => ({ ...f, file_url: resolveUrl(f.file_url) })));
@@ -77,9 +103,76 @@ export default function ReceiveCard() {
     setCopied(true); setTimeout(() => setCopied(false), 2000);
   };
 
-  const downloadZip = () => {
-    const link = document.createElement("a"); link.href = `${API}/api/download-zip/${receivedCode}`; link.download = `zipdrop-${receivedCode}.zip`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  const saveBlob = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
+
+  const downloadServerZip = async (url: string, filename: string) => {
+    if (zipDownloading || zipRetrySeconds > 0) return;
+    setZipDownloading(true);
+    setError("");
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({} as { error?: string; retryAfter?: number }));
+        const retryAfter = Number(payload.retryAfter || response.headers.get("Retry-After") || 0);
+        if (response.status === 429 && retryAfter > 0) setZipRetrySeconds(retryAfter);
+        throw new Error(payload.error || (response.status === 410 ? "This share has expired." : "The ZIP download could not be prepared."));
+      }
+      const blob = await response.blob();
+      saveBlob(blob, filename);
+    } catch (downloadError) {
+      setError(downloadError instanceof Error ? downloadError.message : "The ZIP download could not be prepared.");
+    } finally {
+      setZipDownloading(false);
+    }
+  };
+
+  const downloadZip = async () => {
+    if (zipDownloading || zipRetrySeconds > 0) return;
+    if (p2pState === "completed") {
+      setZipDownloading(true);
+      setError("");
+      try {
+        const { default: JSZip } = await import("jszip");
+        const zip = new JSZip();
+        for (const file of files) zip.file(file.file_name, await (await fetch(file.file_url)).blob());
+        saveBlob(await zip.generateAsync({ type: "blob", compression: "STORE", streamFiles: true }), `zipdrop-${receivedCode}.zip`);
+      } catch {
+        setError("The direct-transfer ZIP could not be created.");
+      } finally {
+        setZipDownloading(false);
+      }
+      return;
+    }
+    await downloadServerZip(`${API}/api/download-zip/${receivedCode}`, `zipdrop-${receivedCode}.zip`);
+  };
+
+  const downloadFolder = (folder: string) => {
+    if (p2pState === "completed") {
+      if (zipDownloading) return;
+      setZipDownloading(true);
+      setError("");
+      import("jszip").then(({ default: JSZip }) => {
+        const zip = new JSZip();
+        const prefix = `${folder}/`;
+        return Promise.all(files.filter((file) => file.file_name.replace(/\\/g, "/").startsWith(prefix)).map(async (file) => zip.file(file.file_name, await (await fetch(file.file_url)).blob())))
+          .then(() => zip.generateAsync({ type: "blob", compression: "STORE", streamFiles: true }))
+          .then((blob) => saveBlob(blob, `${folder}.zip`));
+      }).catch(() => setError("The folder ZIP could not be created.")).finally(() => setZipDownloading(false));
+      return;
+    }
+    void downloadServerZip(`${API}/api/download-zip/${receivedCode}?folder=${encodeURIComponent(folder)}`, `${folder}.zip`);
+  };
+
+  const zipBlocked = zipDownloading || zipRetrySeconds > 0;
 
   return (
     <div className="glass-card" style={{ width: "100%", maxWidth: "420px", padding: "clamp(20px, 2.6vh, 28px)", display: "flex", flexDirection: "column", gap: "clamp(16px, 2.2vh, 20px)", animation: "fadeInUp 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both" }}>
@@ -111,6 +204,7 @@ export default function ReceiveCard() {
         <span className="shimmer" />
         {loading ? (<><span className="spinner" />Retrieving...</>) : (<><SearchIcon />Receive</>)}
       </button>
+      {p2pState && <p style={{ margin: 0, fontSize: 12, textAlign: "center", color: "var(--text-secondary)" }}>Direct transfer: {p2pState === "transferring" && p2pProgress ? `${p2pProgress.fileName} · ${Math.round((p2pProgress.transferredBytes / Math.max(1, p2pProgress.totalBytes)) * 100)}% · ${(p2pProgress.speedBytesPerSecond / 1_000_000).toFixed(1)} MB/s · ${Math.ceil(p2pProgress.etaSeconds)}s remaining` : p2pState}</p>}
       {fetched && text && (
         <div className="animate-fadeIn" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           <div className="divider" />
@@ -126,10 +220,12 @@ export default function ReceiveCard() {
           <div className="divider" />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span className="section-label">{files.length} file{files.length !== 1 ? "s" : ""} received</span>
-            {files.length > 1 && <button id="btn-download-zip-top" className="btn-ghost" onClick={downloadZip} style={{ padding: "4px 10px" }}><ZipIcon />Download All (ZIP)</button>}
+            {files.length > 1 && <button id="btn-download-zip-top" className="btn-ghost" onClick={downloadZip} disabled={zipBlocked} style={{ padding: "4px 10px", opacity: zipBlocked ? 0.55 : 1 }}>{zipDownloading ? "Preparing ZIP…" : <><ZipIcon />Download All (ZIP)</>}</button>}
           </div>
+          {zipRetrySeconds > 0 && <p style={{ margin: 0, fontSize: 12, color: "var(--danger)", textAlign: "center" }}>ZIP downloads are temporarily paused. Try again in {zipRetrySeconds} seconds.</p>}
+          {Array.from(new Set(files.map((file) => file.file_name.replace(/\\/g, "/").split("/")[0]).filter((name, index, names) => names.indexOf(name) === index && files.some((file) => file.file_name.replace(/\\/g, "/").startsWith(`${name}/`))))).map((folder) => <button key={folder} className="btn-ghost" onClick={() => downloadFolder(folder)} style={{ width: "100%", padding: "9px 12px", justifyContent: "center" }}><ZipIcon />Download {folder} (ZIP)</button>)}
           <div>{files.map((file, index) => <ZDReceivedFileCard key={index} file={file} />)}</div>
-          {files.length > 1 && <button id="btn-download-zip-bottom" className="btn-blue" onClick={downloadZip} style={{ width: "100%", padding: "13px", fontSize: "14px", fontWeight: 600 }}><span className="shimmer" /><ZipIcon />Download All (ZIP)</button>}
+          {files.length > 1 && <button id="btn-download-zip-bottom" className="btn-blue" onClick={downloadZip} disabled={zipBlocked} style={{ width: "100%", padding: "13px", fontSize: "14px", fontWeight: 600, opacity: zipBlocked ? 0.55 : 1 }}><span className="shimmer" />{zipDownloading ? "Preparing ZIP…" : <><ZipIcon />Download All (ZIP)</>}</button>}
         </div>
       )}
     </div>

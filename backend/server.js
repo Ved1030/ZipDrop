@@ -14,6 +14,8 @@ const fs = require("fs");
 const { promisify } = require("util");
 const { Readable, Transform } = require("stream");
 const { pipeline } = require("stream/promises");
+const http = require("http");
+const { WebSocketServer, WebSocket } = require("ws");
 
 const writeFileAsync = promisify(fs.writeFile);
 
@@ -78,7 +80,7 @@ const {
   FileTooLargeError,
   validateStorageKey,
 } = require("./services/localStorage");
-const { StreamingUploadHandler, StreamingUploadError } = require("./services/streamingUpload");
+const { StreamingUploadHandler, StreamingUploadError, sanitizeFilename } = require("./services/streamingUpload");
 const { MAX_SHARE_BYTES, isShareCode, isExistingShareCode, randomShareCode } = require("./services/sharePolicy");
 const { once } = require("node:events");
 const { addAbortSignal } = require("node:stream");
@@ -99,39 +101,6 @@ function releaseDownloadSlot() { activeDownloads = Math.max(0, activeDownloads -
 function acquireProcessingSlot() { if (activeProcessing >= MAX_CONCURRENT_PROCESSING) return false; activeProcessing++; return true; }
 function releaseProcessingSlot() { activeProcessing = Math.max(0, activeProcessing - 1); }
 
-const CODE_ACCESS_WINDOW_MS = 60 * 1000;
-const CODE_ACCESS_PER_IP_LIMIT = parseInt(process.env.CODE_ACCESS_PER_IP_LIMIT || "24", 10);
-const CODE_ACCESS_GLOBAL_LIMIT = parseInt(process.env.CODE_ACCESS_GLOBAL_LIMIT || "240", 10);
-const CODE_ACCESS_BLOCK_MS = 15 * 60 * 1000;
-const codeAccessIp = new Map();
-let codeAccessGlobal = { requests: [], blockedUntil: 0 };
-
-function checkCodeAccessLimit(ip) {
-  const now = Date.now();
-  if (codeAccessGlobal.blockedUntil > now || codeAccessIp.get(ip)?.blockedUntil > now) {
-    const blockedUntil = Math.max(codeAccessGlobal.blockedUntil, codeAccessIp.get(ip)?.blockedUntil || 0);
-    return { allowed: false, retryAfter: Math.max(1, Math.ceil((blockedUntil - now) / 1000)) };
-  }
-
-  codeAccessGlobal.requests = codeAccessGlobal.requests.filter(t => now - t < CODE_ACCESS_WINDOW_MS);
-  const ipRecord = codeAccessIp.get(ip) || { requests: [], blockedUntil: 0 };
-  ipRecord.requests = ipRecord.requests.filter(t => now - t < CODE_ACCESS_WINDOW_MS);
-
-  if (codeAccessGlobal.requests.length >= CODE_ACCESS_GLOBAL_LIMIT || ipRecord.requests.length >= CODE_ACCESS_PER_IP_LIMIT) {
-    codeAccessGlobal.blockedUntil = now + CODE_ACCESS_BLOCK_MS;
-    ipRecord.blockedUntil = now + CODE_ACCESS_BLOCK_MS;
-    codeAccessGlobal.requests = [];
-    ipRecord.requests = [];
-    codeAccessIp.set(ip, ipRecord);
-    return { allowed: false, retryAfter: CODE_ACCESS_BLOCK_MS / 1000 };
-  }
-
-  codeAccessGlobal.requests.push(now);
-  ipRecord.requests.push(now);
-  codeAccessIp.set(ip, ipRecord);
-  return { allowed: true, retryAfter: 0 };
-}
-
 // Concurrency limiters for heavy operations
 const {
   getLimiter,
@@ -149,14 +118,6 @@ app.use((req, _res, next) => {
 });
 
 app.use((req, res, next) => {
-  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-  if (/^\/(receive|receive-text-e2ee|download|download-e2ee|download-zip)(\/|$)/.test(req.path)) {
-    const limit = checkCodeAccessLimit(clientIp);
-    if (!limit.allowed) {
-      res.set("Retry-After", String(limit.retryAfter));
-      return res.status(429).json({ error: "Too many code attempts. Please wait before trying again.", code: "CODE_ATTEMPT_LIMITED", retryAfter: limit.retryAfter });
-    }
-  }
   const pdfCompression = /^\/compress\/pdf\/?$/i.test(req.path);
   if (req.method === 'POST' && (pdfCompression || /^\/(convert|compress|image-tools|pdf)\//.test(req.path) || req.path === '/convert-pdf-to-docx')) {
     if (!acquireProcessingSlot()) {
@@ -900,7 +861,9 @@ async function startServer() {
     
     // 5. Start accepting HTTP requests
     const PORT = process.env.PORT || 5000;
-    app.listen(PORT, () => {
+    const httpServer = http.createServer(app);
+    configureP2pWebSocket(httpServer);
+    httpServer.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
       if (!mongoConnected) {
         console.warn("WARNING: Running with in-memory store (non-production only)");
@@ -942,6 +905,10 @@ const forcedCodes = process.env.NODE_ENV === 'test' && process.env.TEST_FORCED_C
   ? process.env.TEST_FORCED_CODES.split(',').filter(isShareCode)
   : [];
 const pendingShareCodes = new Set();
+const p2pSessions = new Map();
+const P2P_HEARTBEAT_TIMEOUT_MS = 35_000;
+const P2P_SIGNALING_MAX_MESSAGE_BYTES = 64 * 1024;
+const p2pWss = new WebSocketServer({ noServer: true });
 
 function generateRandomCode() {
   return forcedCodes.shift() ?? randomShareCode();
@@ -959,6 +926,120 @@ async function generateUniqueCode({ reserve = false } = {}) {
   }
   throw new Error("Unable to generate unique code after maximum attempts");
 }
+
+// Signalling-only sessions reserve a normal four-character code but never create
+// a FileModel or write file bytes to disk. The sender keeps this reservation alive
+// with WebSocket heartbeats while the DataChannel carries the actual files.
+app.post("/p2p/session", async (req, res) => {
+  try {
+    const code = await generateUniqueCode({ reserve: true });
+    p2pSessions.set(code, { sender: null, receiver: null, lastHeartbeat: Date.now() });
+    res.status(201).json({ code, mode: "p2p", signalingPath: "/ws/p2p", expiresInMs: P2P_HEARTBEAT_TIMEOUT_MS });
+  } catch (error) {
+    console.error("[P2P] Session creation failed:", error);
+    res.status(503).json({ error: "Direct transfer is temporarily unavailable", code: "P2P_UNAVAILABLE" });
+  }
+});
+
+function closeP2pPeer(peer, code, reason = "Session ended") {
+  const session = p2pSessions.get(code);
+  const peers = session ? [session.sender, session.receiver] : [peer];
+  for (const candidate of peers) {
+    if (candidate && candidate.readyState === WebSocket.OPEN) {
+      candidate.send(JSON.stringify({ type: "session-ended", reason }));
+      candidate.close(1000, reason.slice(0, 120));
+    }
+  }
+  if (session && (!peer || session.sender === peer || session.receiver === peer)) {
+    p2pSessions.delete(code);
+    pendingShareCodes.delete(code);
+  }
+}
+
+function sendP2p(peer, message) {
+  if (peer?.readyState === WebSocket.OPEN) peer.send(JSON.stringify(message));
+}
+
+function configureP2pWebSocket(httpServer) {
+  httpServer.on("upgrade", (req, socket, head) => {
+    const origin = req.headers.origin;
+    const allowedOrigin = process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGIN;
+    if (allowedOrigin && origin && origin !== allowedOrigin) {
+      socket.destroy();
+      return;
+    }
+    // HTTP middleware does not run for upgrades, so normalize the optional
+    // /api prefix here as well. This keeps direct signalling aligned with the
+    // REST routes behind proxies that expose the backend under /api.
+    const requestPath = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`).pathname.replace(/^\/api(?=\/)/, "");
+    if (requestPath !== "/ws/p2p") {
+      socket.destroy();
+      return;
+    }
+    p2pWss.handleUpgrade(req, socket, head, ws => p2pWss.emit("connection", ws, req));
+  });
+}
+
+p2pWss.on("connection", ws => {
+  let code = null;
+  let role = null;
+  const touch = () => {
+    const session = code && p2pSessions.get(code);
+    if (session) session.lastHeartbeat = Date.now();
+  };
+  const leave = () => {
+    if (!code) return;
+    const session = p2pSessions.get(code);
+    if (!session) return;
+    if (role === "sender") {
+      closeP2pPeer(session.receiver, code, "Sender disconnected");
+    } else {
+      if (session.sender) sendP2p(session.sender, { type: "peer-left" });
+      session.receiver = null;
+      session.lastHeartbeat = Date.now();
+    }
+  };
+  ws.on("message", raw => {
+    if (Buffer.byteLength(raw) > P2P_SIGNALING_MAX_MESSAGE_BYTES) return closeP2pPeer(ws, code, "Signalling message too large");
+    let message;
+    try { message = JSON.parse(raw.toString()); } catch { return closeP2pPeer(ws, code, "Invalid signalling message"); }
+    if (!message || typeof message.type !== "string") return;
+    if (message.type === "heartbeat") { touch(); sendP2p(ws, { type: "heartbeat-ack" }); return; }
+    if (message.type === "register") {
+      if (role || typeof message.code !== "string" || !/^[A-Z0-9]{4}$/.test(message.code)) return closeP2pPeer(ws, code, "Invalid session");
+      const session = p2pSessions.get(message.code);
+      if (!session || session.sender) return closeP2pPeer(ws, message.code, "Session unavailable");
+      code = message.code; role = "sender"; session.sender = ws; session.lastHeartbeat = Date.now();
+      sendP2p(ws, { type: "registered", code });
+      if (session.receiver) sendP2p(ws, { type: "peer-joined" });
+      return;
+    }
+    if (message.type === "join") {
+      if (role || typeof message.code !== "string" || !/^[A-Z0-9]{4}$/.test(message.code)) return closeP2pPeer(ws, code, "Invalid session");
+      const session = p2pSessions.get(message.code);
+      if (!session) return sendP2p(ws, { type: "session-not-found" });
+      if (session.receiver) return sendP2p(ws, { type: "session-busy" });
+      code = message.code; role = "receiver"; session.receiver = ws; session.lastHeartbeat = Date.now();
+      sendP2p(ws, { type: "joined", code });
+      sendP2p(session.sender, { type: "peer-joined" });
+      return;
+    }
+    if (!code || !role) return;
+    touch();
+    const session = p2pSessions.get(code);
+    const peer = role === "sender" ? session?.receiver : session?.sender;
+    if (message.type === "signal" && peer) sendP2p(peer, { type: "signal", signal: message.signal });
+  });
+  ws.on("close", leave);
+  ws.on("error", leave);
+});
+
+setInterval(() => {
+  const cutoff = Date.now() - P2P_HEARTBEAT_TIMEOUT_MS;
+  for (const [code, session] of p2pSessions) {
+    if (session.lastHeartbeat < cutoff) closeP2pPeer(session.sender || session.receiver, code, "Session timed out");
+  }
+}, 10_000).unref();
 
 function isDuplicateKeyError(error) {
   return Boolean(error && (error.code === 11000 || error.code === 11001));
@@ -1884,25 +1965,18 @@ app.post("/share-text-e2ee", express.json({ limit: "2mb" }), async (req, res) =>
 app.get("/receive-text-e2ee/:code", async (req, res) => {
   try {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const rateLimit = checkReceiveRateLimit(clientIp);
-
-    if (!rateLimit.allowed) {
-      return res.status(429).json({
-        error: "Too many attempts. Please wait before trying again.",
-        code: "RATE_LIMITED",
-        retryAfter: rateLimit.retryAfter,
-      });
-    }
-
     const code = req.params.code;
     if (!isExistingShareCode(code)) {
+      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
     }
 
     const file = await store.findOne({ file_id: code });
     if (!file) {
+      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(404).json({ message: "Invalid code" });
     }
+    clearFailedCodeAttempts(clientIp);
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
@@ -3705,17 +3779,17 @@ app.post("/compress/images/bulk", upload.array("files", 50), async (req, res) =>
    Rate Limiter for Receive Endpoint (Brute-Force Protection)
 ------------------------------ */
 
-const receiveRateLimit = new Map();
+const failedCodeAttempts = new Map();
 const RECEIVE_RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const RECEIVE_RATE_LIMIT_MAX_REQUESTS = 10; // 10 requests per minute per IP
 const RECEIVE_RATE_LIMIT_BLOCK_DURATION_MS = 15 * 60 * 1000; // 15 minute block
 
-function checkReceiveRateLimit(ip) {
+function checkFailedCodeAttempt(ip) {
   const now = Date.now();
-  const record = receiveRateLimit.get(ip);
+  const record = failedCodeAttempts.get(ip);
   
   if (!record) {
-    receiveRateLimit.set(ip, { requests: [now], blockedUntil: 0 });
+    failedCodeAttempts.set(ip, { requests: [now], blockedUntil: 0 });
     return { allowed: true, retryAfter: 0 };
   }
   
@@ -3731,7 +3805,7 @@ function checkReceiveRateLimit(ip) {
   
   if (recentRequests.length >= RECEIVE_RATE_LIMIT_MAX_REQUESTS) {
     record.blockedUntil = now + RECEIVE_RATE_LIMIT_BLOCK_DURATION_MS;
-    receiveRateLimit.set(ip, record);
+    failedCodeAttempts.set(ip, record);
     return { 
       allowed: false, 
       retryAfter: Math.ceil(RECEIVE_RATE_LIMIT_BLOCK_DURATION_MS / 1000) 
@@ -3740,17 +3814,31 @@ function checkReceiveRateLimit(ip) {
   
   recentRequests.push(now);
   record.requests = recentRequests;
-  receiveRateLimit.set(ip, record);
+  failedCodeAttempts.set(ip, record);
   
   return { allowed: true, retryAfter: 0 };
+}
+
+function recordFailedCodeAttempt(ip, res) {
+  const limit = checkFailedCodeAttempt(ip);
+  if (!limit.allowed) {
+    res.set("Retry-After", String(limit.retryAfter));
+    res.status(429).json({ error: "Too many failed code attempts. Please wait before trying again.", code: "CODE_ATTEMPT_LIMITED", retryAfter: limit.retryAfter });
+    return true;
+  }
+  return false;
+}
+
+function clearFailedCodeAttempts(ip) {
+  failedCodeAttempts.delete(ip);
 }
 
 // Cleanup old rate limit entries periodically
 setInterval(() => {
   const now = Date.now();
-  for (const [ip, record] of receiveRateLimit.entries()) {
+  for (const [ip, record] of failedCodeAttempts.entries()) {
     if (record.blockedUntil < now && record.requests.every(t => now - t > RECEIVE_RATE_LIMIT_WINDOW_MS)) {
-      receiveRateLimit.delete(ip);
+      failedCodeAttempts.delete(ip);
     }
   }
 }, 5 * 60 * 1000); // Every 5 minutes
@@ -3761,33 +3849,39 @@ setInterval(() => {
 
 app.get("/receive/:code", async (req, res) => {
   try {
-    // Rate limiting for brute-force protection
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const rateLimit = checkReceiveRateLimit(clientIp);
-    
-    if (!rateLimit.allowed) {
-      return res.status(429).json({ 
-        error: "Too many attempts. Please wait before trying again.",
-        code: "RATE_LIMITED",
-        retryAfter: rateLimit.retryAfter
-      });
-    }
-    
     const code = req.params.code;
     
     // Validate code format (4 alphanumeric characters)
     if (!isExistingShareCode(code)) {
+      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
     }
     
+    // A direct-transfer code is discoverable only after the sender's WebSocket
+    // has registered with this same backend process. The HTTP session-create
+    // response alone is not enough: exposing it earlier creates a receiver race
+    // where no signalling peer exists yet.
+    const p2pSession = p2pSessions.get(code);
+    if (p2pSession?.sender) {
+      console.info(`[P2P] discoverable receiver lookup code=${code}`);
+      return res.status(200).json({ type: "p2p", mode: "p2p", code, signalingPath: "/ws/p2p" });
+    }
+
     const file = await store.findOne({ file_id: code });
 
     if (!file) {
+      if (p2pSession) {
+        console.info(`[P2P] receiver lookup before registration code=${code}`);
+      }
+      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(404).json({ message: "Invalid code" });
     }
+    clearFailedCodeAttempts(clientIp);
     
     // Check if file has expired
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
+      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
     
@@ -4018,12 +4112,18 @@ app.get("/download-zip/:code", async (req, res) => {
 
     const code = req.params.code;
     if (!isExistingShareCode(code)) {
+      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
     }
 
     const file = await store.findOne({ file_id: code });
-    if (!file) return res.status(404).json({ message: "Invalid code" });
+    if (!file) {
+      if (recordFailedCodeAttempt(clientIp, res)) return;
+      return res.status(404).json({ message: "Invalid code" });
+    }
+    clearFailedCodeAttempts(clientIp);
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
+      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
     if (file.file_name === "text") {
@@ -4033,15 +4133,24 @@ app.get("/download-zip/:code", async (req, res) => {
       return res.status(400).json({ error: "E2EE shares must be decrypted client-side", code: "E2EE_DOWNLOAD_REQUIRED" });
     }
 
+    const requestedFolder = typeof req.query.folder === "string" ? sanitizeFilename(req.query.folder).replace(/\/+$/, "") : "";
+    const folderPrefix = requestedFolder ? `${requestedFolder}/` : "";
+    const entries = requestedFolder
+      ? file.files.filter((entry) => String(entry.file_name || "").replace(/\\/g, "/").startsWith(folderPrefix))
+      : file.files;
+    if (requestedFolder && entries.length === 0) {
+      return res.status(404).json({ error: "Folder not found", code: "FOLDER_NOT_FOUND" });
+    }
+
     archive = archiver("zip", { zlib: { level: 1 } });
     res.setHeader("Content-Type", "application/zip");
     res.setHeader("Content-Disposition", `attachment; filename="zipdrop-${code}.zip"`);
     archive.on("error", (error) => controller.abort(error));
     archive.pipe(res);
 
-    for (let index = 0; index < file.files.length; index++) {
+    for (let index = 0; index < entries.length; index++) {
       signal.throwIfAborted();
-      const fileEntry = file.files[index];
+      const fileEntry = entries[index];
       let storageKey;
       let fileName = fileEntry.file_name || `file-${index + 1}`;
       if (file.is_encrypted && fileEntry.enc_file_url && fileEntry.enc_file_name) {
@@ -4051,6 +4160,7 @@ app.get("/download-zip/:code", async (req, res) => {
       } else {
         storageKey = fileEntry.file_url;
       }
+      fileName = sanitizeFilename(fileName);
       if (!storageKey || !(await fileExists(storageKey))) throw new Error("A shared file is no longer available");
       let verified, reservationId, stream;
       try {

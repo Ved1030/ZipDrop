@@ -1,6 +1,7 @@
-const API =
-  process.env.NEXT_PUBLIC_API_URL ||
-  "https://api.getzipdrop.com";
+const configuredApi = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
+const API = typeof window !== "undefined" && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname) && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(configuredApi)
+  ? "https://api.getzipdrop.com"
+  : configuredApi;
 import { MAX_SHARE_BYTES, isShareCode, sharingErrorMessage } from "@/lib/sharePolicy";
 
 /* Analytics - use new comprehensive analytics utility */

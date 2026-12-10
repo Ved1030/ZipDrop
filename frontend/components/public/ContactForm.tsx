@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { Send } from "lucide-react";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export default function ContactForm() {
   const [notice, setNotice] = useState("");
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice("The contact form is not connected yet. Please email zipdrop@gmail.com so your message reaches us.");
+    setNotice(`The contact form is not connected yet. Please email ${CONTACT_EMAIL} so your message reaches us.`);
   }
 
   return (

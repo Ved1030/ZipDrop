@@ -2,6 +2,7 @@
 
 import { Star, Send } from "lucide-react";
 import { useState } from "react";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export default function FeedbackForm() {
   const [rating, setRating] = useState(0);
@@ -9,7 +10,7 @@ export default function FeedbackForm() {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!rating) { setNotice("Please choose a star rating before submitting."); return; }
-    setNotice("Feedback submission is not connected yet. Please email zipdrop@gmail.com if you would like to send this feedback now.");
+    setNotice(`Feedback submission is not connected yet. Please email ${CONTACT_EMAIL} if you would like to send this feedback now.`);
   }
   return <form className="zd-form" onSubmit={handleSubmit}>
     <div className="zd-form-field"><label>Overall experience</label><div className="zd-rating" aria-label="Overall experience rating">{[1, 2, 3, 4, 5].map((value) => <button type="button" key={value} className={value <= rating ? "selected" : ""} onClick={() => setRating(value)} aria-label={`${value} star${value === 1 ? "" : "s"}`} aria-pressed={value === rating}><Star size={19} aria-hidden="true" /></button>)}</div></div>

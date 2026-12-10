@@ -17,7 +17,7 @@ export default function ContactPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
-      <PublicPage eyebrow="Contact ZipDrop" title="We’re here to help." description="Tell us what you need and we’ll point you in the right direction. For the fastest response, email us directly at zipdrop@gmail.com." icon="message">
+      <PublicPage eyebrow="Contact ZipDrop" title="We’re here to help." description={`Tell us what you need and we’ll point you in the right direction. For the fastest response, email us directly at ${CONTACT_EMAIL}.`} icon="message">
         <div className="zd-public-grid">
           <section className="zd-public-card">
             <h2>Contact us</h2>

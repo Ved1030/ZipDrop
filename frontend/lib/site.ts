@@ -9,7 +9,7 @@ export const BRAND_DESCRIPTION =
 export const FOOTER_DESCRIPTION =
   "ZipDrop is a free, browser-based file-sharing and file utility platform. Share files using a four-character code, convert documents and images, compress files, remove image backgrounds, and edit supported documents directly in your browser.";
 export const OG_IMAGE = "/og-image.png";
-export const CONTACT_EMAIL = "zipdrop@gmail.com";
+export const CONTACT_EMAIL = "getzipdrop@gmail.com";
 export const GITHUB_URL = "https://github.com/Ved1030";
 
 export const LINKEDIN = {

@@ -43,7 +43,7 @@ Call log:
           - /url: /about
       - generic [ref=e15]:
         - link "Help" [ref=e16] [cursor=pointer]:
-          - /url: mailto:mehtaved12@gmail.com?subject=ZipDrop%20Help
+          - /url: mailto:getzipdrop@gmail.com?subject=ZipDrop%20Help
         - link "Get Started" [ref=e17] [cursor=pointer]:
           - /url: /#share-receive
         - button "Open menu" [ref=e20]
@@ -391,7 +391,7 @@ Call log:
           - img "ZipDrop" [ref=e607]
           - paragraph [ref=e608]: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It allows users to transfer files and text between devices using a four-character code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
           - link "Send feedback" [ref=e609] [cursor=pointer]:
-            - /url: mailto:mehtaved12@gmail.com?subject=ZipDrop%20feedback
+            - /url: mailto:getzipdrop@gmail.com?subject=ZipDrop%20feedback
         - navigation "Tools" [ref=e610]:
           - paragraph [ref=e611]: Tools
           - link "Conversion Tools" [ref=e612] [cursor=pointer]:
@@ -421,7 +421,7 @@ Call log:
           - link "Blog" [ref=e625] [cursor=pointer]:
             - /url: /blog
           - link "Send Feedback" [ref=e626] [cursor=pointer]:
-            - /url: mailto:mehtaved12@gmail.com?subject=ZipDrop%20feedback
+            - /url: mailto:getzipdrop@gmail.com?subject=ZipDrop%20feedback
         - navigation "Legal" [ref=e627]:
           - paragraph [ref=e628]: Legal
           - link "Privacy Policy" [ref=e629] [cursor=pointer]:
@@ -432,7 +432,7 @@ Call log:
         - paragraph [ref=e632]: © 2026 ZipDrop. All rights reserved.
         - paragraph [ref=e633]:
           - link "Feedback" [ref=e634] [cursor=pointer]:
-            - /url: mailto:mehtaved12@gmail.com?subject=ZipDrop%20feedback
+            - /url: mailto:getzipdrop@gmail.com?subject=ZipDrop%20feedback
       - paragraph [ref=e635]: ZipDrop is an independent project and is not affiliated with Apple, Google, Microsoft, Snapdrop, or WeTransfer.
 ```
 

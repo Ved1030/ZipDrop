@@ -26,7 +26,7 @@ export default function ContactPage() {
             <div className="zd-contact-method"><LockKeyhole size={21} aria-hidden="true" /><div><h3>Privacy and security</h3><p>Use the subject “Privacy request” or “Security issue” and include only the details needed to investigate.</p></div></div>
             <p className="zd-form-hint" style={{ marginTop: 16 }}>ZipDrop does not have accounts. If your message relates to a share, include its four-character code only when necessary.</p>
           </section>
-          <section className="zd-public-card"><h2>Send a message</h2><p className="zd-form-hint" style={{ marginBottom: 18 }}>Required fields are marked by the browser. This form is frontend-only for now and does not send email yet.</p><ContactForm /></section>
+          <section className="zd-public-card"><h2>Send a message</h2><p className="zd-form-hint" style={{ marginBottom: 18 }}>Required fields are marked by the browser. We’ll route your message to the right support queue.</p><ContactForm /></section>
         </div>
       </PublicPage>
     </>

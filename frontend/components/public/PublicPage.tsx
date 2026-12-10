@@ -168,6 +168,10 @@ export default function PublicPage({
         .zd-form-field input:focus, .zd-form-field select:focus, .zd-form-field textarea:focus { border-color: var(--primary-teal); box-shadow: 0 0 0 3px rgba(7, 140, 145, .12); }
         .zd-form-hint { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
         .zd-form-notice { margin: 0; padding: 12px 14px; border-radius: 10px; background: #fff8e9; color: #795c1e; font-size: 13px; line-height: 1.5; }
+        .zd-form-notice.success { background: #edf9f6; color: #12675f; }
+        .zd-form-notice.error { background: #fff2f1; color: #9a352f; }
+        .zd-public-button:disabled { cursor: wait; opacity: .65; transform: none; box-shadow: none; }
+        .zd-turnstile { min-height: 65px; }
         .zd-contact-method { display: flex; gap: 13px; padding: 16px 0; border-bottom: 1px solid var(--border); }
         .zd-contact-method:last-child { border-bottom: 0; }
         .zd-contact-method svg { flex: 0 0 auto; margin-top: 2px; color: var(--primary-teal); }

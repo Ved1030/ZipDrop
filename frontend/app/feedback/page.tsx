@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function FeedbackPage() {
-  return <PublicPage eyebrow="Feedback" title="Help us make ZipDrop better." description="Tell us what you enjoyed, what felt difficult or what would make your next file task easier." icon="heart"><section className="zd-public-card" style={{ maxWidth: 700, margin: "0 auto" }}><p className="zd-form-hint" style={{ marginBottom: 18 }}>Your rating and message stay in this form for now. Submission is frontend-only and is not connected to an email or database yet.</p><FeedbackForm /></section></PublicPage>;
+  return <PublicPage eyebrow="Feedback" title="Help us make ZipDrop better." description="Tell us what you enjoyed, what felt difficult or what would make your next file task easier." icon="heart"><section className="zd-public-card" style={{ maxWidth: 700, margin: "0 auto" }}><p className="zd-form-hint" style={{ marginBottom: 18 }}>Your feedback helps us prioritize practical improvements across ZipDrop.</p><FeedbackForm /></section></PublicPage>;
 }

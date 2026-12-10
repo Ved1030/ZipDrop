@@ -441,7 +441,7 @@ const corsOptions = {
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-Upload-Token"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-Upload-Token", "Idempotency-Key"],
   maxAge: 86400,
   exposedHeaders: [
     "X-Original-Size",
@@ -4044,6 +4044,189 @@ app.get("/receive/:code", async (req, res) => {
 function createRateLimiter(windowMs,max,blockMs){const map=new Map(); return (ip)=>{const now=Date.now(); let r=map.get(ip); if(!r){r={requests:[],blockedUntil:0}; map.set(ip,r);} if(r.blockedUntil>now) return {allowed:false,retryAfter:Math.ceil((r.blockedUntil-now)/1000)}; r.requests=r.requests.filter(t=>now-t<windowMs); if(r.requests.length>=max){r.blockedUntil=now+blockMs; return {allowed:false,retryAfter:Math.ceil(blockMs/1000)};} r.requests.push(now); return {allowed:true,retryAfter:0};};}
 const checkUploadRateLimit=createRateLimiter(60*1000,30,15*60*1000);
 const checkShareTextRateLimit=createRateLimiter(60*1000,30,15*60*1000);
+
+/* --------------------------------
+   Contact and Feedback submissions
+   These endpoints validate user input, optionally verify Turnstile, then
+   forward only the normalized fields to the private Google Apps Script
+   integration. Secrets and form contents are never written to logs.
+------------------------------ */
+const submissionReplayCache = new Map();
+const SUBMISSION_REPLAY_WINDOW_MS = 10 * 60 * 1000;
+const SUBMISSION_MAX_BODY_BYTES = 32 * 1024;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FEEDBACK_CATEGORIES = new Set(["suggestion", "feature", "bug", "ui", "general"]);
+const CONTACT_CATEGORIES = new Set(["general", "support", "bug", "privacy", "security", "other"]);
+const checkFeedbackRateLimit = createRateLimiter(60 * 1000, Number(process.env.FEEDBACK_RATE_LIMIT_MAX || 5), 15 * 60 * 1000);
+const checkContactRateLimit = createRateLimiter(60 * 1000, Number(process.env.CONTACT_RATE_LIMIT_MAX || 5), 15 * 60 * 1000);
+const checkFeedbackAttemptRateLimit = createRateLimiter(60 * 1000, 30, 5 * 60 * 1000);
+const checkContactAttemptRateLimit = createRateLimiter(60 * 1000, 30, 5 * 60 * 1000);
+const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
+
+function requestIp(req) {
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
+
+function cleanSubmissionText(value, { required = false, max = 200 } = {}) {
+  if (typeof value !== "string") return required ? null : "";
+  const normalized = value.trim();
+  if (required && !normalized) return null;
+  if (normalized.length > max) return null;
+  return normalized;
+}
+
+function cleanSubmissionEmail(value, { required = false } = {}) {
+  const normalized = cleanSubmissionText(value, { required, max: 254 });
+  if (normalized === null) return null;
+  if (!normalized) return "";
+  return EMAIL_PATTERN.test(normalized) ? normalized : null;
+}
+
+function validateFeedbackSubmission(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "Invalid request body" };
+  const rating = Number(body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Please choose a rating from 1 to 5" };
+  const category = cleanSubmissionText(body.category, { required: true, max: 32 });
+  if (!category || !FEEDBACK_CATEGORIES.has(category)) return { error: "Please choose a valid feedback category" };
+  const message = cleanSubmissionText(body.message, { required: true, max: 5000 });
+  if (!message) return { error: "Feedback message is required" };
+  const email = cleanSubmissionEmail(body.email);
+  if (email === null) return { error: "Please enter a valid email address" };
+  const name = cleanSubmissionText(body.name, { max: 120 });
+  const tool = cleanSubmissionText(body.tool, { max: 120 });
+  if (name === null || tool === null) return { error: "One or more fields are too long" };
+  return { data: { rating, category, tool, name, email, message } };
+}
+
+function validateContactSubmission(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "Invalid request body" };
+  const name = cleanSubmissionText(body.name, { required: true, max: 120 });
+  const email = cleanSubmissionEmail(body.email, { required: true });
+  const subject = cleanSubmissionText(body.subject, { required: true, max: 200 });
+  const category = cleanSubmissionText(body.category, { required: true, max: 32 });
+  const message = cleanSubmissionText(body.message, { required: true, max: 5000 });
+  if (!name || !subject || !message || !category || email === null || !email) return { error: "Please complete all required fields" };
+  if (!CONTACT_CATEGORIES.has(category)) return { error: "Please choose a valid contact category" };
+  return { data: { name, email, category, subject, message } };
+}
+
+function isLocalDevelopmentRequest(req) {
+  if (process.env.NODE_ENV === "production") return false;
+  const origin = req?.headers?.origin || req?.headers?.referer;
+  // A production deployment may omit NODE_ENV but still require Turnstile.
+  // Only treat origin-less requests as local when verification is not forced.
+  if (!origin) return process.env.REQUIRE_TURNSTILE !== "true";
+  try {
+    const hostname = new URL(origin).hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+async function verifyTurnstileSubmission(token, remoteIp, req) {
+  const localDevelopment = isLocalDevelopmentRequest(req);
+  const production = !localDevelopment && (process.env.NODE_ENV === "production" || process.env.REQUIRE_TURNSTILE === "true");
+  const required = process.env.REQUIRE_TURNSTILE === "true" || production;
+  const secret = localDevelopment
+    ? (process.env.TURNSTILE_TEST_SECRET_KEY || TURNSTILE_TEST_SECRET_KEY)
+    : process.env.TURNSTILE_SECRET_KEY;
+  if (production && (!secret || secret === TURNSTILE_TEST_SECRET_KEY)) {
+    return { ok: false, status: 503, error: "Human verification is not configured" };
+  }
+  if (!secret) {
+    return required
+      ? { ok: false, status: 503, error: "Human verification is not configured" }
+      : { ok: true };
+  }
+  if (typeof token !== "string" || !token.trim()) return { ok: false, status: 400, error: "Please complete the human verification" };
+  try {
+    const body = new URLSearchParams({ secret, response: token.trim() });
+    if (remoteIp && remoteIp !== "unknown") body.set("remoteip", remoteIp);
+    const result = await axios.post("https://challenges.cloudflare.com/turnstile/v0/siteverify", body, {
+      timeout: 5000,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      validateStatus: () => true,
+    });
+    if (result.status >= 200 && result.status < 300 && result.data?.success === true) return { ok: true };
+    return { ok: false, status: 400, error: "Human verification failed" };
+  } catch {
+    return { ok: false, status: 502, error: "Human verification is temporarily unavailable" };
+  }
+}
+
+async function forwardSubmissionToAppsScript(type, data) {
+  const scriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL;
+  const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET;
+  if (!scriptUrl || !secret) {
+    const error = new Error("Google Apps Script integration is not configured");
+    error.code = "APPS_SCRIPT_NOT_CONFIGURED";
+    throw error;
+  }
+  const result = await axios.post(scriptUrl, { secret, type, ...data }, {
+    timeout: 10000,
+    maxRedirects: 5,
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    validateStatus: () => true,
+  });
+  let responseData = result.data;
+  if (typeof responseData === "string") {
+    try { responseData = JSON.parse(responseData); } catch { responseData = null; }
+  }
+  if (result.status < 200 || result.status >= 300 || responseData?.success !== true) {
+    const error = new Error("Google Apps Script rejected the submission");
+    error.code = "APPS_SCRIPT_REJECTED";
+    error.status = result.status;
+    throw error;
+  }
+}
+
+async function handlePublicSubmission(req, res, type, validator, limiter, attemptLimiter) {
+  const ip = requestIp(req);
+  const attemptLimit = attemptLimiter(ip);
+  if (!attemptLimit.allowed) {
+    res.set("Retry-After", String(attemptLimit.retryAfter));
+    return res.status(429).json({ error: "Too many verification attempts. Please try again later.", code: "VERIFICATION_RATE_LIMITED", retryAfter: attemptLimit.retryAfter });
+  }
+  if (Buffer.byteLength(JSON.stringify(req.body || {}), "utf8") > SUBMISSION_MAX_BODY_BYTES) {
+    return res.status(413).json({ error: "Submission is too large", code: "SUBMISSION_TOO_LARGE" });
+  }
+  const validation = validator(req.body);
+  if (validation.error) return res.status(400).json({ error: validation.error, code: "INVALID_SUBMISSION" });
+  const turnstile = await verifyTurnstileSubmission(req.body?.turnstileToken, ip, req);
+  if (!turnstile.ok) return res.status(turnstile.status).json({ error: turnstile.error, code: "TURNSTILE_FAILED" });
+  const limit = limiter(ip);
+  if (!limit.allowed) {
+    res.set("Retry-After", String(limit.retryAfter));
+    return res.status(429).json({ error: "Too many submissions. Please try again later.", code: "SUBMISSION_RATE_LIMITED", retryAfter: limit.retryAfter });
+  }
+
+  const idempotencyHeader = typeof req.get("Idempotency-Key") === "string" ? req.get("Idempotency-Key").trim().slice(0, 200) : "";
+  const contentFingerprint = crypto.createHash("sha256").update(`${type}:${ip}:${JSON.stringify(validation.data)}`).digest("hex");
+  const idempotencyFingerprint = idempotencyHeader
+    ? crypto.createHash("sha256").update(`${type}:${ip}:idempotency:${idempotencyHeader}`).digest("hex")
+    : null;
+  const fingerprints = idempotencyFingerprint ? [contentFingerprint, idempotencyFingerprint] : [contentFingerprint];
+  const now = Date.now();
+  for (const [key, expiresAt] of submissionReplayCache.entries()) if (expiresAt <= now) submissionReplayCache.delete(key);
+  if (fingerprints.some(fingerprint => submissionReplayCache.has(fingerprint))) return res.status(409).json({ error: "This submission was already received", code: "DUPLICATE_SUBMISSION" });
+  fingerprints.forEach(fingerprint => submissionReplayCache.set(fingerprint, now + SUBMISSION_REPLAY_WINDOW_MS));
+
+  try {
+    await forwardSubmissionToAppsScript(type, validation.data);
+    return res.json({ success: true });
+  } catch (error) {
+    fingerprints.forEach(fingerprint => submissionReplayCache.delete(fingerprint));
+    if (error?.code === "APPS_SCRIPT_NOT_CONFIGURED") {
+      return res.status(503).json({ error: "Submission service is not configured", code: "SUBMISSION_SERVICE_UNAVAILABLE" });
+    }
+    return res.status(502).json({ error: "Submission service is temporarily unavailable", code: "SUBMISSION_UPSTREAM_FAILED" });
+  }
+}
+
+app.post("/feedback", (req, res) => handlePublicSubmission(req, res, "feedback", validateFeedbackSubmission, checkFeedbackRateLimit, checkFeedbackAttemptRateLimit));
+app.post("/contact", (req, res) => handlePublicSubmission(req, res, "contact", validateContactSubmission, checkContactRateLimit, checkContactAttemptRateLimit));
+
 const downloadRateLimit = new Map();
 const DOWNLOAD_RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const DOWNLOAD_RATE_LIMIT_MAX_REQUESTS = 20; // 20 requests per minute per IP

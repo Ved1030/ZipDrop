@@ -88,8 +88,13 @@ export default function PrivacyPage() {
         </ul>
 
         <p>
-          ZipDrop has no user accounts, so we do not collect names, email addresses,
-          or passwords from people using the service.
+          ZipDrop has no user accounts, so file sharing does not require a name,
+          email address or password. If you choose to send feedback or contact
+          support, we collect the details you provide in that form (such as your
+          name, email address, category and message) and forward them through our
+          Google Apps Script integration so we can respond and improve the service.
+          We retain those submissions only for as long as needed for support,
+          security and product-improvement purposes.
         </p>
 
         <h2>Where your data is processed</h2>
@@ -109,6 +114,11 @@ export default function PrivacyPage() {
           <li>
             <strong>Private server storage</strong> holds files shared via a code.
             Files are stored on our own server infrastructure, not in a public bucket.
+          </li>
+          <li>
+            <strong>Feedback and contact processing</strong> sends the information
+            you submit on those forms to Google Apps Script for support and feedback
+            handling. It is not used to grant access to shared files.
           </li>
         </ul>
 

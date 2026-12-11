@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Archive, Check, ChevronRight, CloudUpload, Code2, Download, FileImage, FileText, FileType, Gauge, Globe, Laptop, LayoutGrid, Lock, PenLine, RefreshCw, Timer, Upload } from "lucide-react";
+import { ArrowRight, Archive, Check, ChevronRight, CloudUpload, Code2, Download, FileImage, FileText, FileType, LayoutGrid, Lock, PenLine, RefreshCw, Timer, Upload } from "lucide-react";
 import UploadCard from "../components/UploadCard";
 import ReceiveCard from "../components/ReceiveCard";
 import Navbar from "../components/Navbar";
@@ -186,6 +186,7 @@ function HowItWorks() {
 
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const seconds = String(secondsLeft % 60).padStart(2, "0");
+  const demoCharacters = Array.from(demoCode);
 
   return (
     <section
@@ -213,9 +214,8 @@ function HowItWorks() {
               <div className="hiw-card-icon"><Upload size={25} strokeWidth={2.2} aria-hidden="true" /></div>
               <div className="hiw-card-title-wrap"><span className="hiw-step-number">01</span><h3><span className="hiw-heading-line">Upload</span>{" "}<span className="hiw-heading-line">Your Files</span></h3></div>
             </div>
-            <span className="hiw-card-badge">Unlimited Files</span>
           </div>
-          <p className="hiw-card-description">Add any number of files. For transfers up to 1 GB, you can close the website after uploading. For larger transfers, keep the website open until the receiver gets the files.</p>
+          <p className="hiw-card-description">Upload unlimited files. Close the site after uploading up to 1 GB. For larger transfers, keep it open until received.</p>
           <div className="hiw-upload-illustration" aria-hidden="true">
             <CloudUpload className="hiw-cloud" size={42} strokeWidth={1.8} />
             <strong>Drag &amp; drop files here</strong>
@@ -227,11 +227,10 @@ function HowItWorks() {
           <div className="hiw-card-header">
             <div className="hiw-card-leading">
               <div className="hiw-card-icon"><Code2 size={25} strokeWidth={2.2} aria-hidden="true" /></div>
-              <div className="hiw-card-title-wrap"><span className="hiw-step-number">02</span><h3><span className="hiw-heading-line">Get a 4-</span>{" "}<span className="hiw-heading-line">Character Code</span></h3></div>
+              <div className="hiw-card-title-wrap"><span className="hiw-step-number">02</span><h3><span className="hiw-heading-line">Get a 4-</span><span className="hiw-heading-line">Character Code</span></h3></div>
             </div>
-            <span className="hiw-card-badge"><RefreshCw size={14} /> New Code</span>
           </div>
-          <p className="hiw-card-description">ZipDrop generates a four-character code that you can share with the receiver.</p>
+          <p className="hiw-card-description">Get a 4-character code to share with the receiver.</p>
           <div className="hiw-code-illustration" aria-live="polite">
             <div className="hiw-code-row"><strong>{demoCode}</strong><span className="hiw-code-divider" /><span className="hiw-countdown"><Timer size={25} /> {minutes}:{seconds}</span></div>
             <div className="hiw-secure-note"><Lock size={20} /> <strong>Secure &amp; Encrypted Transfer</strong></div>
@@ -244,12 +243,20 @@ function HowItWorks() {
               <div className="hiw-card-icon"><Download size={25} strokeWidth={2.2} aria-hidden="true" /></div>
               <div className="hiw-card-title-wrap"><span className="hiw-step-number">03</span><h3><span className="hiw-heading-line">Enter</span>{" "}<span className="hiw-heading-line">Code to Receive</span></h3></div>
             </div>
-            <span className="hiw-card-badge">Any Browser</span>
           </div>
-          <p className="hiw-card-description">Open ZipDrop on another device and enter the four-character code. No login or app installation required.</p>
+          <p className="hiw-card-description">Open ZipDrop on another device and enter the 4-character code.</p>
           <div className="hiw-devices-illustration" aria-hidden="true">
-            <div className="hiw-laptop"><div className="hiw-screen"><span>{demoCode}</span></div><div className="hiw-laptop-base" /></div>
-            <div className="hiw-phone"><span>{demoCode}</span><Check className="hiw-checkmark" size={17} /></div>
+            <div className="hiw-device-backdrop" />
+            <div className="hiw-laptop">
+              <div className="hiw-browser-bar"><span className="hiw-browser-dot hiw-browser-dot-red" /><span className="hiw-browser-dot hiw-browser-dot-yellow" /><span className="hiw-browser-dot hiw-browser-dot-green" /></div>
+              <div className="hiw-screen"><strong>Enter Code</strong><span className="hiw-code-boxes">{demoCharacters.map((character, index) => <span key={`laptop-${character}-${index}`}>{character}</span>)}</span></div>
+              <div className="hiw-laptop-base"><span /><span /><span /></div>
+            </div>
+            <div className="hiw-phone">
+              <div className="hiw-phone-speaker" />
+              <div className="hiw-phone-screen"><strong>Enter Code</strong><span className="hiw-code-boxes">{demoCharacters.map((character, index) => <span key={`phone-${character}-${index}`}>{character}</span>)}</span></div>
+              <span className="hiw-device-check"><Check size={18} /></span>
+            </div>
           </div>
         </article>
 
@@ -259,9 +266,8 @@ function HowItWorks() {
               <div className="hiw-card-icon"><LayoutGrid size={25} strokeWidth={2.2} aria-hidden="true" /></div>
               <div className="hiw-card-title-wrap"><span className="hiw-step-number">04</span><h3><span className="hiw-heading-line">Receive</span>{" "}<span className="hiw-heading-line">&amp; Do More</span></h3></div>
             </div>
-            <span className="hiw-card-badge">All-in-One Tools</span>
           </div>
-          <p className="hiw-card-description">Receive your files, then compress, convert, edit or manage them with ZipDrop’s online tools.</p>
+          <p className="hiw-card-description">Receive your files, then compress, convert, edit or manage them.</p>
           <div className="hiw-folder-illustration" aria-hidden="true"><div className="hiw-folder-back" /><div className="hiw-folder-tab" /><div className="hiw-folder-front"><Check size={30} /></div></div>
           <div className="hiw-tool-links">
             <Link href="/compression" aria-label="Compress files"><span className="hiw-tool-icon hiw-tool-compress"><Archive size={22} /></span><small>Compress</small></Link>
@@ -274,43 +280,6 @@ function HowItWorks() {
         <span className="hiw-arrow hiw-arrow-1" aria-hidden="true"><ArrowRight size={23} /></span>
         <span className="hiw-arrow hiw-arrow-2" aria-hidden="true"><ArrowRight size={23} /></span>
         <span className="hiw-arrow hiw-arrow-3" aria-hidden="true"><ArrowRight size={23} /></span>
-      </div>
-    </section>
-  );
-}
-
-/* ─── BENEFITS STRIP ────────────────────── */
-
-const BENEFITS = [
-  { title: "Fast Transfer", desc: "Share files with a 4-character code instead of an account.", icon: Gauge },
-  { title: "No Sign-up", desc: "Use available features without creating an account.", icon: Lock },
-  { title: "Works Across Networks", desc: "Files are retrieved over the internet, not just the same Wi-Fi.", icon: Globe },
-  { title: "Cross-Device", desc: "Works across supported phones, tablets and computers.", icon: Laptop },
-];
-
-function BenefitsStrip() {
-  return (
-    <section
-      id="benefits"
-      style={{
-        width: "100%",
-        maxWidth: "1280px",
-        padding: "clamp(24px, 3.5vh, 32px) 24px",
-        animation: "fadeInUp 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both",
-      }}
-    >
-      <div className="benefits-strip">
-        {BENEFITS.map(({ title, desc, icon: Icon }) => (
-          <div key={title} className="benefit-item" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            <div className="benefit-icon" style={{ color: "var(--primary-teal)" }}>
-              <Icon size={24} strokeWidth={2} aria-hidden="true" />
-            </div>
-            <div className="benefit-content">
-              <p className="benefit-title" style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)" }}>{title}</p>
-              <p className="benefit-desc" style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.6 }}>{desc}</p>
-            </div>
-          </div>
-        ))}
       </div>
     </section>
   );
@@ -511,9 +480,6 @@ export default function Home() {
 
         {/* ── HOW IT WORKS ── */}
         <HowItWorks />
-
-        {/* ── BENEFITS STRIP ── */}
-        <BenefitsStrip />
 
         {/* ── TOOL CATEGORIES ── */}
         <ToolCategories />

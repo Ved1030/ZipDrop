@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
 import {
   FileText,
   FileType,
@@ -14,32 +13,6 @@ import {
   Merge,
   QrCode,
 } from "lucide-react";
-
-const RECENT_KEY = "zd_recent_tools";
-const MAX_RECENT = 4;
-
-function getRecent(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(RECENT_KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.filter((id) => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveRecent(id: string) {
-  if (typeof window === "undefined") return;
-  try {
-    let arr = getRecent();
-    arr = [id, ...arr.filter((existing) => existing !== id)].slice(0, MAX_RECENT);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(arr));
-  } catch {
-    /* ignore storage errors */
-  }
-}
 
 const POPULAR_TOOLS = [
   {
@@ -153,17 +126,6 @@ const POPULAR_TOOLS = [
 ];
 
 export default function PopularTools() {
-  const [recent, setRecent] = useState<string[]>([]);
-
-  useEffect(() => {
-    setRecent(getRecent());
-  }, []);
-
-  const handleToolClick = useCallback((id: string) => {
-    saveRecent(id);
-    setRecent(getRecent());
-  }, []);
-
   return (
     <section
       id="popular-tools"
@@ -174,63 +136,6 @@ export default function PopularTools() {
         animation: "fadeInUp 0.8s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both",
       }}
     >
-      {recent.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            overflowX: "auto",
-            paddingBottom: "14px",
-            marginBottom: "18px",
-            WebkitOverflowScrolling: "touch",
-            scrollbarWidth: "none",
-            msOverflowStyle: "none",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "12px",
-              fontWeight: 700,
-              color: "var(--text-secondary)",
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              flex: "0 0 auto",
-            }}
-          >
-            Recently used
-          </span>
-          {recent.map((id) => {
-            const tool = POPULAR_TOOLS.find((t) => t.id === id);
-            if (!tool) return null;
-            return (
-              <Link
-                key={id}
-                href={tool.href}
-                onClick={() => handleToolClick(id)}
-                style={{
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  flex: "0 0 auto",
-                  padding: "8px 14px",
-                  borderRadius: "999px",
-                  background: "var(--teal-light)",
-                  border: "1px solid rgba(7,140,145,0.35)",
-                  color: "var(--primary-teal)",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {tool.name}
-              </Link>
-            );
-          })}
-        </div>
-      )}
-
       <div
         style={{
           textAlign: "center",
@@ -257,7 +162,7 @@ export default function PopularTools() {
             lineHeight: 1.7,
           }}
         >
-          Use ZipDrop tools at www.getzipdrop.com to convert files, compress PDFs and images, share files, and remove backgrounds — no account required.
+          Discover our most popular tools to convert, compress, edit and manage your files online. Simple, convenient and ready to use — no sign-up required.
         </p>
       </div>
 
@@ -266,7 +171,6 @@ export default function PopularTools() {
           <Link
             key={tool.id}
             href={tool.href}
-            onClick={() => handleToolClick(tool.id)}
             style={{
               textDecoration: "none",
               color: "inherit",
@@ -274,38 +178,18 @@ export default function PopularTools() {
             }}
           >
             <div className="tool-category-card-new">
-              <div className="tool-category-icon-new" style={{ color: tool.iconColor }}>
-                <tool.icon size={26} strokeWidth={2} aria-hidden="true" />
-              </div>
-              <h3 className="tool-category-title-new">{tool.name}</h3>
-              <p className="tool-category-desc-new">{tool.description}</p>
-              <div className="tool-category-arrow-new">
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 20,
-                    height: 20,
-                    color: "var(--primary-teal)",
-                    transition: "transform 200ms ease, color 200ms ease",
-                    opacity: 0.6,
-                  }}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
+              <div className="tool-category-card-top">
+                <div className="tool-category-icon-new" style={{ color: tool.iconColor, background: tool.iconBg }}>
+                  <tool.icon size={24} strokeWidth={2} aria-hidden="true" />
+                </div>
+                <h3 className="tool-category-title-new">{tool.name}</h3>
+                <div className="tool-category-arrow-new" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
-                </span>
+                </div>
               </div>
+              <p className="tool-category-desc-new">{tool.description}</p>
             </div>
           </Link>
         ))}

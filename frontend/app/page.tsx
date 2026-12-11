@@ -284,6 +284,7 @@ const TOOL_CATEGORIES = SHARED_TOOL_CATEGORIES.map((category) => ({
     : category.description,
   icon: category.icon,
   color: category.iconColor,
+  bg: category.iconBg,
   href: category.viewAllHref,
 }));
 
@@ -342,21 +343,16 @@ function ToolCategories() {
             }}
           >
             <div className="tool-category-card-new">
-              {/* Icon */}
-              <div className="tool-category-icon-new" style={{ color: cat.color }}>
-                <cat.icon size={26} strokeWidth={2} aria-hidden="true" />
+              <div className="tool-category-card-top">
+                <div className="tool-category-icon-new" style={{ color: cat.color, background: cat.bg }}>
+                  <cat.icon size={24} strokeWidth={2} aria-hidden="true" />
+                </div>
+                <h3 className="tool-category-title-new">{cat.title}</h3>
+                <div className="tool-category-arrow-new" aria-hidden="true">
+                  <ChevronRight size={20} strokeWidth={2.5} />
+                </div>
               </div>
-
-              {/* Title */}
-              <h3 className="tool-category-title-new">{cat.title}</h3>
-
-              {/* Description */}
               <p className="tool-category-desc-new">{cat.desc}</p>
-
-              {/* Arrow at bottom-right */}
-              <div className="tool-category-arrow-new">
-                <ChevronRight size={20} strokeWidth={2.5} />
-              </div>
             </div>
           </Link>
         ))}

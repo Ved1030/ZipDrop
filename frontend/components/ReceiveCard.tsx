@@ -186,7 +186,7 @@ export default function ReceiveCard() {
             <span style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1 }}>Enter a code to retrieve</span>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "5px", padding: "5px 10px", borderRadius: "20px", background: "var(--blue-light)", border: "1px solid rgba(22, 141, 187, 0.20)", color: "var(--secondary-blue)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase" as const }}>Code Access</div>
+        <div style={{ display: "flex", alignItems: "center", gap: "5px", padding: "5px 10px", borderRadius: "20px", background: "var(--blue-light)", border: "1px solid rgba(22, 141, 187, 0.20)", color: "var(--secondary-blue)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase" as const, whiteSpace: "nowrap" }}>Secure</div>
       </div>
       <div className="divider" />
       <p style={{ fontSize: "13px", color: "var(--text-secondary)", textAlign: "center", lineHeight: 1.6, margin: 0 }}>Enter the <strong style={{ color: "var(--text-primary)", fontWeight: 700 }}>4-character code</strong> from the sender</p>

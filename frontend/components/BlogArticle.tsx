@@ -3,6 +3,14 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeftRight,
+  FileCheck2,
+  FileText,
+  Image as ImageIcon,
+} from "lucide-react";
 import { SITE_URL } from "@/lib/site";
 import { 
   blogMetadata, 
@@ -46,6 +54,24 @@ function getIntroText(intro: ReactNode): string {
   }
   return "";
 }
+
+const ARTICLE_ICONS = {
+  share: ArrowLeftRight,
+  convert: FileText,
+  compress: Archive,
+  pdf: FileCheck2,
+  image: ImageIcon,
+  zip: ArchiveRestore,
+} as const;
+
+const ARTICLE_ICON_STYLES = {
+  share: { background: "var(--teal-light)", color: "var(--primary-teal)" },
+  convert: { background: "var(--blue-light)", color: "#3189D5" },
+  compress: { background: "var(--orange-light)", color: "var(--orange-highlight)" },
+  pdf: { background: "#FCECEF", color: "#D45B67" },
+  image: { background: "var(--purple-light)", color: "var(--purple-highlight)" },
+  zip: { background: "var(--green-light)", color: "var(--green-highlight)" },
+} as const;
 
 type Props = {
   meta: BlogMeta;
@@ -176,6 +202,9 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
       />
 
       <article className={styles.content}>
+        <Link className={styles.backLink} href="/blog">
+          ← Back to guides
+        </Link>
         <nav className="zd-article-breadcrumb" aria-label="Breadcrumb">
           <ol>
             <li>
@@ -190,6 +219,14 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
           </ol>
         </nav>
         <header>
+          {meta.icon && (() => {
+            const Icon = ARTICLE_ICONS[meta.icon];
+            return (
+              <div className={styles.categoryIcon} style={ARTICLE_ICON_STYLES[meta.icon]} aria-hidden="true">
+                <Icon size={24} strokeWidth={2} />
+              </div>
+            );
+          })()}
           {meta.category && (
             <p className={styles.category}>{meta.category}</p>
           )}
@@ -241,15 +278,16 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
         {related.length > 0 && (
           <>
             <h2 id="related">Related reading</h2>
-            <ul className={styles.related}>
+            <div className={styles.relatedGrid}>
               {related.map((r) => (
-                <li key={r.href}>
-                  <a className="zd-blog-link" href={r.href}>
+                <a key={r.href} className={styles.relatedCard} href={r.href}>
+                  <span className={styles.relatedCardLabel}>Guide</span>
+                  <span className="zd-blog-link">
                     {r.label}
-                  </a>
-                </li>
+                  </span>
+                </a>
               ))}
-            </ul>
+            </div>
           </>
         )}
       </article>

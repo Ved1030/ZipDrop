@@ -12,6 +12,8 @@ export type BlogMeta = {
   modified: string;
   /** Article category shown in the header and used in structured data. */
   category?: string;
+  /** Optional pastel icon used by the guide header. */
+  icon?: "share" | "convert" | "compress" | "pdf" | "image" | "zip";
   /** Estimated reading time in minutes, at roughly 200 words per minute. */
   readingTime?: number;
   /** Article-specific keywords for the metadata keywords field. */
@@ -98,15 +100,6 @@ export function blogMetadata(meta: BlogMeta) {
       images: ["/og-image.png"],
     },
   };
-}
-
-function JsonLd({ data }: { data: object }) {
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
 }
 
 export function Faq({ items }: { items: FaqItem[] }) {

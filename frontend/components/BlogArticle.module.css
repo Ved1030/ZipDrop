@@ -157,9 +157,37 @@
   margin-top: 28px;
 }
 
-.related {
-  list-style: none;
-  padding-left: 0;
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.relatedCard {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 92px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  text-decoration: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.relatedCard:hover {
+  border-color: var(--primary-teal);
+  box-shadow: 0 5px 16px rgba(7, 140, 145, 0.1);
+}
+
+.relatedCardLabel {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* Sidebar styles */
@@ -169,6 +197,31 @@
 
 .content {
   max-width: 800px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  color: var(--primary-teal);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.categoryIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 14px;
 }
 
 .sidebarToc {
@@ -334,5 +387,9 @@
     position: static;
     max-height: none;
     margin-bottom: 24px;
+  }
+
+  .relatedGrid {
+    grid-template-columns: 1fr;
   }
 }

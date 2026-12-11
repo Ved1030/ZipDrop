@@ -66,7 +66,7 @@ export default function UploadCard() {
             <p style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>Upload files or text and get a 4-character code</p>
           </div>
         </div>
-        <span className="badge"><span className="badge-dot" />No Login</span>
+        <span className="badge" style={{ whiteSpace: "nowrap" }}><span className="badge-dot" />No Login</span>
       </div>
 
       <div className="divider" />

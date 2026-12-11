@@ -72,6 +72,16 @@ export default function WhatCanYouDo() {
         >
           Everything You Need to Work with Files
         </h2>
+        <p
+          style={{
+            fontSize: "clamp(15px, 1.6vw, 16px)",
+            color: "var(--text-secondary)",
+            lineHeight: 1.7,
+            margin: 0,
+          }}
+        >
+          From sharing files across devices to converting documents, compressing files and editing images, ZipDrop brings your everyday file essentials together in one place.
+        </p>
       </div>
 
       <div

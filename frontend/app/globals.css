@@ -756,13 +756,22 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 26px 24px;
+  min-height: 184px;
+  padding: 20px;
   position: relative;
   background: #FFFFFF;
   border: 1px solid #E5EBEF;
   border-radius: 18px;
   box-shadow: 0 1px 2px rgba(32, 43, 54, 0.04), 0 4px 12px rgba(32, 43, 54, 0.04);
   transition: all 200ms ease;
+}
+
+.tool-category-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 16px;
 }
 
 .tool-category-card-new:hover {
@@ -775,7 +784,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 18px;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
   transition: color 200ms ease;
 }
 
@@ -784,11 +796,13 @@ body {
 }
 
 .tool-category-title-new {
+  flex: 1;
+  min-width: 0;
   font-size: 17.5px;
   font-weight: 600;
   color: #263442;
   line-height: 1.3;
-  margin: 0 0 8px 0;
+  margin: 0;
 }
 
 .tool-category-desc-new {
@@ -798,6 +812,8 @@ body {
   line-height: 1.6;
   margin: 0;
   flex: 1;
+  width: 100%;
+  padding-right: 4px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -805,9 +821,7 @@ body {
 }
 
 .tool-category-arrow-new {
-  position: absolute;
-  bottom: 24px;
-  right: 24px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -815,13 +829,92 @@ body {
   height: 20px;
   color: var(--primary-teal);
   transition: transform 200ms ease, color 200ms ease;
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .tool-category-card-new:hover .tool-category-arrow-new {
   transform: translateX(4px);
   opacity: 1;
   color: var(--primary-teal);
+}
+
+@media (min-width: 1024px) {
+  .zd-hero-links {
+    display: none !important;
+    margin: 0 !important;
+    max-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* Homepage guide cards use the same icon/title/arrow structure as tool cards. */
+.guide-card-new {
+  display: flex;
+  flex-direction: column;
+  min-height: 184px;
+  height: 100%;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e5ebef;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(32, 43, 54, 0.04), 0 4px 12px rgba(32, 43, 54, 0.04);
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+.guide-card-new:hover {
+  border-color: rgba(7, 140, 145, 0.35);
+  box-shadow: 0 4px 20px rgba(32, 43, 54, 0.08);
+  transform: translateY(-2px);
+}
+.guide-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 16px;
+}
+.guide-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+}
+.guide-card-top h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.guide-card-arrow {
+  flex: 0 0 auto;
+  color: var(--primary-teal);
+  opacity: 0.75;
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+.guide-card-new:hover .guide-card-arrow {
+  opacity: 1;
+  transform: translateX(4px);
+}
+.guide-card-description {
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.guide-card-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 16px;
+  color: var(--primary-teal);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* === TOOL CATEGORIES RESPONSIVE === */
@@ -3445,7 +3538,7 @@ a, button, input, select, textarea {
     box-shadow: 0 -4px 12px rgba(0,0,0,0.06) !important;
   }
 
-  /* recently used chips row */
+  /* tool information card */
   .zd-about-tool {
     margin: 24px 16px 8px;
   }
@@ -3512,23 +3605,60 @@ a, button, input, select, textarea {
   .zd-tool-options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
 }
 
-/* === RECENTLY USED CHIPS ROW === */
-.zd-recent-chips {
+
+/* Guides & Resources index */
+.zd-guides-controls {
+  display: grid;
+  gap: 16px;
+  margin: 0 auto 16px;
+  padding: 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.zd-guides-search {
   display: flex;
   align-items: center;
   gap: 10px;
-  overflow-x: auto;
-  padding: 0 16px 12px;
-  margin-bottom: 14px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--text-muted);
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
-.zd-recent-chips::-webkit-scrollbar { display: none; }
-.zd-recent-chip-label {
-  font-size: 12px;
-  font-weight: 700;
+.zd-guides-search:focus-within { border-color: var(--primary-teal); box-shadow: 0 0 0 3px rgba(7, 140, 145, 0.12); }
+.zd-guides-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+.zd-guides-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.zd-guides-filter button {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
   color: var(--text-secondary);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  flex: 0 0 auto;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
+.zd-guides-filter button:hover,
+.zd-guides-filter button.active { border-color: var(--primary-teal); background: var(--teal-light); color: var(--primary-teal); }
+.zd-guides-count { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; }
+.zd-guides-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.zd-guides-grid .zd-blog-card { min-height: 220px; }
+.zd-blog-card-meta { display: inline-flex; align-items: center; gap: 6px; }
+.zd-guides-empty { padding: 42px 20px; border: 1px dashed var(--border); border-radius: 16px; text-align: center; color: var(--text-secondary); }
+.zd-guides-empty h2 { margin: 0 0 8px; color: var(--text-primary); font-size: 20px; }
+.zd-guides-empty p { margin: 0; }
+.zd-guides-anchor-list { display: none; }
+@media (max-width: 1023px) { .zd-guides-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .zd-guides-grid { grid-template-columns: minmax(0, 1fr); } .zd-guides-controls { padding: 14px; } }

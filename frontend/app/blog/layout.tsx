@@ -3,11 +3,11 @@ import Navbar from "@/components/Navbar";
 import { toolMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = toolMetadata({
-  title: "ZipDrop Blog – File Sharing Guides, Tool Comparisons & Tips",
-  description: "Guides, comparisons, and tips for sharing files, converting documents, compressing images, and managing your files online with ZipDrop.",
+  title: "ZipDrop Guides & Resources – File Sharing, PDF & Image Help",
+  description: "Practical guides for sharing files, converting documents, compressing images, managing PDFs and working with ZIP archives online.",
   path: "/blog",
   keywords: [
-    "zipdrop blog",
+    "zipdrop guides",
     "file sharing guides",
     "file conversion guides",
     "pdf compression guide",

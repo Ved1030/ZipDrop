@@ -215,7 +215,7 @@ function HowItWorks() {
               <div className="hiw-card-title-wrap"><span className="hiw-step-number">01</span><h3><span className="hiw-heading-line">Upload</span>{" "}<span className="hiw-heading-line">Your Files</span></h3></div>
             </div>
           </div>
-          <p className="hiw-card-description">Upload unlimited files. Close the site after uploading up to 1 GB. For larger transfers, keep it open until received.</p>
+          <p className="hiw-card-description">Upload unlimited files. Up to 1 GB, close after uploading. For larger transfers, stay connected until received.</p>
           <div className="hiw-upload-illustration" aria-hidden="true">
             <CloudUpload className="hiw-cloud" size={42} strokeWidth={1.8} />
             <strong>Drag &amp; drop files here</strong>

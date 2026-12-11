@@ -96,9 +96,9 @@ export default function Page() {
         account is required. Shares expire after 15 minutes, and scheduled cleanup removes the stored content.
         Supported documents can be opened in a browser-based editor; the edited
         copy can be shared with a new code. Read more about{" "}
-        <a className="zd-blog-link" href="/blog/zipdrop-vs-online-clipboard">
+        <Link className="zd-blog-link" href="/blog/zipdrop-vs-online-clipboard">
           how it compares to Online Clipboard
-        </a>
+        </Link>
         .
       </p>
 
@@ -118,9 +118,9 @@ export default function Page() {
         — no code, no upload to the internet. That is faster on a home Wi-Fi, but
         it stops working when the two devices are not on the same network, which
         is the exact case where an online clipboard is needed. See the{" "}
-        <a className="zd-blog-link" href="/blog/snapdrop-alternative">
+        <Link className="zd-blog-link" href="/blog/snapdrop-alternative">
           Snapdrop alternative guide
-        </a>{" "}
+        </Link>{" "}
         for the trade-offs.
       </p>
 

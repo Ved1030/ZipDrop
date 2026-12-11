@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownToLine, Code2, Gauge, Globe, Laptop, Lock, Upload, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Archive, Check, ChevronRight, CloudUpload, Code2, Download, FileImage, FileText, FileType, Gauge, Globe, Laptop, LayoutGrid, Lock, PenLine, RefreshCw, Timer, Upload } from "lucide-react";
 import UploadCard from "../components/UploadCard";
 import ReceiveCard from "../components/ReceiveCard";
 import Navbar from "../components/Navbar";
@@ -164,34 +165,28 @@ function ShareReceivePanels() {
 
 /* ─── HOW IT WORKS ──────────────────────── */
 
-const HOW_STEPS = [
-  {
-    step: "01",
-    title: "Upload or Select",
-    desc: "Drop files, paste text, or choose a conversion tool.",
-    icon: Upload,
-    bg: "var(--green-light)",
-    color: "var(--green-highlight)",
-  },
-  {
-    step: "02",
-    title: "Get Code or Convert",
-    desc: "Receive a 4-character share code or start the conversion.",
-    icon: Code2,
-    bg: "var(--blue-light)",
-    color: "var(--secondary-blue)",
-  },
-  {
-    step: "03",
-    title: "Receive, Edit, Download",
-    desc: "Enter the code on any device to get files, edit documents, or download converted results.",
-    icon: ArrowDownToLine,
-    bg: "var(--purple-light)",
-    color: "var(--purple-highlight)",
-  },
-];
-
 function HowItWorks() {
+  const [demoCode, setDemoCode] = useState("6XJA");
+  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSecondsLeft((seconds) => {
+        if (seconds <= 1) {
+          const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+          const nextCode = Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
+          setDemoCode(nextCode);
+          return 15 * 60;
+        }
+        return seconds - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+  const seconds = String(secondsLeft % 60).padStart(2, "0");
+
   return (
     <section
       id="how-it-works"
@@ -211,25 +206,74 @@ function HowItWorks() {
         How ZipDrop Works
       </h2>
 
-      <div className="hiw-steps">
-        {HOW_STEPS.map(({ step, title, desc, icon: Icon, bg, color }) => (
-          <div key={step} className="glass-card hiw-step" style={{ animationDelay: `${parseInt(step) * 80}ms` }}>
-            <div className="hiw-icon" style={{ background: bg, color }}>
-              <Icon size={24} strokeWidth={2} aria-hidden="true" />
+      <div className="hiw-grid">
+        <article className="hiw-card hiw-card-upload">
+          <div className="hiw-card-header">
+            <div className="hiw-card-leading">
+              <div className="hiw-card-icon"><Upload size={25} strokeWidth={2.2} aria-hidden="true" /></div>
+              <div className="hiw-card-title-wrap"><span className="hiw-step-number">01</span><h3><span className="hiw-heading-line">Upload</span>{" "}<span className="hiw-heading-line">Your Files</span></h3></div>
             </div>
-            <div className="hiw-body">
-              <span className="hiw-badge" style={{ background: bg, color }}>
-                {step}
-              </span>
-              <h3 style={{ fontSize: "17px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
-                {title}
-              </h3>
-              <p style={{ fontSize: "14px", color: "var(--text-secondary)", lineHeight: 1.6, margin: 0 }}>
-                {desc}
-              </p>
-            </div>
+            <span className="hiw-card-badge">Unlimited Files</span>
           </div>
-        ))}
+          <p className="hiw-card-description">Add any number of files. For transfers up to 1 GB, you can close the website after uploading. For larger transfers, keep the website open until the receiver gets the files.</p>
+          <div className="hiw-upload-illustration" aria-hidden="true">
+            <CloudUpload className="hiw-cloud" size={42} strokeWidth={1.8} />
+            <strong>Drag &amp; drop files here</strong>
+            <div className="hiw-file-icons"><span className="hiw-file-image"><FileImage size={24} /></span><span className="hiw-file-pdf"><FileText size={24} /></span><span className="hiw-file-word"><FileType size={24} /></span><span className="hiw-file-image hiw-file-image-alt"><FileImage size={24} /></span></div>
+          </div>
+        </article>
+
+        <article className="hiw-card hiw-card-code">
+          <div className="hiw-card-header">
+            <div className="hiw-card-leading">
+              <div className="hiw-card-icon"><Code2 size={25} strokeWidth={2.2} aria-hidden="true" /></div>
+              <div className="hiw-card-title-wrap"><span className="hiw-step-number">02</span><h3><span className="hiw-heading-line">Get a 4-</span>{" "}<span className="hiw-heading-line">Character Code</span></h3></div>
+            </div>
+            <span className="hiw-card-badge"><RefreshCw size={14} /> New Code</span>
+          </div>
+          <p className="hiw-card-description">ZipDrop generates a four-character code that you can share with the receiver.</p>
+          <div className="hiw-code-illustration" aria-live="polite">
+            <div className="hiw-code-row"><strong>{demoCode}</strong><span className="hiw-code-divider" /><span className="hiw-countdown"><Timer size={25} /> {minutes}:{seconds}</span></div>
+            <div className="hiw-secure-note"><Lock size={20} /> <strong>Secure &amp; Encrypted Transfer</strong></div>
+          </div>
+        </article>
+
+        <article className="hiw-card hiw-card-receive">
+          <div className="hiw-card-header">
+            <div className="hiw-card-leading">
+              <div className="hiw-card-icon"><Download size={25} strokeWidth={2.2} aria-hidden="true" /></div>
+              <div className="hiw-card-title-wrap"><span className="hiw-step-number">03</span><h3><span className="hiw-heading-line">Enter</span>{" "}<span className="hiw-heading-line">Code to Receive</span></h3></div>
+            </div>
+            <span className="hiw-card-badge">Any Browser</span>
+          </div>
+          <p className="hiw-card-description">Open ZipDrop on another device and enter the four-character code. No login or app installation required.</p>
+          <div className="hiw-devices-illustration" aria-hidden="true">
+            <div className="hiw-laptop"><div className="hiw-screen"><span>{demoCode}</span></div><div className="hiw-laptop-base" /></div>
+            <div className="hiw-phone"><span>{demoCode}</span><Check className="hiw-checkmark" size={17} /></div>
+          </div>
+        </article>
+
+        <article className="hiw-card hiw-card-tools">
+          <div className="hiw-card-header">
+            <div className="hiw-card-leading">
+              <div className="hiw-card-icon"><LayoutGrid size={25} strokeWidth={2.2} aria-hidden="true" /></div>
+              <div className="hiw-card-title-wrap"><span className="hiw-step-number">04</span><h3><span className="hiw-heading-line">Receive</span>{" "}<span className="hiw-heading-line">&amp; Do More</span></h3></div>
+            </div>
+            <span className="hiw-card-badge">All-in-One Tools</span>
+          </div>
+          <p className="hiw-card-description">Receive your files, then compress, convert, edit or manage them with ZipDrop’s online tools.</p>
+          <div className="hiw-folder-illustration" aria-hidden="true"><div className="hiw-folder-back" /><div className="hiw-folder-tab" /><div className="hiw-folder-front"><Check size={30} /></div></div>
+          <div className="hiw-tool-links">
+            <Link href="/compression" aria-label="Compress files"><span className="hiw-tool-icon hiw-tool-compress"><Archive size={22} /></span><small>Compress</small></Link>
+            <Link href="/conversion" aria-label="Convert files"><span className="hiw-tool-icon hiw-tool-convert"><RefreshCw size={22} /></span><small>Convert</small></Link>
+            <Link href="/image-tools/editor" aria-label="Edit files"><span className="hiw-tool-icon hiw-tool-edit"><PenLine size={22} /></span><small>Edit</small></Link>
+            <Link href="/utility-tools" aria-label="More tools"><span className="hiw-tool-icon hiw-tool-more"><LayoutGrid size={22} /></span><small>More</small></Link>
+          </div>
+        </article>
+
+        <span className="hiw-arrow hiw-arrow-1" aria-hidden="true"><ArrowRight size={23} /></span>
+        <span className="hiw-arrow hiw-arrow-2" aria-hidden="true"><ArrowRight size={23} /></span>
+        <span className="hiw-arrow hiw-arrow-3" aria-hidden="true"><ArrowRight size={23} /></span>
       </div>
     </section>
   );

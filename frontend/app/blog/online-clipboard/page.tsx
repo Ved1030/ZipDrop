@@ -177,9 +177,9 @@ export default function Page() {
         Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Shares expire after 15 minutes and are removed by scheduled cleanup. Avoid
         sending passwords or account credentials to other people, and do not
         post your code in public chat while it is still active. Check the{" "}
-        <a className="zd-blog-link" href="/privacy">
+        <Link className="zd-blog-link" href="/privacy">
           Privacy Policy
-        </a>{" "}
+        </Link>{" "}
         for exactly what is stored.
       </p>
       <Table

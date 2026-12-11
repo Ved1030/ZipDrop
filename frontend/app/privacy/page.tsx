@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
@@ -206,7 +207,7 @@ export default function PrivacyPage() {
           We may disclose information if required by law, to respond to a valid
           legal request, to investigate misuse, or to protect the safety and rights
           of others. Misuse reports are handled as described on the{" "}
-          <a href="/contact">Contact page</a>.
+          <Link href="/contact">Contact page</Link>.
         </p>
 
         <h2>Children</h2>
@@ -238,7 +239,7 @@ export default function PrivacyPage() {
         <p>
           Questions about this policy can be sent to{" "}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. You can also read
-          more <a href="/about">about ZipDrop</a>.
+          more <Link href="/about">about ZipDrop</Link>.
         </p>
       </PageShell>
     </>

@@ -60,3 +60,7 @@ tools/pdf-bench/outputs/
 tools/pdf-bench/results.csv
 tools/pdf-bench/results.md
 tools/pdf-bench/profile_report.md
+# Temporary build files and dependency backups
+.cf-tmp/
+node_modules.partial*/
+

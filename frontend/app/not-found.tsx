@@ -280,9 +280,9 @@ export default function NotFound() {
             If you followed a link from another site, it may be outdated.
             <br />
             Try searching for the tool you need above, or{" "}
-            <a href="/contact" style={{ color: "var(--primary-teal)", textDecoration: "underline" }}>
+            <Link href="/contact" style={{ color: "var(--primary-teal)", textDecoration: "underline" }}>
               contact us
-            </a>
+            </Link>
             {" "}and we&apos;ll help you find it.
           </p>
         </div>

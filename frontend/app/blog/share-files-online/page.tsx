@@ -196,16 +196,16 @@ export default function Page() {
         <h2 className="text-2xl font-semibold mb-4">Related Articles</h2>
         <ul className="space-y-2">
           <li>
-            <a href="/blog/send-large-files-online" className="zd-blog-link">Best Way to Send Large Files Online</a>
+            <Link href="/blog/send-large-files-online" className="zd-blog-link">Best Way to Send Large Files Online</Link>
           </li>
           <li>
-            <a href="/blog/share-files-without-login" className="zd-blog-link">How to Share Files Without Login or Registration</a>
+            <Link href="/blog/share-files-without-login" className="zd-blog-link">How to Share Files Without Login or Registration</Link>
           </li>
           <li>
-            <a href="/blog/snapdrop-alternative" className="zd-blog-link">SnapDrop Alternative for Cross-Device File Sharing</a>
+            <Link href="/blog/snapdrop-alternative" className="zd-blog-link">SnapDrop Alternative for Cross-Device File Sharing</Link>
           </li>
           <li>
-            <a href="/blog/wetransfer-alternative" className="zd-blog-link">WeTransfer Alternative for Fast File Transfers</a>
+            <Link href="/blog/wetransfer-alternative" className="zd-blog-link">WeTransfer Alternative for Fast File Transfers</Link>
           </li>
         </ul>
       </div>

@@ -73,9 +73,9 @@ export default function Page() {
       <h2>Frequently asked questions</h2>
       {FAQ.map((f) => (<div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>))}
       <p>
-        Explore <a href="/blog/best-file-sharing-website">file sharing websites</a> and{" "}
-        <a href="/blog/snapdrop-alternative">Snapdrop alternatives</a>, plus{" "}
-        <a href="/conversion">conversion tools</a>.
+        Explore <Link href="/blog/best-file-sharing-website">file sharing websites</Link> and{" "}
+        <Link href="/blog/snapdrop-alternative">Snapdrop alternatives</Link>, plus{" "}
+        <Link href="/conversion">conversion tools</Link>.
       </p>
       <div className="mt-10"><Link href="/" className="zd-blog-cta">Try ZipDrop Now</Link></div>
     </main>

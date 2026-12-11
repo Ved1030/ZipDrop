@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
@@ -129,7 +130,7 @@ export default function TermsPage() {
         <p>
           File and text shares expire 15 minutes after creation. Access ends at
           expiry, and scheduled cleanup removes stored files and associated
-          share records. See the <a href="/privacy">Privacy Policy</a> for
+          share records. See the <Link href="/privacy">Privacy Policy</Link> for
           cleanup details and how to request removal.
         </p>
 
@@ -189,7 +190,7 @@ export default function TermsPage() {
           Questions about these terms can be sent to{" "}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. To report
           misuse or request removal of a file, use the{" "}
-          <a href="/contact">Contact page</a>.
+          <Link href="/contact">Contact page</Link>.
         </p>
       </PageShell>
     </>

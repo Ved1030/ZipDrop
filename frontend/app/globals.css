@@ -786,6 +786,7 @@ body {
   max-width: 1280px;
   gap: 24px;
   padding: 0 24px;
+  margin-top: clamp(32px, 4vh, 40px);
 }
 .hiw-grid {
   position: relative;
@@ -988,7 +989,7 @@ body {
   .hiw-arrow-3 { left: 50%; top: 75%; transform: translate(-50%, -50%); }
 }
 @media (max-width: 640px) {
-  .hiw { padding: 0 16px; }
+  .hiw { padding: 0 16px; margin-top: 22px; }
   .hiw-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .hiw-card { min-height: 0; padding: 20px 17px 18px; }
   .hiw-card-description { min-height: 0; }

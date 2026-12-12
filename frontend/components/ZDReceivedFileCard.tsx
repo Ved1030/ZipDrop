@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { openFileInEditor } from "../utils/openFileInEditor";
+import { getEditorKind, openFileInEditor } from "../utils/openFileInEditor";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 
@@ -9,6 +9,7 @@ interface ReceivedFile {
   file_name: string;
   file_url: string;
   file_size?: number;
+  mime_type?: string;
 }
 
 /* ─── Format helpers ─────────────────────────────────── */
@@ -29,7 +30,7 @@ function getFormatInfo(ext: string): {
     return { label: "Spreadsheet", color: "var(--secondary-blue)", bg: "var(--blue-light)", category: "sheet" };
   if (["py", "js", "ts", "jsx", "tsx", "json", "html", "css", "xml"].includes(ext))
     return { label: "Code", color: "var(--green-highlight)", bg: "var(--green-light)", category: "code" };
-  if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext))
+  if (["apng", "avif", "bmp", "gif", "heic", "heif", "ico", "jfif", "jpe", "jpeg", "jpg", "jxl", "png", "svg", "tif", "tiff", "webp"].includes(ext))
     return { label: "Image", color: "var(--purple-highlight)", bg: "var(--purple-light)", category: "image" };
   if (ext === "pdf")
     return { label: "PDF", color: "var(--secondary-blue)", bg: "var(--blue-light)", category: "pdf" };
@@ -180,6 +181,7 @@ function ForwardPopover({ file, onClose }: { file: ReceivedFile; onClose: () => 
 export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
   const ext = getExt(file.file_name);
   const fmt = getFormatInfo(ext);
+  const editorKind = getEditorKind(file);
   const preview = useFilePreview(file);
   const [editLoading, setEditLoading] = useState(false);
   const [showForward, setShowForward] = useState(false);
@@ -204,6 +206,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
         file_name: file.file_name,
         file_url: file.file_url,
         file_size: file.file_size,
+        mime_type: file.mime_type,
       });
     } finally {
       setEditLoading(false);
@@ -212,7 +215,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
 
   /* ── Preview section content ── */
   const renderPreview = () => {
-    if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) {
+    if (["apng", "avif", "bmp", "gif", "heic", "heif", "ico", "jfif", "jpe", "jpeg", "jpg", "jxl", "png", "svg", "tif", "tiff", "webp"].includes(ext)) {
       return (
         <img
           src={file.file_url.startsWith("http") ? file.file_url : `${API}${file.file_url.startsWith("/") ? "" : "/"}${file.file_url}`}
@@ -401,40 +404,41 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
           Download
         </a>
 
-        {/* Open & Edit */}
-        <button
-          onClick={handleEdit}
-          disabled={editLoading}
-          style={{
-            flex: 1,
-            padding: "9px",
-            borderRadius: "9px",
-            background: "var(--bg-card)",
-            color: editLoading ? "var(--text-muted)" : "var(--text-secondary)",
-            border: "1px solid var(--border)",
-            fontFamily: "var(--font-head)",
-            fontWeight: 600,
-            fontSize: "12px",
-            cursor: editLoading ? "wait" : "pointer",
-            transition: "border-color 0.2s, color 0.2s",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "5px",
-          }}
-          onMouseEnter={(e) => {
-            if (!editLoading) {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--primary-teal)";
-              (e.currentTarget as HTMLButtonElement).style.color = "var(--primary-teal)";
-            }
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--border)";
-            (e.currentTarget as HTMLButtonElement).style.color = editLoading ? "var(--text-muted)" : "var(--text-secondary)";
-          }}
-        >
-          ✏ {editLoading ? "Opening…" : "Open & Edit"}
-        </button>
+        {editorKind && (
+          <button
+            onClick={handleEdit}
+            disabled={editLoading}
+            style={{
+              flex: 1,
+              padding: "9px",
+              borderRadius: "9px",
+              background: "var(--bg-card)",
+              color: editLoading ? "var(--text-muted)" : "var(--text-secondary)",
+              border: "1px solid var(--border)",
+              fontFamily: "var(--font-head)",
+              fontWeight: 600,
+              fontSize: "12px",
+              cursor: editLoading ? "wait" : "pointer",
+              transition: "border-color 0.2s, color 0.2s",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "5px",
+            }}
+            onMouseEnter={(e) => {
+              if (!editLoading) {
+                (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--primary-teal)";
+                (e.currentTarget as HTMLButtonElement).style.color = "var(--primary-teal)";
+              }
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--border)";
+              (e.currentTarget as HTMLButtonElement).style.color = editLoading ? "var(--text-muted)" : "var(--text-secondary)";
+            }}
+          >
+            ✏ {editLoading ? "Opening…" : editorKind === "image" ? "Edit Image" : "Open in Editor"}
+          </button>
+        )}
 
         {/* Forward */}
         <div ref={forwardRef} style={{ flex: 1, position: "relative" }}>

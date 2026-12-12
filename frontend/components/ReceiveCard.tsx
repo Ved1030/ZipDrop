@@ -43,8 +43,8 @@ export default function ReceiveCard() {
   const resolveUrl = (u: string) => !u ? u : u.startsWith("http") ? u : `${API}${u.startsWith("/") ? "" : "/"}${u}`;
 
   const handleDigitChange = (index: number, value: string) => {
-    if (value && !/^[A-Za-z0-9]$/.test(value)) { setError(SHARE_CODE_MESSAGE); return; }
-    const digit = value;
+    const digit = value.toUpperCase();
+    if (digit && !/^[A-Z0-9]$/.test(digit)) { setError(SHARE_CODE_MESSAGE); return; }
     const next = [...digits]; next[index] = digit; setDigits(next); setError("");
     if (digit && index < 3) inputRefs.current[index + 1]?.focus();
   };
@@ -54,7 +54,7 @@ export default function ReceiveCard() {
   };
   const handleDigitPaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData("text");
+    const pasted = e.clipboardData.getData("text").toUpperCase();
     if (!isExistingShareCode(pasted)) { setError(SHARE_CODE_MESSAGE); return; }
     setDigits(pasted.split(""));
     setError("");
@@ -195,7 +195,7 @@ export default function ReceiveCard() {
           const isFocused = focusedIndex === i; const isFilled = digit !== "";
           return (
             <div key={i} onClick={() => inputRefs.current[i]?.focus()} style={{ position: "relative", width: "68px", height: "76px", borderRadius: "14px", background: isFilled ? "var(--blue-light)" : "var(--bg-card)", border: isFocused ? "1.5px solid var(--secondary-blue)" : isFilled ? "1.5px solid rgba(22, 141, 187, 0.42)" : "1.5px solid var(--border)", boxShadow: isFocused ? "0 0 0 3px rgba(22, 141, 187, 0.10)" : "none", cursor: "text", transition: "all 0.2s ease", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              <input ref={(el) => { inputRefs.current[i] = el; }} id={`receive-digit-${i}`} type="text" inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={1} value={digit} onChange={(e) => handleDigitChange(i, e.target.value)} onKeyDown={(e) => handleDigitKeyDown(i, e)} onPaste={handleDigitPaste} onFocus={() => setFocusedIndex(i)} onBlur={() => setFocusedIndex(null)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "text", zIndex: 2, border: "none", outline: "none", background: "transparent" }} />
+              <input ref={(el) => { inputRefs.current[i] = el; }} id={`receive-digit-${i}`} type="text" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={1} value={digit} onChange={(e) => handleDigitChange(i, e.target.value)} onKeyDown={(e) => handleDigitKeyDown(i, e)} onPaste={handleDigitPaste} onFocus={() => setFocusedIndex(i)} onBlur={() => setFocusedIndex(null)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "text", zIndex: 2, border: "none", outline: "none", background: "transparent" }} />
               <span style={{ fontFamily: "var(--font-mono)", fontSize: "34px", fontWeight: 700, color: isFilled ? "var(--secondary-blue)" : "#B9C7D0", userSelect: "none", pointerEvents: "none", position: "relative", zIndex: 1 }}>{isFilled ? digit : (isFocused ? "|" : "-")}</span>
             </div>
           );

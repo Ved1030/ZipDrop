@@ -72,13 +72,13 @@ export const metadata: Metadata = {
 
   icons: {
     icon: [
-      { url: "/favicon.ico?v=20261212-favicon2", sizes: "48x48", type: "image/x-icon" },
-      { url: "/favicon-16x16.png?v=20261212-favicon2", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png?v=20261212-favicon2", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-48x48.png?v=20261212-favicon2", sizes: "48x48", type: "image/png" },
+      { url: "/favicon.ico?v=20261212-favicon3", sizes: "48x48", type: "image/x-icon" },
+      { url: "/favicon-16x16.png?v=20261212-favicon3", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png?v=20261212-favicon3", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48x48.png?v=20261212-favicon3", sizes: "48x48", type: "image/png" },
     ],
-    shortcut: "/favicon-32x32.png?v=20261212-favicon2",
-    apple: "/apple-touch-icon.png?v=20261212-favicon2",
+    shortcut: "/favicon-32x32.png?v=20261212-favicon3",
+    apple: "/apple-touch-icon.png?v=20261212-favicon3",
   },
 
   openGraph: {

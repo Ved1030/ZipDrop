@@ -197,18 +197,30 @@ function HowItWorks() {
       className="hiw"
       style={{ animation: "fadeInUp 0.8s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both" }}
     >
-      <h2
-        style={{
-          fontSize: "13px",
-          fontWeight: 600,
-          color: "var(--text-muted)",
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-          marginBottom: "8px",
-        }}
-      >
-        How ZipDrop Works
-      </h2>
+      <div style={{ textAlign: "center", maxWidth: "720px", width: "100%" }}>
+        <h2
+          style={{
+            fontSize: "clamp(30px, 3.5vw, 34px)",
+            fontWeight: 650,
+            lineHeight: 1.2,
+            letterSpacing: "-0.02em",
+            color: "var(--text-primary)",
+            marginBottom: "12px",
+          }}
+        >
+          How ZipDrop Works
+        </h2>
+        <p
+          style={{
+            fontSize: "clamp(15px, 1.6vw, 16px)",
+            color: "var(--text-secondary)",
+            lineHeight: 1.7,
+            margin: 0,
+          }}
+        >
+          Share files across devices in four simple steps, then convert, compress, edit or manage them with ZipDrop’s online tools.
+        </p>
+      </div>
 
       <div className="hiw-grid">
         <article className="hiw-card hiw-card-upload">
@@ -481,9 +493,6 @@ export default function Home() {
         {/* ── SHARE & RECEIVE PANELS ── */}
         <ShareReceivePanels />
 
-        {/* ── HOW IT WORKS ── */}
-        <HowItWorks />
-
         {/* ── TOOL CATEGORIES ── */}
         <ToolCategories />
 
@@ -492,6 +501,9 @@ export default function Home() {
 
         {/* ── WHAT YOU CAN DO ── */}
         <WhatCanYouDo />
+
+        {/* ── HOW IT WORKS ── */}
+        <HowItWorks />
 
         {/* ── SUPPORTED FILE FORMATS ── */}
         <SupportedFileFormats />

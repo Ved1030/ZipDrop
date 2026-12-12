@@ -13,6 +13,7 @@ import SupportedFileFormats from "../components/SupportedFileFormats";
 import HowToGuides from "../components/HowToGuides";
 import FAQ from "../components/FAQ";
 import AddToHomeScreenTip from "../components/AddToHomeScreenTip";
+import HeroToolOrbit from "../components/HeroToolOrbit";
 import { BRAND_DESCRIPTION, OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { TOOL_CATEGORIES as SHARED_TOOL_CATEGORIES } from "@/data/toolCategories";
 
@@ -50,6 +51,8 @@ function Hero() {
         animation: "fadeInDown 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards",
       }}
     >
+      <HeroToolOrbit />
+
       {/* Top badge */}
       <div className="badge hero-badge" style={{ fontSize: "11px", padding: "5px 14px" }}>
         <span className="badge-dot" />

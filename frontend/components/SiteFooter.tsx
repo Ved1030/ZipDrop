@@ -38,10 +38,10 @@ function FooterHeading({ icon: Icon, children }: { icon: typeof Wrench; children
   );
 }
 
-export default function SiteFooter() {
+export default function SiteFooter({ showOnEditorLanding = false }: { showOnEditorLanding?: boolean }) {
   const pathname = usePathname();
 
-  if (pathname?.startsWith("/editor")) return null;
+  if (pathname?.startsWith("/editor") && !showOnEditorLanding) return null;
 
   return (
     <footer className="zd-site-footer">

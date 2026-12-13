@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Online Word Editor – Edit DOCX Free";
+const TITLE = "Free Online Word & PDF Editor";
 const DESCRIPTION =
   "Edit Word (DOCX) documents online for free. Open a file, make changes in your browser and download it—no account required.";
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = toolMetadata({
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "ZipDrop Online Word Editor",
+  name: "ZipDrop Free Online Word & PDF Editor",
   url: "https://www.getzipdrop.com/editor",
   applicationCategory: "DocumentEditor",
   operatingSystem: "Web",

@@ -18,7 +18,7 @@ export default function PublicPage({
   children,
 }: {
   eyebrow?: string;
-  title: string;
+  title: React.ReactNode;
   description: string;
   icon: keyof typeof PAGE_ICONS;
   subtitle?: string;

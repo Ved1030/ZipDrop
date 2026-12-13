@@ -102,6 +102,37 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
     const nextTool = requestedTool || pathTool;
     if (nextTool && toolGroups.some((group) => group.items.some((item) => item.id === nextTool))) setTool(nextTool);
   }, [pathname]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const fileUrl = params.get("fileUrl");
+    const filename = params.get("filename");
+    if (!fileUrl || !filename || file) return;
+
+    let cancelled = false;
+    const extension = filename.split(".").pop()?.toLowerCase() || "";
+    const extensionMime: Record<string, string> = {
+      apng: "image/apng", avif: "image/avif", bmp: "image/bmp", gif: "image/gif", heic: "image/heic",
+      heif: "image/heif", ico: "image/x-icon", jfif: "image/jpeg", jpe: "image/jpeg", jpeg: "image/jpeg",
+      jpg: "image/jpeg", jxl: "image/jxl", png: "image/png", svg: "image/svg+xml", tif: "image/tiff",
+      tiff: "image/tiff", webp: "image/webp",
+    };
+
+    (async () => {
+      try {
+        setStatus("Opening image…");
+        const response = await fetch(fileUrl, { credentials: "omit" });
+        if (!response.ok) throw new Error(`Unable to fetch the received image (${response.status}).`);
+        const blob = await response.blob();
+        const type = blob.type.startsWith("image/") ? blob.type : extensionMime[extension] || blob.type;
+        if (!type.startsWith("image/")) throw new Error("This received file is not a supported image.");
+        if (!cancelled) loadFile(new File([blob], filename, { type }));
+      } catch (error) {
+        if (!cancelled) setStatus(error instanceof Error ? error.message : "Unable to open the received image.");
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [file, loadFile]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current; const image = imageRef.current; if (!canvas || !image) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Download, FileEdit, FileText, Hash, RotateCcw, Scissors, Trash2, Wand2, X } from "lucide-react";
 import JSZip from "jszip";
 import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
@@ -46,7 +46,28 @@ export default function PdfPageTool({ mode }: { mode: PdfToolMode }) {
   const [file, setFile] = useState<File | null>(null); const [pageCount, setPageCount] = useState(0); const [selected, setSelected] = useState<number[]>([]); const [rotations, setRotations] = useState<Record<number, number>>({}); const [ranges, setRanges] = useState(""); const [error, setError] = useState(""); const [processing, setProcessing] = useState(false); const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null); const [dragActive, setDragActive] = useState(false); const [separate, setSeparate] = useState(false);
   const [position, setPosition] = useState("bottom-center"); const [numberFormat, setNumberFormat] = useState("Page {n} of {total}"); const [fontSize, setFontSize] = useState(12); const [startNumber, setStartNumber] = useState(1); const [color, setColor] = useState("#777777"); const [watermark, setWatermark] = useState("CONFIDENTIAL"); const [opacity, setOpacity] = useState(.18); const [angle, setAngle] = useState(45); const [spacing, setSpacing] = useState(180);
   const selectedPages = useMemo(() => ranges.trim() ? parseRanges(ranges, pageCount) : selected, [ranges, pageCount, selected]);
-  const choose = async (next: File | null) => { if (!next) return; try { const pdf = await PDFDocument.load(await next.arrayBuffer()); setFile(next); setPageCount(pdf.getPageCount()); setSelected([]); setRotations({}); setResult(null); setError(""); } catch { setError("The PDF is invalid, corrupted, or password protected."); } };
+  const choose = useCallback(async (next: File | null) => { if (!next) return; try { const pdf = await PDFDocument.load(await next.arrayBuffer()); setFile(next); setPageCount(pdf.getPageCount()); setSelected([]); setRotations({}); setResult(null); setError(""); } catch { setError("The PDF is invalid, corrupted, or password protected."); } }, []);
+  useEffect(() => {
+    if (mode !== "edit" || file) return;
+    const params = new URLSearchParams(window.location.search);
+    const fileUrl = params.get("fileUrl");
+    const filename = params.get("filename") || "received.pdf";
+    if (!fileUrl) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch(fileUrl, { credentials: "omit" });
+        if (!response.ok) throw new Error(`Unable to fetch the received PDF (${response.status}).`);
+        const blob = await response.blob();
+        if (!cancelled) await choose(new File([blob], filename, { type: "application/pdf" }));
+      } catch (error) {
+        if (!cancelled) setError(error instanceof Error ? error.message : "Unable to open the received PDF.");
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [choose, file, mode]);
   const toggle = (page: number) => setSelected((pages) => pages.includes(page) ? pages.filter((item) => item !== page) : [...pages, page].sort((a, b) => a - b));
   const processPdf = async () => {
     if (!file) return; setProcessing(true); setError("");

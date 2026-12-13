@@ -12,27 +12,34 @@ export default function PublicPage({
   title,
   description,
   icon,
+  subtitle,
+  hideIcon = false,
+  className,
   children,
 }: {
   eyebrow?: string;
   title: string;
   description: string;
   icon: keyof typeof PAGE_ICONS;
+  subtitle?: string;
+  hideIcon?: boolean;
+  className?: string;
   children: React.ReactNode;
 }) {
   const PageIcon = PAGE_ICONS[icon];
   return (
     <>
       <Navbar />
-      <main className="zd-public-page">
+      <main className={`zd-public-page${className ? ` ${className}` : ""}`}>
         <div className="zd-public-container">
           <Link href="/" className="zd-public-back" aria-label="Back to ZipDrop home">
             <span aria-hidden="true">←</span> Back to home
           </Link>
           <header className="zd-public-hero">
-            <div className="zd-public-icon" aria-hidden="true"><PageIcon size={25} strokeWidth={1.8} /></div>
+            {!hideIcon ? <div className="zd-public-icon" aria-hidden="true"><PageIcon size={25} strokeWidth={1.8} /></div> : null}
             {eyebrow ? <p className="zd-public-eyebrow">{eyebrow}</p> : null}
             <h1>{title}</h1>
+            {subtitle ? <p className="zd-public-subtitle">{subtitle}</p> : null}
             <p>{description}</p>
           </header>
           {children}

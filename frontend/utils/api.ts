@@ -56,7 +56,7 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
       fileCount++;
     }
   }
-  if (totalSize > MAX_SHARE_BYTES) throw new Error("Combined file size exceeds the 1 GB limit per share.");
+  if (totalSize > MAX_SHARE_BYTES) throw new Error("Temporary server storage supports selections up to 1 GB; larger selections use direct transfer.");
   signal?.throwIfAborted();
 
   const result = await new Promise<{ code: string; expiresAt?: string; files?: Array<{ file_name: string; file_url: string; file_size: number }> }>((resolve, reject) => {

@@ -18,7 +18,7 @@ export function sharingErrorMessage(status: number, body: unknown, action: "send
   if (status === 409) return "That code is already in use. Try sharing again.";
   if (status === 413) return action === "text"
     ? "This text is too large to share. Try sending a shorter message."
-    : "The selected files exceed the upload limit. Choose files totaling up to 1 GB.";
+    : "This selection is too large for temporary server storage. Selections above 1 GB use direct transfer when your browser and network support it.";
   if (code === "TEXT_REQUIRED") return "Enter some text to share.";
   if (code === "INVALID_CODE_FORMAT") return SHARE_CODE_MESSAGE;
   if (status === 408) return "The request timed out. Please try again.";

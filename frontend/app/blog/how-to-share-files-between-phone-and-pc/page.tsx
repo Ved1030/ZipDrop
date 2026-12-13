@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 const FAQ = [
   { q: "Can I share files without a cable?", a: "Yes, browser-based and cloud methods need no cable." },
   { q: "Do I need an app for ZipDrop?", a: "No, ZipDrop runs in a browser." },
-  { q: "How many files can I send?", a: "ZipDrop supports up to 10 files per transfer." },
+  { q: "How many files can I send?", a: "ZipDrop has no fixed file-count limit. Selections up to 1 GB combined use temporary server storage; larger selections use direct transfer while the sender remains connected." },
   { q: "Does it work on both Android and iPhone?", a: "ZipDrop runs in modern browsers on both." },
 ];
 
@@ -65,7 +65,7 @@ export default function Page() {
         <li>Enter the code.</li>
         <li>Download the files.</li>
       </ol>
-      <p>ZipDrop supports up to 10 files per transfer.</p>
+      <p>ZipDrop has no fixed file-count limit. Selections up to 1 GB combined use temporary server storage; larger selections use direct transfer while the sender remains connected.</p>
       <h2>Android tip</h2>
       <p>On Android, open ZipDrop in Chrome and allow file access when prompted so uploads work smoothly.</p>
       <h2>iPhone tip</h2>

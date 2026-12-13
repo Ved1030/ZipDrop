@@ -80,7 +80,7 @@ export default function Page() {
           </Link>{" "}
           in any modern browser.
         </li>
-        <li>Paste text in the text tab, or choose up to 10 files.</li>
+        <li>Paste text in the text tab, or choose any number of files.</li>
         <li>Send and note the 4-character code.</li>
         <li>On the other device, enter the code in the Receive panel.</li>
       </ol>

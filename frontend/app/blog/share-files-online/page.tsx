@@ -7,13 +7,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Share Files Online Easily in 2026",
   description:
-    "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code.",
+    "Learn how to share files online between any devices. No registration and no software: ZipDrop takes any number of files and a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/share-files-online`,
   },
   openGraph: {
     title: "How to Share Files Online Easily in 2026",
-    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code.",
+    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes any number of files and a 4-character code.",
     url: `${SITE_URL}/blog/share-files-online`,
     siteName: "ZipDrop",
     type: "article",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Share Files Online Easily in 2026",
-    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code.",
+    description: "Learn how to share files online between any devices. No registration and no software: ZipDrop takes any number of files and a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="share-files-online" title={"How to Share Files Online Easily in 2026"} description={"Learn how to share files online between any devices. No registration and no software: ZipDrop takes up to 10 files and a 4-character code."} />
+      <BlogPostingJsonLd slug="share-files-online" title={"How to Share Files Online Easily in 2026"} description={"Learn how to share files online between any devices. No registration and no software: ZipDrop takes any number of files and a 4-character code."} />
       <h1>How to Share Files Online Easily in 2026</h1>
 
       <p>
@@ -120,7 +120,7 @@ export default function Page() {
       </p>
 
       <p>
-        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload up to 10 files, get a 4-character code, and the recipient enters that code to download. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.
+        With ZipDrop, you can share files online from any device with a browser. There is no app to download, no account to create, and no configuration to worry about. You upload any number of files or folders, get a 4-character code, and the recipient enters that code to download. Selections up to 1 GB use temporary server storage; larger selections use direct browser-to-browser transfer while the sender remains connected. Server-backed transfers use HTTPS and server-managed AES-256-GCM encryption at rest.
       </p>
 
       <p>
@@ -165,10 +165,10 @@ export default function Page() {
       <p>No. Recipients only need a browser and the 4-character code. There is nothing to install.</p>
 
       <h3>How long are shared files available?</h3>
-      <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
+      <p>Server-stored shares expire 15 minutes after creation and scheduled cleanup then deletes the stored files and associated share records. Larger direct transfers remain active while the sender is connected.</p>
 
       <h3>Is there a limit on how many files I can share?</h3>
-      <p>Yes. Each transfer can include up to 10 files.</p>
+      <p>Yes. Each transfer can include any number of files.</p>
 
       <h3>Can I share files with multiple people?</h3>
       <p>Yes. The same 4-character code can be given to more than one person, and each of them can open the transfer.</p>

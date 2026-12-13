@@ -80,7 +80,7 @@ export default function Page() {
         <li>No cables required</li>
         <li>No apps or software installation</li>
         <li>Works across platforms</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
       </ul>
 
       <p>

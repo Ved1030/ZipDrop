@@ -118,7 +118,7 @@ export default function Page() {
       <p>Any file type is supported. ZipDrop does not restrict formats, so you can share documents, images, videos, archives, and more.</p>
 
       <h3>How are my files handled?</h3>
-      <p>Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Access requires the share code. Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
+      <p>Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Access requires the share code. Server-stored shares expire 15 minutes after creation and scheduled cleanup then deletes the stored files and associated share records; larger direct transfers remain active while the sender is connected.</p>
 
       <h3>Can I cancel a transfer after uploading?</h3>
       <p>Transfers expire automatically. See the privacy policy for how to request earlier removal.</p>

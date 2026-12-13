@@ -7,13 +7,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Transfer Files from Android to PC Wirelessly Without Apps",
   description:
-    "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code.",
+    "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes any number of files, using a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/transfer-files-from-android-to-pc-wireless`,
   },
   openGraph: {
     title: "How to Transfer Files from Android to PC Wirelessly Without Apps",
-    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code.",
+    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes any number of files, using a 4-character code.",
     url: `${SITE_URL}/blog/transfer-files-from-android-to-pc-wireless`,
     siteName: "ZipDrop",
     type: "article",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Transfer Files from Android to PC Wirelessly Without Apps",
-    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code.",
+    description: "Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes any number of files, using a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="transfer-files-from-android-to-pc-wireless" title={"How to Transfer Files from Android to PC Wirelessly Without Apps"} description={"Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes up to 10 files, using a 4-character code."} />
+      <BlogPostingJsonLd slug="transfer-files-from-android-to-pc-wireless" title={"How to Transfer Files from Android to PC Wirelessly Without Apps"} description={"Learn how to transfer files from Android to PC wirelessly without USB cables or apps. ZipDrop takes any number of files, using a 4-character code."} />
       <h1>How to Transfer Files from Android to PC Wirelessly Without Apps</h1>
 
       <p>
@@ -241,7 +241,7 @@ export default function Page() {
 
       <h3>Can I send multiple files at once from Android to PC?</h3>
       <p>
-        Yes. You can select up to 10 files at once.
+        Yes. You can select any number of files at once.
       </p>
 
       <h3>What if the code does not work?</h3>

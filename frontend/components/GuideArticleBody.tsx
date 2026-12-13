@@ -8,7 +8,7 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
         <>
           <h2>Choose the right transfer method</h2>
           <p>
-            Start at the <Link className="zd-blog-link" href="/#share-receive">Share and Receive</Link> section. ZipDrop checks the combined size of your selection before it starts. A selection up to and including 1 GB uses temporary encrypted server storage and is removed after 15 minutes. A larger selection uses a direct browser-to-browser transfer, so the sender keeps the page open while the receiver connects.
+            Start at the <Link className="zd-blog-link" href="/#share-receive">Share and Receive</Link> section. ZipDrop checks the combined size of your selection before it starts. There is no fixed file-count or overall file-size limit beyond browser, device and network capabilities. A selection up to and including 1 GB uses temporary encrypted server storage, expires after 15 minutes and is then cleaned up. A larger selection uses a direct browser-to-browser WebRTC transfer, so the sender keeps the page open while the receiver connects.
           </p>
           <Note>Use a stable connection for large direct transfers. The receiver should keep the page open until every file is downloaded.</Note>
           <h2>Send files from the Share card</h2>
@@ -21,7 +21,7 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
           <p>Folders retain their relative paths, so nested project folders stay organized when they are downloaded.</p>
           <h2>Receive files on another device</h2>
           <p>Open ZipDrop on the second device, select Receive and enter the code. For server-stored shares, download the files before the 15-minute expiry. For a direct transfer, the sender must remain connected and approve the connection while the transfer is active.</p>
-          <Table head={["Selection", "What to expect"]} rows={[["Up to 1 GB", "Temporary encrypted storage and a 15-minute expiry."], ["Above 1 GB", "Direct browser-to-browser transfer while the sender remains connected."], ["Folders", "Relative paths are preserved for the receiver."],]} />
+            <Table head={["Selection", "What to expect"]} rows={[["Up to 1 GB", "Temporary encrypted storage and a 15-minute expiry."], ["Above 1 GB", "Direct browser-to-browser WebRTC while the sender remains connected."], ["Folders", "Relative paths are preserved for the receiver."],]} />
           <h2>Keep the transfer reliable</h2>
           <ul>
             <li>Keep both tabs in the foreground when a large transfer is starting.</li>

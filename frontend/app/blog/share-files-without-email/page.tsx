@@ -35,7 +35,7 @@ const meta = {
     },
     {
       q: "How large can a file be when sharing without email?",
-      a: "ZipDrop accepts up to 1 GB combined per share and up to 10 files in one transfer. Other services set their own limits, so check the current limit before uploading a large video or archive.",
+      a: "ZipDrop accepts any number of files in one transfer. Selections up to 1 GB combined use temporary server storage; larger selections use direct browser-to-browser transfer while the sender remains connected. Other services set their own limits, so check the current behavior before uploading a large video or archive.",
     },
     {
       q: "Does the recipient need an account?",
@@ -67,7 +67,7 @@ export default function Page() {
           <Link className="zd-blog-link" href="/">
             ZipDrop
           </Link>
-          , you upload up to 10 files (1 GB combined), get a four-character code,
+          , you upload any number of files (up to 1 GB combined for temporary server storage; larger selections use direct browser-to-browser transfer), get a four-character code,
           and the other person enters that code to download. No email, no account
           and no app install is required.
         </>
@@ -136,7 +136,7 @@ export default function Page() {
             "ZipDrop code",
             "No",
             "Quick phone-to-PC or person-to-person transfers",
-            "Share expires after 15 minutes; 1 GB combined limit",
+            "Share expires after 15 minutes for server storage; larger selections use direct transfer",
           ],
           [
             "Cloud storage link",
@@ -173,7 +173,7 @@ export default function Page() {
           </Link>{" "}
           on the device that has the file.
         </li>
-        <li>Select up to 10 files. The combined upload size can be up to 1 GB.</li>
+        <li>Select any number of files or folders. Up to 1 GB combined uses temporary server storage; larger selections use direct browser-to-browser transfer while you stay connected.</li>
         <li>Wait for the upload to finish. ZipDrop shows a four-character code.</li>
         <li>
           Send the code to the recipient by text, chat, a phone call or in person.
@@ -185,9 +185,10 @@ export default function Page() {
         </li>
       </ol>
       <p>
-        The receiver does not need to keep the same browser tab open, and the
-        sender can close the site after the upload completes. The share remains
-        available until its 15-minute expiry time.
+        For selections up to 1 GB, the receiver does not need to keep the same
+        browser tab open, and the sender can close the site after upload. The
+        server-stored share remains available for 15 minutes. Larger selections
+        use direct transfer while the sender remains connected.
       </p>
       <Note>
         If the upload is interrupted, the code will not have a complete file
@@ -238,20 +239,21 @@ export default function Page() {
 
       <h2 id="limits-and-privacy-considerations">Limits and privacy considerations</h2>
       <p>
-        ZipDrop shares are limited to 1 GB combined and 10 files per transfer.
-        Files are uploaded to private server storage over HTTPS and retained
-        shares are protected with server-managed AES-256-GCM encryption at rest.
-        That protects stored data, but it is not end-to-end encryption: the
-        service holds the keys, and the four-character code is the access
-        control. For that reason, do not use a short-lived code transfer for
-        passports, medical records, financial documents or anything you would not
-        want exposed if a code were guessed or shared by mistake.
+        There is no fixed file-count or overall file-size limit in the sharing
+        flow. Up to 1 GB combined uses temporary server storage over HTTPS and
+        server-managed AES-256-GCM encryption at rest; larger selections use
+        direct browser-to-browser WebRTC transfer while the sender remains
+        connected. The server-backed path is not end-to-end encryption: the
+        service holds the keys, and the four-character code is the access control.
+        For that reason, do not use a short-lived code transfer for passports,
+        medical records, financial documents or anything you would not want
+        exposed if a code were guessed or shared by mistake.
       </p>
       <p>
         Use a service with a longer retention period and stronger access controls
         for sensitive material. For everyday files, the combination of HTTPS,
-        encryption at rest and a 15-minute expiry keeps the exposure window
-        short.
+        encryption at rest and a 15-minute server-share expiry keeps the exposure
+        window short.
       </p>
 
       <h2 id="conclusion">Conclusion</h2>
@@ -259,7 +261,8 @@ export default function Page() {
         You do not need email to send a file. Upload it once, share a
         four-character code, and let the recipient download it on their own
         device. ZipDrop keeps that flow free, account-free and browser-based, with
-        a 1 GB combined limit and a 15-minute expiry. For the next file you would
+        a 15-minute expiry for server-stored shares. Larger selections use direct
+        transfer while the sender remains connected. For the next file you would
         otherwise attach to an email, try the code instead.
       </p>
       <p>

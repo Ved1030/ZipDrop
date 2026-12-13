@@ -6,7 +6,7 @@ const meta = {
   slug: "zipdrop-vs-online-clipboard",
   title: "ZipDrop vs Online Clipboard: An Honest Comparison",
   description:
-    "ZipDrop uses a four-character code and 15-minute expiry; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
+    "ZipDrop uses a four-character code, 15-minute expiry for server-stored shares and direct transfer for larger selections; Online Clipboard uses a 6-digit code and ~17-minute expiry. A factual side-by-side of features, limits and security.",
   published: "2026-11-13",
   modified: "2026-11-14",
   sections: [
@@ -26,7 +26,7 @@ const meta = {
   faqs: [
     {
       q: "Is ZipDrop the same as Online Clipboard?",
-      a: "No. Both let you retrieve content with a code and without an account. ZipDrop uses a four-character code, supports file and folder sharing, and automatically cleans up after the 15-minute expiry. Online Clipboard focuses on short-lived snippets (~17-minute expiry).",
+      a: "No. Both let you retrieve content with a code and without an account. ZipDrop uses a four-character code, supports file and folder sharing, and cleans up server-stored shares after 15 minutes; larger direct transfers stay active while the sender is connected. Online Clipboard focuses on short-lived snippets (~17-minute expiry).",
     },
     {
       q: "Which has the shorter code, ZipDrop or Online Clipboard?",
@@ -79,12 +79,12 @@ export default function Page() {
           ["Retrieval code", "4-character", "6 digits"],
           ["Plain text", "Yes", "Yes"],
           ["Images", "Yes (as files)", "Yes"],
-          ["Files", "Up to 10 per transfer", "Small files — no published size limit"],
+          ["Files", "No fixed file-count limit", "Small files — no published size limit"],
           ["Account", "Not required", "Not required"],
           ["Cost", "Free", "Free, ad-supported"],
           ["Document editing", "Browser-based editor (supported docs)", "Not offered"],
           ["Share edited copy", "Yes, with a new code", "No"],
-          ["Expiry", "15-minute expiry and automatic cleanup", "1000 seconds (~17 minutes)"],
+          ["Expiry", "15 minutes for server-stored shares; direct transfers stay active while sender is connected", "1000 seconds (~17 minutes)"],
           ["Transport", "HTTPS", "HTTPS; site states encryption in transit"],
         ]}
       />
@@ -105,7 +105,7 @@ export default function Page() {
 
       <h2>Image and file sharing</h2>
       <p>
-        ZipDrop accepts up to 10 files per transfer, covering images, audio, video and document files. Online Clipboard
+        ZipDrop accepts any number of files or folders without a fixed file-count limit, covering images, audio, video and document files. Online Clipboard
         supports images and &ldquo;small files&rdquo; — the site does not publish a maximum
         size, so treat it as suitable for lightweight files only. For a video
         clip or an audio recording, ZipDrop is the safer choice.
@@ -121,7 +121,7 @@ export default function Page() {
 
       <h2>Maximum file size</h2>
       <p>
-        ZipDrop: 10 files per transfer (size limits apply per upload); Online Clipboard: not
+        ZipDrop: no fixed file-count limit (the transfer method changes above 1 GB combined); Online Clipboard: not
         publicly specified beyond &ldquo;small files&rdquo;. If your transfer is larger than
         a lightweight attachment, verify the limit before relying on it.
       </p>

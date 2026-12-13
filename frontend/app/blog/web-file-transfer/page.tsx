@@ -35,15 +35,15 @@ const meta = {
     },
     {
       q: "Do both devices need to be on the same Wi-Fi?",
-      a: "No. ZipDrop uses a server relay, so the devices can be on different networks or in different locations. They only need an internet connection.",
+      a: "No. Server-backed shares work across different networks, and larger selections negotiate a direct browser-to-browser WebRTC connection. Both devices need an internet connection; the sender stays connected for direct transfers.",
     },
     {
       q: "How much can I send in one browser transfer?",
-      a: "Up to 10 files with a combined size of 1 GB per share. The share expires after 15 minutes.",
+      a: "There is no fixed file-count or overall file-size limit in the sharing flow. Selections up to 1 GB use temporary server storage and expire after 15 minutes; larger selections use direct transfer while the sender stays connected.",
     },
     {
       q: "Is browser file sharing peer-to-peer?",
-      a: "Not with ZipDrop. There is no WebRTC or direct device-to-device connection. The file is uploaded to ZipDrop's server and downloaded by the recipient.",
+      a: "For selections above 1 GB, ZipDrop uses a direct browser-to-browser WebRTC transfer while the sender remains connected. Selections up to 1 GB use temporary server storage so the sender can close the site after upload.",
     },
     {
       q: "Is it safe to upload files through a website?",
@@ -70,7 +70,7 @@ export default function Page() {
           <Link className="zd-blog-link" href="/">
             ZipDrop
           </Link>
-          , you upload up to 10 files (1 GB combined), share a four-character code,
+          , you upload any number of files (up to 1 GB combined for temporary server storage; larger selections use direct browser-to-browser transfer), share a four-character code,
           and the recipient downloads from their own browser. There is nothing to
           install and no account to create.
         </>
@@ -116,7 +116,7 @@ export default function Page() {
         head={["Model", "How it works", "Strength", "Weakness"]}
         rows={[
           [
-            "Server relay (ZipDrop)",
+            "Server storage up to 1 GB / WebRTC above",
             "Upload to a server, download with a code",
             "Devices can be on different networks; receiver can download later",
             "File passes through and is stored on a server for a short time",
@@ -153,7 +153,7 @@ export default function Page() {
           </Link>{" "}
           in any modern browser.
         </li>
-        <li>Choose the files you want to send. Up to 10 files, 1 GB combined.</li>
+        <li>Choose any number of files or folders. Up to 1 GB combined uses temporary server storage; larger selections use direct browser-to-browser transfer.</li>
         <li>Wait for the upload to complete.</li>
         <li>Copy the four-character code.</li>
         <li>Enter the code on the receiving device and download.</li>

@@ -7,13 +7,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Send Files Online Free in 2026",
   description:
-    "Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop supports up to 10 files per transfer.",
+    "Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop lets you share any number of files with a four-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/send-files-online-free`,
   },
   openGraph: {
     title: "How to Send Files Online Free in 2026",
-    description: "Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop supports up to 10 files per transfer.",
+    description: "Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop lets you share any number of files with a four-character code.",
     url: `${SITE_URL}/blog/send-files-online-free`,
     siteName: "ZipDrop",
     type: "article",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Send Files Online Free in 2026",
-    description: "Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop supports up to 10 files per transfer.",
+    description: "Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop lets you share any number of files with a four-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="send-files-online-free" title={"How to Send Files Online Free in 2026"} description={"Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop supports up to 10 files per transfer."} />
+      <BlogPostingJsonLd slug="send-files-online-free" title={"How to Send Files Online Free in 2026"} description={"Learn how to send files online free with no account, no software, and no hidden fees. ZipDrop lets you share any number of files with a four-character code."} />
       <h1>How to Send Files Online Free in 2026</h1>
 
       <p>
@@ -106,7 +106,7 @@ export default function Page() {
         <li>The system generates a unique 4-character code.</li>
         <li>Share this code with the recipient through any channel.</li>
         <li>The recipient enters the code on the same website.</li>
-        <li>The file is uploaded to the server, and the recipient downloads it with the code.</li>
+        <li>The recipient enters the code and receives the files through temporary server storage or direct browser-to-browser transfer, depending on the combined size.</li>
       </ol>
 
       <p>
@@ -120,7 +120,7 @@ export default function Page() {
       </p>
 
       <p>
-        With ZipDrop, you can send up to 10 files per transfer. There is no registration, no subscription, and no hidden costs. You simply upload your file, receive a 4-character code, and share it with the recipient. They enter the code and download the file.
+        With ZipDrop, you can send any number of files or folders without registration, subscription or hidden costs. You simply upload the selection, receive a 4-character code, and share it with the recipient. They enter the code and download the files.
       </p>
 
       <p>
@@ -162,7 +162,7 @@ export default function Page() {
       <p>Yes. ZipDrop is completely free to use. There are no subscription plans or hidden charges.</p>
 
       <h3>Are there any file size limits?</h3>
-      <p>ZipDrop supports large files, with up to 10 files per transfer.</p>
+      <p>ZipDrop supports large files and folders without a fixed file-count limit; selections above 1 GB use direct transfer while the sender remains connected.</p>
 
       <h3>Do I need to create an account?</h3>
       <p>No account or registration is required. You can start sending files immediately.</p>
@@ -171,7 +171,7 @@ export default function Page() {
       <p>Yes. ZipDrop works on any device with a modern browser, including smartphones and tablets.</p>
 
       <h3>How is the transfer protected?</h3>
-      <p>The recipient needs the active share code. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
+      <p>The recipient needs the active share code. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Server-stored shares expire 15 minutes after creation and scheduled cleanup then deletes the stored files and associated share records; larger direct transfers remain active while the sender is connected.</p>
 
       <h2>Conclusion</h2>
 

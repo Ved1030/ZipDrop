@@ -102,7 +102,7 @@ export default function Page() {
         <li><strong>No account needed:</strong> Upload and download without creating a profile.</li>
         <li><strong>Short codes:</strong> 4-character codes are easier to type and share than long URLs.</li>
         <li><strong>Large file support:</strong> Videos and project files are supported.</li>
-        <li><strong>Multi-file support:</strong> Upload up to 10 files at once in a single transfer.</li>
+        <li><strong>Multi-file support:</strong> Upload any number of files at once in a single transfer.</li>
         <li><strong>Original quality:</strong> Files are not compressed, resized, or converted.</li>
       </ul>
 
@@ -115,7 +115,7 @@ export default function Page() {
       <p>No. ZipDrop is a web-based service. There is no app to install on any device.</p>
 
       <h3>How long will my uploaded files be available?</h3>
-      <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
+      <p>Server-stored shares expire 15 minutes after creation and scheduled cleanup then deletes the stored files and associated share records. Larger direct transfers remain active while the sender is connected.</p>
 
       <h3>What happens if someone guesses my code?</h3>
       <p>New codes use four characters. Anyone with an active code can retrieve the files, so share it only with the intended recipient. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.</p>
@@ -126,7 +126,7 @@ export default function Page() {
       <h2>Conclusion</h2>
 
       <p>
-        Uploading and sharing files online should not require a manual. ZipDrop keeps the process short: upload up to 10 files per transfer, share a 4-character code, and the recipient downloads from the site. No account, no app, and no fee.
+        Uploading and sharing files online should not require a manual. ZipDrop keeps the process short: add any number of files or folders, share a 4-character code, and let the recipient download from the site. No account, no app, and no fee.
       </p>
 
       <div className="mt-10">

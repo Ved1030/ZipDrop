@@ -230,7 +230,7 @@ function HowItWorks() {
               <div className="hiw-card-title-wrap"><span className="hiw-step-number">01</span><h3><span className="hiw-heading-line">Upload</span>{" "}<span className="hiw-heading-line">Your Files</span></h3></div>
             </div>
           </div>
-          <p className="hiw-card-description">Upload unlimited files. Up to 1 GB, close after uploading. For larger transfers, stay connected until received.</p>
+          <p className="hiw-card-description">Add any number of files or folders. Up to 1 GB uses temporary server storage, so you can close after uploading. Larger transfers use direct browser-to-browser WebRTC while you stay connected.</p>
           <div className="hiw-upload-illustration" aria-hidden="true">
             <CloudUpload className="hiw-cloud" size={42} strokeWidth={1.8} />
             <strong>Drag &amp; drop files here</strong>
@@ -413,7 +413,7 @@ export default function Home() {
     },
     screenshot: `${SITE_URL}${OG_IMAGE}`,
     featureList: [
-      "File and text sharing with a four-character code; server shares expire after 15 minutes",
+      "File and text sharing with a four-character code; selections up to 1 GB use temporary server storage for 15 minutes, while larger selections use direct browser-to-browser transfer",
       "Text sharing between devices",
       "Phone to computer file transfer",
       "Multiple files in one transfer",
@@ -433,6 +433,8 @@ export default function Home() {
       "AI-powered image background removal",
       "Online PDF editor",
       "Online Word editor",
+      "Text tools, QR code generator and password generator",
+      "File hash, metadata and file type utility tools",
       "No account required",
     ],
   };

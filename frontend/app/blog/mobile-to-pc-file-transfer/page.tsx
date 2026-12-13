@@ -152,8 +152,8 @@ export default function Page() {
           Windows, or macOS, ZipDrop works identically.
         </li>
         <li>
-          <strong>Fast transfers:</strong> Files are uploaded to ZipDrop&apos;s server
-          and downloaded on your PC.
+          <strong>Flexible transfers:</strong> Up to 1 GB uses temporary server
+          storage; larger selections use direct browser-to-browser transfer.
         </li>
         <li>
           <strong>Large file support:</strong> Send videos, high-res
@@ -183,7 +183,8 @@ export default function Page() {
           On your PC, open the same ZipDrop website and enter the code.
         </li>
         <li>
-          The files are uploaded and become available to download on your PC.
+          The files become available on your PC through temporary server storage or
+          direct browser-to-browser transfer, depending on the combined size.
         </li>
       </ol>
 
@@ -203,16 +204,17 @@ export default function Page() {
       </p>
 
       <p>
-        Files are uploaded to ZipDrop&apos;s server so the other device can download
-        them. The share code grants access for 15 minutes. Scheduled cleanup then
-        deletes the stored files and their share record.
+        Selections up to 1 GB use temporary server storage so the other device can
+        download them after the sender closes the site. The share code grants access
+        for 15 minutes and scheduled cleanup then deletes stored files and records.
+        Larger selections transfer directly while the sender remains connected.
       </p>
 
       <p>
-        Speed depends on your internet connection. The file is uploaded once
-        and downloaded once, so a large video can take longer than a local cable
-        transfer. You avoid drivers, cables, and account setup, but upload and
-        download speeds still set the pace.
+        Speed depends on your internet connection. Server-backed selections are
+        uploaded once and downloaded once; larger selections transfer directly
+        while the sender remains connected. You avoid drivers, cables, and account
+        setup, but network speeds still set the pace.
       </p>
 
       <h2>Frequently Asked Questions</h2>
@@ -246,8 +248,9 @@ export default function Page() {
 
       <h3>Is my data encrypted during transfer?</h3>
       <p>
-        Traffic is sent over HTTPS, and files are stored on our server so the
-        recipient can download them.
+        Server-backed selections use HTTPS in transit and temporary server
+        storage for the recipient to download. Larger selections use encrypted
+        browser-to-browser WebRTC while the sender remains connected.
       </p>
 
       <h2>Conclusion</h2>

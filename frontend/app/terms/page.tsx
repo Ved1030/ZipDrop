@@ -7,13 +7,13 @@ import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Terms of Use – File Sharing & Tools",
   description:
-    "The terms that apply when you use ZipDrop: acceptable use, file limits, storage and retention, and the limits of the service. Free file utility platform terms.",
+    "The terms that apply when you use ZipDrop: sharing methods, acceptable use, retention and the limits of this free file utility platform.",
   alternates: {
     canonical: `${SITE_URL}/terms`,
   },
   openGraph: {
     title: "Terms of Use – ZipDrop File Sharing & Tools",
-    description: "ZipDrop terms for acceptable use, file limits, 15-minute share retention and automatic cleanup.",
+    description: "ZipDrop terms for file sharing, acceptable use, 15-minute share retention and the limits of the service.",
     url: `${SITE_URL}/terms`,
     siteName: "ZipDrop",
     type: "website",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Terms of Use – ZipDrop",
-    description: "ZipDrop terms for acceptable use, file limits, 15-minute share retention and automatic cleanup.",
+    description: "ZipDrop terms for file sharing, acceptable use, 15-minute share retention and the limits of the service.",
     images: ["/og-image.png"],
   },
 };
@@ -31,7 +31,7 @@ const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: "Terms of Use",
-  description: "The terms that apply when you use ZipDrop: acceptable use, file limits, storage and retention, and the limits of the service.",
+  description: "The terms that apply when you use ZipDrop: file sharing methods, acceptable use, storage and retention, and service limits.",
   url: `${SITE_URL}/terms`,
   publisher: {
     "@type": "Organization",
@@ -74,7 +74,8 @@ export default function TermsPage() {
             <TermsSection title="The service">
               <ul>
                 <li>ZipDrop is free to use and requires no account.</li>
-                <li>You can upload files up to 1 GB combined per transfer.</li>
+                <li>There is no fixed file-count or overall file-size limit for sharing, subject to browser, device and network capabilities.</li>
+                <li>Selections up to 1 GB combined use temporary server storage and expire after 15 minutes; the sender can close the site after upload. Larger selections use direct browser-to-browser WebRTC while the sender remains connected.</li>
                 <li>Each file share receives a four-character code. Anyone who enters an active code can open the transfer.</li>
                 <li>Text can also be shared through the same code-based flow.</li>
               </ul>

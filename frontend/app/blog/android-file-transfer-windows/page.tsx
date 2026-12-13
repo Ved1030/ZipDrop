@@ -148,7 +148,9 @@ export default function Page() {
       <p>
         On your Android phone, open the ZipDrop website and select your file. A
         4-character code appears. On your Windows PC, open the same website and
-        enter the code. The file is uploaded to ZipDrop&apos;s server and downloaded on your Windows PC.
+        enter the code. Selections up to 1 GB use temporary server storage; larger
+        selections use direct browser-to-browser transfer while the sender stays
+        connected.
       </p>
 
       <p>
@@ -162,8 +164,9 @@ export default function Page() {
         </li>
         <li>
           No cloud account means you do not need to sign in to a storage
-          service. The file is uploaded to ZipDrop&apos;s server and downloaded on
-          your PC.
+          service. Smaller selections use temporary server storage and larger
+          selections can transfer directly between browsers while the sender stays
+          connected.
         </li>
         <li>
           No app installation means no permissions, no updates, and no
@@ -171,7 +174,7 @@ export default function Page() {
         </li>
         <li>
           Large file support means you can send 4K videos and large document
-          packs within a clear limit.
+          packs, subject to browser, device and network capabilities.
         </li>
       </ul>
 
@@ -228,9 +231,10 @@ export default function Page() {
       </p>
 
       <p>
-        Speed depends on your internet connection. The file is uploaded once
-        and downloaded once, which is usually faster than signing in to a cloud
-        drive, but a USB cable can still be faster for very large files.
+        Speed depends on your internet connection. Server-backed selections are
+        uploaded once and downloaded once; larger selections can transfer directly
+        between browsers while the sender remains connected. A USB cable can still
+        be faster for very large local copies.
       </p>
 
       <h2>Frequently Asked Questions</h2>

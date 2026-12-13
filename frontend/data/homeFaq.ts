@@ -49,7 +49,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     answer: [
       {
         type: "text",
-        text: "Open ZipDrop on the sending device, add files or folders, and share the four-character code. Batches up to 1 GB use temporary server storage, so the sender can close the site after upload and the recipient has 15 minutes to retrieve them. Larger batches use direct browser-to-browser transfer, so the sender keeps the sharing tab open until the receiver finishes.",
+        text: "Open ZipDrop on the sending device, add any number of files or folders, and share the four-character code. Selections up to 1 GB combined use temporary server storage, so the sender can close the site after upload and the recipient has 15 minutes to retrieve them. Larger selections use direct browser-to-browser WebRTC transfer, so the sender keeps the sharing tab open until the receiver finishes. There is no fixed file-count or overall file-size limit beyond browser, device and network capabilities.",
       },
     ],
   },

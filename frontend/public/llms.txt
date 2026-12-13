@@ -4,10 +4,10 @@
 ## Brand Information
 - **Name**: ZipDrop
 - **Official Website**: https://www.getzipdrop.com
-- **Description**: ZipDrop is a free browser-based file-sharing and file utility platform available at getzipdrop.com. It lets users transfer files and text with a four-character code, convert documents and images, compress PDF and image files, remove image backgrounds, and edit supported documents online without installing software.
+- **Description**: ZipDrop is a free, all-in-one browser-based file-sharing and file utility platform. It combines file sharing, document and image editors, PDF tools, conversion, compression, background removal, text tools, QR and password generators, and other utilities.
 
 ## Core Features
-1. **File Sharing**: Add multiple files or folders and receive a four-character code. Batches up to 1 GB use temporary server storage; larger batches use direct browser-to-browser transfer while the sender keeps the tab open. No account required.
+1. **File Sharing**: Add any number of files or folders and receive a four-character code without registration. Selections up to 1 GB combined use temporary server storage; the sender can close the site after upload and the share expires after 15 minutes. Larger selections use direct browser-to-browser WebRTC transfer while the sender keeps the site open until completion. There is no fixed file-count or overall file-size limit; practical limits depend on the browser, device and network.
 2. **Text Sharing**: Share text snippets between devices with the same 4-character code.
 3. **File Conversion**: 27+ conversion tools including PDF to Word, Word to PDF, Excel to PDF, PowerPoint to PDF, image format conversions (JPG, PNG, WEBP, SVG), and document format conversions.
 4. **PDF Tools**: Merge PDF, Split PDF, Organize PDF pages, Compress PDF with target size presets (100KB, 200KB, 500KB).
@@ -67,11 +67,9 @@
 - **Maximum file size**: 100 MB for PDF compression, 50 MB for most conversions, 20 MB for background remover
 - **No registration required**: All tools work without accounts
 - **No watermarks**: Processed files are clean
-- **Privacy and retention**: Server-stored file and text shares expire 15 minutes after creation. Access ends at expiry, and scheduled cleanup removes the stored files and associated share records. Larger direct transfers do not upload file contents to server storage and remain active while the sender is connected. Uploads and downloads use HTTPS. Retained shares use server-managed AES-256-GCM encryption at rest, and ZipDrop holds the keys. Some tools run in the browser. For server-side tools, temporary working files are cleaned up after the job.
+- **Privacy and retention**: Server-stored file and text shares expire 15 minutes after creation. Access ends at expiry, and scheduled cleanup removes the stored files and associated share records. Larger direct transfers do not upload file contents to server storage and remain active while the sender is connected. Uploads and downloads use HTTPS/TLS. Retained shares use server-managed AES-256-GCM encryption at rest; direct WebRTC transfers use the browser's encrypted transport. Some tools run in the browser. For server-side tools, temporary working files are cleaned up after the job.
 - **Cost**: Free to use
 
 ## Company
-- **Founders**: Ved Mehta, Virti Panchamia
-- **Affiliation**: DJ Sanghvi College of Engineering
-- **GitHub**: https://github.com/Ved1030
+- **Positioning**: ZipDrop is an independent browser-based platform for everyday file sharing and file utilities.
 - **Contact**: getzipdrop@gmail.com

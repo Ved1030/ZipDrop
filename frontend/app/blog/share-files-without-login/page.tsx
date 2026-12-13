@@ -89,7 +89,7 @@ export default function Page() {
         <li>No login required</li>
         <li>No software installation</li>
         <li>Works across devices</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
         <li>No compression, so quality is preserved</li>
       </ul>
 

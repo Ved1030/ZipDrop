@@ -178,7 +178,7 @@ export default function Page() {
 
       <h2 id="what-happens-to-the-text-afterwards">What happens to the text afterwards</h2>
       <p>
-        ZipDrop shares expire 15 minutes after creation. The text is stored on
+        ZipDrop text shares expire 15 minutes after creation. The text is stored on
         ZipDrop&apos;s server for that window and protected with server-managed
         AES-256-GCM encryption at rest; traffic uses HTTPS. It is not end-to-end
         encrypted, which means the service can access the content while it is
@@ -217,7 +217,7 @@ export default function Page() {
         Sharing text between devices should take seconds, not a self-addressed
         message. Paste the text, send it, enter the code on the other device and copy
         what you need. ZipDrop keeps the flow free, account-free and browser-based,
-        with a 15-minute expiry that suits short-lived notes but not long-term
+        with a 15-minute text-share expiry that suits short-lived notes but not long-term
         storage.
       </p>
       <p>

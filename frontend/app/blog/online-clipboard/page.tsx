@@ -26,7 +26,7 @@ const meta = {
     },
     {
       q: "What is the best free online clipboard?",
-      a: "If you need quick text between your own devices, short-lived tools like Online Clipboard (1000-second expiry) can be enough. If you regularly move files, need larger transfers, or want to edit documents in the browser, ZipDrop is a better fit: a four-character code, multiple files or folders, server-stored shares up to 1 GB, and direct transfer for larger batches.",
+      a: "If you need quick text between your own devices, short-lived tools like Online Clipboard (1000-second expiry) can be enough. If you regularly move files, need larger transfers, or want to edit documents in the browser, ZipDrop is a better fit: a four-character code, any number of files or folders, temporary server storage up to 1 GB, and direct browser-to-browser transfer for larger batches.",
     },
   ],
 };
@@ -137,8 +137,8 @@ export default function Page() {
         <Link className="zd-blog-link" href="/">
           ZipDrop homepage
         </Link>
-        , use the Share panel. Paste text into the text tab or choose up to 10
-        files. Images, audio, video and common document types all work.
+        , use the Share panel. Paste text into the text tab or choose any number
+        of files. Images, audio, video and common document types all work.
       </p>
       <h3>Step 2 — Get your 4-character code</h3>
       <p>
@@ -187,8 +187,8 @@ export default function Page() {
         rows={[
           ["Share code", "4-character alphanumeric", "6-digit number"],
           ["Text", "Yes", "Yes"],
-          ["Files", "Up to 10 files per transfer", "Small files (no published size limit)"],
-          ["Expiry", "15-minute expiry and automatic cleanup", "1000 seconds (~17 minutes)"],
+          ["Files", "No fixed file-count limit per transfer", "Small files (no published size limit)"],
+          ["Expiry", "15 minutes for server-stored shares; direct transfers stay active while sender is connected", "1000 seconds (~17 minutes)"],
           ["Transport security", "HTTPS", "HTTPS; site states content is encrypted in transit"],
           ["Document editing", "Browser editor, share edited copy", "Not offered"],
           ["Account required", "No", "No"],

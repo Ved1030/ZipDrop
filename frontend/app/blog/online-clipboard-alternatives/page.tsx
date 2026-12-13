@@ -79,7 +79,7 @@ export default function Page() {
       <Table
         head={["Tool", "Best for", "Retrieval", "Files", "Login", "Notes"]}
         rows={[
-          ["ZipDrop", "Text + files, phone ↔ PC", "4-character code", "Up to 10 per transfer", "No", "Browser editor on supported docs; 15-minute expiry and automatic cleanup"],
+          ["ZipDrop", "Text + files, phone ↔ PC", "4-character code", "No fixed file-count limit", "No", "Browser editor on supported docs; 15 minutes for server-stored shares, direct transfer above 1 GB"],
           ["Online Clipboard", "Fast text/screenshot snippets", "6-digit code", "Small files", "No", "~17-minute expiry; ad-supported"],
           ["Snapdrop", "Same-Wi-Fi quick sends", "Both devices on same network", "Yes", "No", "Open source; browser device pairing"],
           ["WeTransfer", "Sending work to people", "Email or link", "Yes", "Optional/account-based", "Built around email delivery; not instant clipboard"],
@@ -91,7 +91,7 @@ export default function Page() {
       <h2>ZipDrop</h2>
       <p>
         ZipDrop is a browser-based file and text sharing platform. Paste text or
-        choose up to 10 files, get a{" "}
+        choose any number of files, get a{" "}
         <strong>4-character code</strong>, and enter it on any other device. No
         account is required. Shares expire after 15 minutes, and scheduled cleanup removes the stored content.
         Supported documents can be opened in a browser-based editor; the edited

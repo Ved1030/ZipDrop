@@ -5,13 +5,13 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 export const metadata = {
   title: "Best AirDrop Alternative",
   description:
-    "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code.",
+    "Looking for an AirDrop alternative? ZipDrop works in any browser: upload any number of files and share a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/airdrop-alternative`,
   },
   openGraph: {
     title: "Best AirDrop Alternative",
-    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code.",
+    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload any number of files and share a 4-character code.",
     url: `${SITE_URL}/blog/airdrop-alternative`,
     siteName: "ZipDrop",
     type: "article",
@@ -27,7 +27,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best AirDrop Alternative",
-    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code.",
+    description: "Looking for an AirDrop alternative? ZipDrop works in any browser: upload any number of files and share a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -35,7 +35,7 @@ export const metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="airdrop-alternative" title={"Best AirDrop Alternative"} description={"Looking for an AirDrop alternative? ZipDrop works in any browser: upload up to 10 files and share a 4-character code."} />
+      <BlogPostingJsonLd slug="airdrop-alternative" title={"Best AirDrop Alternative"} description={"Looking for an AirDrop alternative? ZipDrop works in any browser: upload any number of files and share a 4-character code."} />
       <h1>Best AirDrop Alternative in 2026</h1>
 
       <p>
@@ -49,7 +49,7 @@ export default function Page() {
       <ul>
         <li>No login required</li>
         <li>Works on any device with a browser</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
         <li>Files keep their original quality</li>
       </ul>
 

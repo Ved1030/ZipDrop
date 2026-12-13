@@ -160,8 +160,9 @@ export default function Page() {
           On your PC, open the ZipDrop website and enter the code.
         </li>
         <li>
-          The files are uploaded from your phone. Once the upload finishes, you
-          can download them on your PC with the same code.
+          The files are shared from your phone. Selections up to 1 GB use
+          temporary server storage; larger selections transfer directly while the
+          sender remains connected. Download them on your PC with the same code.
         </li>
       </ol>
 
@@ -186,10 +187,9 @@ export default function Page() {
       </p>
 
       <p>
-        Speed depends on your connection. Files are uploaded from your phone to
-        ZipDrop&apos;s server and then downloaded to your PC, so the transfer takes
-        roughly as long as an upload plus a download. Retrieve the file before the
-        share expires after 15 minutes.
+        Speed depends on your connection. Server-backed selections take roughly an
+        upload plus a download and expire after 15 minutes; larger selections use
+        direct browser-to-browser transfer while the sender remains connected.
       </p>
 
       <h2>Frequently Asked Questions</h2>
@@ -202,15 +202,16 @@ export default function Page() {
 
       <h3>Is there a file size limit for wireless transfers?</h3>
       <p>
-        Yes. ZipDrop accepts up to 10 files per transfer. Larger files take longer to upload depending on your connection
-        speed.
+        ZipDrop has no fixed file-count or overall file-size limit in its sharing
+        flow. Selections up to 1 GB use temporary server storage; larger files
+        use direct browser-to-browser transfer while the sender remains connected.
+        Transfer time depends on your connection speed.
       </p>
 
       <h3>Can I transfer folders wirelessly?</h3>
       <p>
-        You can select multiple files at once. While you cannot send an entire
-        folder structure, you can send all the files within it in a single
-        transfer.
+        Yes. Choose a folder in a supported browser or drag it into the upload
+        area; ZipDrop preserves the folder structure for the recipient.
       </p>
 
       <h3>Does ZipDrop work on iOS for wireless transfers?</h3>

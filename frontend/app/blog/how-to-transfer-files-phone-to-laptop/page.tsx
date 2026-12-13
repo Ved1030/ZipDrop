@@ -24,7 +24,7 @@ const meta = {
     },
     {
       q: "How many files can I transfer at once?",
-      a: "Each ZipDrop transfer supports up to 10 files.",
+      a: "Each ZipDrop transfer supports any number of files.",
     },
     {
       q: "Is there a file size limit?",
@@ -32,7 +32,7 @@ const meta = {
     },
     {
       q: "How long are files available for download?",
-      a: "Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.",
+      a: "Server-stored shares expire 15 minutes after creation and scheduled cleanup then deletes the stored files and associated share records. Larger direct transfers stay active while the sender remains connected.",
     },
     {
       q: "Does ZipDrop work on iPhone and Android?",
@@ -104,7 +104,7 @@ export default function Page() {
         <li>No USB cable required</li>
         <li>No login or registration</li>
         <li>Works across devices</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
         <li>Simple user experience</li>
       </ul>
 

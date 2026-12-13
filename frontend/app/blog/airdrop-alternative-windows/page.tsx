@@ -5,13 +5,13 @@ import { BlogPostingJsonLd } from "@/components/BlogArticleShared";
 export const metadata = {
   title: "Best AirDrop Alternative for Windows in 2026",
   description:
-    "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code.",
+    "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share any number of files with a 4-character code.",
   alternates: {
     canonical: `${SITE_URL}/blog/airdrop-alternative-windows`,
   },
   openGraph: {
     title: "Best AirDrop Alternative for Windows in 2026",
-    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code.",
+    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share any number of files with a 4-character code.",
     url: `${SITE_URL}/blog/airdrop-alternative-windows`,
     siteName: "ZipDrop",
     type: "article",
@@ -27,7 +27,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Best AirDrop Alternative for Windows in 2026",
-    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code.",
+    description: "Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share any number of files with a 4-character code.",
     images: ["/og-image.png"],
   },
 };
@@ -35,7 +35,7 @@ export const metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="airdrop-alternative-windows" title={"Best AirDrop Alternative for Windows in 2026"} description={"Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share up to 10 files with a 4-character code."} />
+      <BlogPostingJsonLd slug="airdrop-alternative-windows" title={"Best AirDrop Alternative for Windows in 2026"} description={"Looking for an AirDrop alternative for Windows? ZipDrop works in any browser: share any number of files with a 4-character code."} />
       <h1>Best AirDrop Alternative for Windows in 2026</h1>
 
       <p>
@@ -76,7 +76,7 @@ export default function Page() {
       <ul>
         <li>No login required</li>
         <li>Works on Windows, Android, Mac, and iPhone</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
         <li>No software installation needed</li>
         <li>Files keep their original quality</li>
       </ul>

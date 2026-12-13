@@ -15,7 +15,7 @@ export default function Page() {
         <li>No registration</li>
         <li>No compression, so quality is preserved</li>
         <li>Cross-device sharing through a browser</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
         <li>Simple user interface</li>
       </ul>
 

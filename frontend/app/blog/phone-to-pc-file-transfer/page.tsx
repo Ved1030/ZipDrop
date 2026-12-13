@@ -36,11 +36,11 @@ const meta = {
     },
     {
       q: "Do both devices need to be online at the same time?",
-      a: "No. ZipDrop stores the upload on its server. Once the upload has completed, the sender can close the site and the receiver can still download with the code until the 15-minute expiry time.",
+      a: "For selections up to 1 GB combined, ZipDrop stores the upload temporarily. Once the upload has completed, the sender can close the site and the receiver can still download with the code until the 15-minute expiry time. Larger selections use direct transfer while the sender remains connected.",
     },
     {
       q: "How many photos or files can I transfer at once?",
-      a: "Up to 10 files per transfer, with a combined size of up to 1 GB. For a larger set, send it in batches or compress the files first.",
+      a: "There is no fixed file-count or overall file-size limit in the sharing flow. Up to 1 GB combined uses temporary server storage; larger selections use direct browser-to-browser transfer while the sender remains connected.",
     },
     {
       q: "Does transferring through a website reduce photo quality?",
@@ -70,7 +70,7 @@ export default function Page() {
           <Link className="zd-blog-link" href="/">
             ZipDrop
           </Link>{" "}
-          on your phone, upload up to 10 files (1 GB combined), and note the
+          on your phone, upload any number of files (up to 1 GB combined for temporary server storage; larger selections use direct browser-to-browser transfer), and note the
           four-character code. Open ZipDrop on your PC, enter the code and
           download. There is no cable, no account and no app to install, and the
           two devices do not need to be on the same network.
@@ -130,8 +130,9 @@ export default function Page() {
           .
         </li>
         <li>
-          Tap the upload area and choose photos, videos or documents. Select up to
-          10 files, up to 1 GB combined.
+          Tap the upload area and choose photos, videos or documents. Select any
+          number of files; up to 1 GB combined uses temporary server storage,
+          while larger selections use direct browser-to-browser transfer.
         </li>
         <li>Wait for the upload to complete and copy the four-character code.</li>
         <li>On the PC, open the same website and enter the code in the Receive panel.</li>
@@ -223,16 +224,18 @@ export default function Page() {
 
       <h2 id="privacy-and-size-limits">Privacy and size limits</h2>
       <p>
-        ZipDrop shares are capped at 1 GB combined and 10 files. Files are uploaded
-        to private server storage over HTTPS, and retained shares use
-        server-managed AES-256-GCM encryption at rest. That is not end-to-end
-        encryption, and the four-character code is the access credential. Treat
-        the transfer as short-lived and convenient, not as a secure vault for
-        identity documents.
+        Selections up to 1 GB combined use temporary server storage over HTTPS;
+        larger selections use direct browser-to-browser transfer while the sender
+        remains connected. There is no fixed file-count or overall file-size limit
+        in the sharing flow, subject to browser, device and network capabilities.
+        Retained server shares use server-managed AES-256-GCM encryption at rest.
+        This is not end-to-end encryption, so use the service for everyday files
+        rather than sensitive material.
       </p>
       <p>
-        If you need to send something larger than 1 GB, split it into batches,
-        compress images first, or use a cloud drive. For PDFs,{" "}
+        If you need to send something larger than 1 GB, keep the sender connected
+        for the direct transfer; splitting or using a cloud drive is optional. For
+        PDFs,{" "}
         <Link className="zd-blog-link" href="/compression/pdf">
           Compress PDF
         </Link>{" "}
@@ -248,9 +251,10 @@ export default function Page() {
       <p>
         The fastest phone-to-PC transfer is usually the one with the fewest steps:
         open a browser, upload, enter a code. ZipDrop handles that flow without an
-        account or an install and lets the receiver download after you close the
-        site. Keep a cable for bulk backups and a cloud drive for files you want to
-        keep, and use the browser for everything in between.
+        account or an install. For selections up to 1 GB, the receiver can download
+        after you close the site; larger selections require the sender to stay
+        connected. Keep a cable for bulk backups and a cloud drive for files you
+        want to keep, and use the browser for everything in between.
       </p>
       <p>
         <Link className="zd-blog-cta" href="/#share-receive">

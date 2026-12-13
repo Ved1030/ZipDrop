@@ -19,7 +19,7 @@ const meta = {
   ],
   cta: { href: "/#share-receive", label: "Send a large file" },
   sections: [
-    "Short answer: 1 GB, no account, one short code",
+    "Short answer: any size, no account, one short code",
     "Why large files break normal sharing methods",
     "How to send a large file with ZipDrop",
     "How long a large upload takes",
@@ -47,7 +47,7 @@ const meta = {
     },
     {
       q: "Can the recipient download after I close the browser?",
-      a: "Yes, provided the upload completed successfully and the share has not expired. ZipDrop stores the upload on its server; the recipient enters the code on their own device. Shares expire after 15 minutes.",
+      a: "Yes for selections up to 1 GB combined: after the temporary upload completes, the recipient can use the code until the 15-minute expiry. Larger selections use direct browser-to-browser transfer, so keep the sender tab open until it finishes.",
     },
     {
       q: "Is it safe to send large files this way?",
@@ -84,16 +84,19 @@ export default function Page() {
         { href: "/blog/phone-to-pc-file-transfer", label: "Transfer files from phone to PC" },
       ]}
     >
-      <h2 id="short-answer-1-gb-no-account-one-short-code">
-        Short answer: 1 GB, no account, one short code
+      <h2 id="short-answer-no-account-one-short-code">
+        Short answer: no account, one short code
       </h2>
       <p>
         &ldquo;Large&rdquo; is relative. A 20 MB slide deck is large to an email
         server but small to a video editor. What matters is whether the tool accepts
         the file without forcing you to create an account, install software or
-        split the file into pieces. ZipDrop&apos;s limit is 1 GB combined per
-        share, which covers most photo sets, PDF packs, presentation bundles and
-        short video clips. Larger batches can use the direct-transfer flow instead.
+        split the file into pieces. ZipDrop uses temporary server storage up to 1
+        GB combined per share, which covers most photo sets, PDF packs,
+        presentation bundles and short video clips. Larger batches use the
+        direct-transfer flow instead while the sender remains connected. There is
+        no fixed file-count or overall file-size limit beyond browser, device and
+        network capabilities.
       </p>
 
       <h2 id="why-large-files-break-normal-sharing-methods">
@@ -118,9 +121,9 @@ export default function Page() {
         </li>
       </ul>
       <p>
-        A code-based server transfer sits between these options: no account, no
-        same-network requirement, but a short retention window. That makes it a
-        transfer tool rather than a storage tool.
+        A code-based transfer sits between these options: no account, no
+        same-network requirement, but a short retention window for server-stored
+        shares. That makes it a transfer tool rather than a storage tool.
       </p>
 
       <h2 id="how-to-send-a-large-file-with-zipdrop">
@@ -135,8 +138,9 @@ export default function Page() {
           on the sending device.
         </li>
         <li>
-          Select one or more files. Keep the combined size at or below 1 GB and the
-          count at or below 10.
+          Select any number of files or folders. Up to 1 GB combined uses temporary
+          server storage; larger selections use direct browser-to-browser transfer
+          while the sender remains connected.
         </li>
         <li>Wait for the upload to finish. Do not close the tab mid-upload.</li>
         <li>Copy the four-character code.</li>
@@ -147,9 +151,10 @@ export default function Page() {
         </li>
       </ol>
       <Note>
-        If you are close to the 1 GB limit, remove duplicate files and compress
-        images or PDFs first. It is better to send a 700 MB set that arrives
-        reliably than a 1 GB set that fails near the end.
+        If you want the sender to be able to close the site after upload, keep the
+        combined selection within the 1 GB temporary-storage threshold. Larger
+        selections do not need to be split, but the sender must stay connected for
+        the direct transfer.
       </Note>
 
       <h2 id="how-long-a-large-upload-takes">How long a large upload takes</h2>

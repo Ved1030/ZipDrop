@@ -76,7 +76,7 @@ export default function Page() {
         <li>No cables required</li>
         <li>No account needed</li>
         <li>Works in any browser</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
       </ul>
 
       <p>

@@ -7,13 +7,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Send Files via Link vs a 4-character code (2026 Guide)",
   description:
-    "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site.",
+    "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload any number of files, get a 4-character code, and the recipient enters it on the site.",
   alternates: {
     canonical: `${SITE_URL}/blog/send-files-via-link`,
   },
   openGraph: {
     title: "Send Files via Link vs a 4-character code (2026 Guide)",
-    description: "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site.",
+    description: "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload any number of files, get a 4-character code, and the recipient enters it on the site.",
     url: `${SITE_URL}/blog/send-files-via-link`,
     siteName: "ZipDrop",
     type: "article",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Send Files via Link vs a 4-character code (2026 Guide)",
-    description: "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site.",
+    description: "Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload any number of files, get a 4-character code, and the recipient enters it on the site.",
     images: ["/og-image.png"],
   },
 };
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="send-files-via-link" title={"Send Files via Link vs a 4-character code (2026 Guide)"} description={"Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload up to 10 files, get a 4-character code, and the recipient enters it on the site."} />
+      <BlogPostingJsonLd slug="send-files-via-link" title={"Send Files via Link vs a 4-character code (2026 Guide)"} description={"Compare sharing a file link with a 4-character code. ZipDrop does not generate a shareable link yet: you upload any number of files, get a 4-character code, and the recipient enters it on the site."} />
       <h1>Send Files via Link vs a 4-character code (2026 Guide)</h1>
 
       <p>
@@ -94,7 +94,7 @@ export default function Page() {
 
       <ol>
         <li>Visit ZipDrop from any device with a browser.</li>
-        <li>Select up to 10 files and upload them.</li>
+        <li>Select any number of files and upload them.</li>
         <li>Receive your unique 4-character code once the upload finishes.</li>
         <li>Share the code with your recipient through whatever channel works best.</li>
         <li>Your recipient opens ZipDrop, enters the code, and downloads the files.</li>
@@ -127,10 +127,10 @@ export default function Page() {
       <p>Yes. ZipDrop works across all platforms, so you can send from a computer and receive on a phone or vice versa.</p>
 
       <h3>Do files expire after I share the code?</h3>
-      <p>Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
+      <p>Server-stored shares expire 15 minutes after creation and scheduled cleanup then deletes the stored files and associated share records. Larger direct transfers remain active while the sender stays connected.</p>
 
       <h3>Can I send multiple files in one transfer?</h3>
-      <p>Yes. You can upload up to 10 files at once, and all of them become accessible through the same 4-character code.</p>
+      <p>Yes. You can upload any number of files at once, and all of them become accessible through the same 4-character code.</p>
 
       <h3>Is there any risk of someone intercepting the code?</h3>
       <p>The code is shared through your chosen communication channel, so you control who receives it. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest.</p>

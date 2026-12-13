@@ -116,8 +116,8 @@ export default function Page() {
           for a one-off transfer.
         </li>
         <li>
-          <strong>Clear limits:</strong> the size cap, file count and expiry are
-          stated before you upload.
+          <strong>Clear limits:</strong> the transfer method, practical size
+          boundary and expiry are stated before you upload.
         </li>
         <li>
           <strong>Cross-platform:</strong> it works on Android, iPhone, Windows,
@@ -163,12 +163,11 @@ export default function Page() {
         desktop app.
       </p>
       <p>
-        Because the file is uploaded to ZipDrop&apos;s server, the two devices do
-        not need to be on the same network or online at the same moment. The
-        receiver can download after the sender closes the website, provided the
-        upload completed and the share has not expired. That makes it useful for
-        phone-to-PC moves and for handing a document to someone who is not
-        sitting next to you.
+        Server-backed shares do not require the two devices to be on the same
+        network or online at the same moment. The receiver can download after the
+        sender closes the website, provided the upload completed and the share has
+        not expired. For selections above 1 GB, the sender remains connected for a
+        direct browser-to-browser transfer.
       </p>
       <h3>Where ZipDrop is a good fit</h3>
       <ul>
@@ -248,8 +247,9 @@ export default function Page() {
       <h2 id="features-to-check-before-uploading">Features to check before uploading</h2>
       <ul>
         <li>
-          <strong>Maximum size and file count.</strong> A site that accepts one
-          2 GB video may still reject ten smaller files in one transfer.
+          <strong>Transfer method and practical size.</strong> Check whether a
+          service supports folders, how it handles large selections and whether a
+          file-count cap is documented.
         </li>
         <li>
           <strong>Expiry.</strong> Short expiry is good for privacy and bad for a

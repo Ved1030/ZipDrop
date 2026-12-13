@@ -40,11 +40,11 @@ const meta = {
     },
     {
       q: "Do both devices need to be online at the same time with ZipDrop?",
-      a: "No. ZipDrop stores the uploaded files on its server. After the upload completes, the receiver can enter the four-character code even if the sender has closed the site, as long as the 15-minute share has not expired.",
+      a: "Only for larger selections. Up to 1 GB combined uses temporary server storage, so the sender can close the site after upload and the receiver can use the code for 15 minutes. Larger selections use direct browser-to-browser transfer while the sender remains connected.",
     },
     {
       q: "Is ZipDrop peer-to-peer?",
-      a: "No. ZipDrop uses a server relay rather than WebRTC or a direct peer-to-peer connection. The file is uploaded once and downloaded by the recipient over HTTPS.",
+      a: "ZipDrop chooses the transfer method by combined size: selections up to 1 GB use temporary server storage, while larger selections use a direct browser-to-browser WebRTC transfer while the sender remains connected.",
     },
     {
       q: "Which alternative works between Android and iPhone?",
@@ -73,7 +73,7 @@ export default function Page() {
           <Link className="zd-blog-link" href="/">
             ZipDrop
           </Link>
-          : upload up to 10 files (1 GB combined), share a four-character code, and
+          : upload any number of files (up to 1 GB combined for temporary server storage; larger selections use direct browser-to-browser transfer), share a four-character code, and
           let the other device download within 15 minutes.
         </>
       }
@@ -146,7 +146,7 @@ export default function Page() {
       <Table
         head={["Tool", "Transport", "Same network required", "Install required", "Best for"]}
         rows={[
-          ["ZipDrop", "Server relay + code", "No", "No", "Devices on different networks, later retrieval"],
+          ["ZipDrop", "Server storage up to 1 GB / WebRTC above", "No", "No", "Devices on different networks; later retrieval for server-stored shares"],
           ["PairDrop", "Local peer-to-peer", "Usually yes", "No", "Browser-based local transfers with pairing"],
           ["LocalSend", "Local network", "Yes", "Yes", "Repeat local transfers between installed devices"],
           ["Send Anywhere", "Server/code or link", "No", "Optional", "Cross-device sends with a code"],
@@ -164,25 +164,25 @@ export default function Page() {
       </h2>
       <p>
         ZipDrop takes the server route. You upload files from one device, receive a
-        four-character code, and enter that code on the other device.
-        The sender can close the site after the upload finishes, and the receiver
-        can still download until the share expires 15 minutes after creation.
+        four-character code, and enter that code on the other device. For a
+        selection up to 1 GB, the sender can close the site after upload and the
+        receiver can download for 15 minutes; larger selections require the sender
+        to stay connected for direct transfer.
       </p>
       <h3>How to use it as a Snapdrop alternative</h3>
       <ol>
         <li>Open ZipDrop on the sending device.</li>
-        <li>Select up to 10 files, up to 1 GB combined.</li>
+        <li>Select any number of files. Up to 1 GB combined uses temporary server storage; larger selections use direct browser-to-browser transfer.</li>
         <li>Wait for the upload and note the four-character code.</li>
         <li>Open ZipDrop on the receiving device and enter the code.</li>
         <li>Download the files before the share expires.</li>
       </ol>
       <p>
-        Because there is no WebRTC negotiation, there is no device-discovery step
-        to fail. The trade-off is that files pass through ZipDrop&apos;s server.
-        HTTPS protects them in transit, private server storage holds them, and
-        retained shares use server-managed AES-256-GCM encryption at rest. This is
-        not end-to-end encryption, so a local peer-to-peer tool remains the better
-        choice for files you do not want stored on any server.
+        Server-backed shares use HTTPS in transit, private server storage and
+        server-managed AES-256-GCM encryption at rest. Larger selections can use
+        direct browser-to-browser WebRTC transfer and do not create server file
+        objects. Neither mode is end-to-end encryption; use the service for
+        everyday files rather than sensitive material.
       </p>
 
       <h2 id="pairdrop-and-localsend-local-first-options">
@@ -261,8 +261,9 @@ export default function Page() {
         Snapdrop is still a good tool for two devices on one cooperative network.
         Its weakness is the assumption that such a network exists. When it does
         not, a server-based code transfer is more dependable. ZipDrop covers that
-        case with no account, a 1 GB combined limit and a 15-minute expiry, while
-        PairDrop, LocalSend and WeTransfer remain sensible choices for their own
+        case with no account, a 1 GB server-storage threshold and a 15-minute
+        expiry for stored shares; larger selections use direct transfer while the
+        sender remains connected. PairDrop, LocalSend and WeTransfer remain sensible choices for their own
         niches.
       </p>
       <p>

@@ -76,7 +76,7 @@ export default function Page() {
       <ul>
         <li>No app installation required</li>
         <li>Works across Android, Windows, Mac, and iPhone</li>
-        <li>Up to 10 files per transfer</li>
+        <li>No fixed file-count limit per transfer</li>
         <li>No login needed</li>
         <li>Files keep their original quality</li>
       </ul>

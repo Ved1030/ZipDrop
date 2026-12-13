@@ -132,7 +132,7 @@ export default function PrivacyPage() {
             </PrivacyCard>
 
             <PrivacyCard number="03" title="How file sharing storage works" icon={Share2}>
-              <p>Files shared with a 4-character code are uploaded to ZipDrop&apos;s private server storage. They are not placed in a publicly readable storage bucket. New share codes use four characters. Anyone with an active code can access the transfer.</p>
+              <p>Selections up to 1 GB combined that use the server-backed sharing path are uploaded to ZipDrop&apos;s private server storage and expire after 15 minutes. The sender can close the site after upload. Larger selections use direct browser-to-browser WebRTC transfer while the sender remains connected and do not create server file objects. There is no fixed file-count or overall file-size limit; practical limits depend on the browser, device and network. Both methods use a four-character code, and no account is required.</p>
               <p>While the code is the access control, it can still be guessed. Do not use ZipDrop for confidential, financial, medical, identity, or otherwise sensitive material.</p>
             </PrivacyCard>
 
@@ -140,6 +140,7 @@ export default function PrivacyPage() {
               <ul>
                 <li><strong>In transit:</strong> Uploads and downloads between your browser and ZipDrop use HTTPS (TLS).</li>
                 <li><strong>At rest (retained shares):</strong> Shared files that are retained use server-managed AES-256-GCM encryption.</li>
+                <li><strong>Direct transfers:</strong> WebRTC uses the browser&apos;s encrypted transport while files move between connected browsers.</li>
                 <li><strong>Tool processing files:</strong> Some tools process files locally in your browser. For tools that upload files for processing, temporary server working files are cleaned up after processing. The 15-minute expiry and server-managed encryption described for retained shares apply to the sharing service.</li>
               </ul>
               <p className="privacy-note"><strong>Honest limitation:</strong> This is not end-to-end encryption; the service holds the keys and can read the content.</p>

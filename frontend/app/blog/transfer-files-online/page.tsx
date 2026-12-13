@@ -92,7 +92,7 @@ export default function Page() {
       <h2>The Code-Based Transfer Approach</h2>
 
       <p>
-        One of the most innovative solutions to emerge in recent years is code-based file transfer. The file is uploaded to a server, and the sender receives a short share code. The recipient enters that code to retrieve the file. This avoids long links without pretending the file travels directly between devices.
+        One of the most useful solutions to emerge in recent years is code-based file transfer. ZipDrop creates a short share code: selections up to 1 GB combined use temporary server storage, while larger selections can transfer directly between browsers while the sender remains connected. This avoids long links without requiring an account.
       </p>
 
       <p>
@@ -161,7 +161,7 @@ export default function Page() {
       </p>
 
       <p>
-        Code-based transfers have a simple access model. The code is generated for each transfer and shared with the recipient, and traffic is sent over HTTPS. ZipDrop stores shared files so recipients can download them before the 15-minute expiry. Scheduled cleanup removes expired transfers.
+        Code-based transfers have a simple access model. The code is generated for each transfer and shared with the recipient, and traffic is sent over HTTPS. Selections up to 1 GB use temporary server storage so recipients can download them before the 15-minute expiry; larger selections transfer directly while the sender remains connected. Scheduled cleanup removes expired server-stored transfers.
       </p>
 
       <p>
@@ -180,7 +180,7 @@ export default function Page() {
       <p>Yes. ZipDrop works on any device with a modern browser, regardless of the operating system.</p>
 
       <h3>How is my data protected?</h3>
-      <p>Access requires the active share code. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Shares expire 15 minutes after creation. Scheduled cleanup then deletes the stored files and associated share records.</p>
+      <p>Access requires the active share code. Transfers use HTTPS, and retained shares use server-managed AES-256-GCM encryption at rest. Server-stored shares expire 15 minutes after creation and scheduled cleanup then deletes the stored files and associated share records; direct transfers remain active while the sender is connected.</p>
 
       <h3>How long does the code stay active?</h3>
       <p>Server-stored codes expire after 15 minutes and scheduled cleanup removes the stored files. Direct-transfer codes stay active while the sender keeps the sharing tab connected.</p>

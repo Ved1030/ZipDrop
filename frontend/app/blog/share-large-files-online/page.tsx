@@ -7,13 +7,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "How to Share Large Files Online Without Compression",
   description:
-    "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code.",
+    "Learn how to share large files online without compression or accounts. ZipDrop supports any number of files with a 4-character code and chooses server storage or direct transfer by size.",
   alternates: {
     canonical: `${SITE_URL}/blog/share-large-files-online`,
   },
   openGraph: {
     title: "How to Share Large Files Online Without Compression",
-    description: "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code.",
+    description: "Learn how to share large files online without compression or accounts. ZipDrop supports any number of files with a 4-character code and chooses server storage or direct transfer by size.",
     url: `${SITE_URL}/blog/share-large-files-online`,
     siteName: "ZipDrop",
     type: "article",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How to Share Large Files Online Without Compression",
-    description: "Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code.",
+    description: "Learn how to share large files online without compression or accounts. ZipDrop supports any number of files with a 4-character code and chooses server storage or direct transfer by size.",
     images: ["/og-image.png"],
   },
 };
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="max-w-4xl mx-auto p-8">
-      <BlogPostingJsonLd slug="share-large-files-online" title={"How to Share Large Files Online Without Compression"} description={"Learn how to share large files online without compression or accounts. ZipDrop takes up to 10 files per transfer, sent through our server with a 4-character code."} />
+      <BlogPostingJsonLd slug="share-large-files-online" title={"How to Share Large Files Online Without Compression"} description={"Learn how to share large files online without compression or accounts. ZipDrop supports any number of files with a 4-character code and chooses server storage or direct transfer by size."} />
       <h1>How to Share Large Files Online Without Compression</h1>
 
       <p>
@@ -110,7 +110,7 @@ export default function Page() {
       <h2>How Code-Based Transfer Works</h2>
 
       <p>
-        Code-based file transfer is a simple way to handle sharing large files online. The file is uploaded to the service&apos;s server, and the service gives you a 4-character code. The recipient enters that code to reach the download page. The file still travels through a server, but there is no long link to copy and no account to create.
+        Code-based file transfer is a simple way to handle sharing large files online. ZipDrop uses temporary server storage for selections up to 1 GB combined and a 4-character code; larger selections use direct browser-to-browser transfer while the sender remains connected. There is no long link to copy and no account to create.
       </p>
 
       <p>
@@ -141,7 +141,7 @@ export default function Page() {
       </p>
 
       <ul>
-        <li>Up to 10 files per transfer.</li>
+        <li>No fixed file-count limit per transfer.</li>
         <li>Files are transferred without compression, preserving original quality.</li>
         <li>No account is needed, so there is no barrier to starting a transfer.</li>
         <li>The interface is clean and focused, making it easy to use even under pressure.</li>
@@ -180,7 +180,7 @@ export default function Page() {
       <h2>Frequently Asked Questions</h2>
 
       <h3>What is considered a large file?</h3>
-      <p>Generally, files over 100 MB are considered large for online transfer. ZipDrop accepts large files, with up to 10 files per transfer.</p>
+      <p>Generally, files over 100 MB are considered large for online transfer. ZipDrop accepts large files and folders without a fixed file-count limit; selections above 1 GB use direct transfer while the sender remains connected.</p>
 
       <h3>Will my file be compressed?</h3>
       <p>No. ZipDrop transfers your file as-is, without any compression or quality loss.</p>
@@ -192,7 +192,7 @@ export default function Page() {
       <p>Yes. ZipDrop works on any device with a browser, regardless of the operating system.</p>
 
       <h3>Is there a limit on how many large files I can send?</h3>
-      <p>Each transfer can contain up to 10 files. Large files near the limit will take longer to upload.</p>
+      <p>Each transfer can contain any number of files. Large files near the limit will take longer to upload.</p>
 
       <h2>Conclusion</h2>
 
@@ -201,7 +201,7 @@ export default function Page() {
       </p>
 
       <p>
-        ZipDrop lets you share up to 10 files per transfer, in their original quality, without accounts or fees. Whether you are a creative professional, a researcher, or anyone who works with big files, it is a straightforward option when your files fit within those limits.
+        ZipDrop lets you share any number of files in their original quality, without accounts or fees. Selections up to 1 GB use temporary server storage; larger selections use direct browser-to-browser transfer while the sender stays connected. Practical limits depend on the browser, device and network.
       </p>
 
       <div className="mt-10">

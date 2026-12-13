@@ -72,20 +72,20 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
     category: "File sharing",
     applicationCategory: "UtilitiesApplication",
     intro:
-      "ZipDrop is a free browser-based way to share files and text between a phone, tablet and PC using a 4-character code. No login, no app install and no same-Wi-Fi requirement.",
+      "ZipDrop is a free all-in-one file utility platform for sharing files and text between a phone, tablet and PC using a 4-character code. No login, app install or same-Wi-Fi connection is required.",
     howTo: [
-      "Upload files — Open ZipDrop on the sending device and add files or folders. Batches up to 1 GB use temporary server storage; larger batches use direct transfer.",
+      "Upload files — Open ZipDrop on the sending device and add any number of files or folders. Selections up to 1 GB use temporary server storage; larger selections use direct browser-to-browser WebRTC.",
       "Get a four-character share code.",
       "Receive anywhere — Enter the code on the second device to download the files instantly.",
     ],
     features: [
-      "Share multiple files in one transfer",
+      "Share any number of files or folders in one transfer, subject to browser, device and network capabilities",
       "Works across different networks, not just the same Wi-Fi",
       "No sign-up, no app install and no browser extension",
       "Built-in PDF, image and document utilities",
     ],
     privacy:
-      "Shared files travel over HTTPS and use server-managed AES-256-GCM encryption at rest. Access ends after 15 minutes. Scheduled cleanup removes the stored files and associated share records.",
+      "Uploads and downloads use HTTPS/TLS. Server-stored shares use server-managed AES-256-GCM encryption at rest and expire after 15 minutes; direct WebRTC transfers use the browser's encrypted transport while the sender remains connected.",
     faqs: [
       {
         question: "How do I share files between phone and PC with a 4-character code?",
@@ -99,7 +99,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       },
       {
         question: "How many files can I send at once?",
-        answer: "You can add multiple files or folders. The combined size determines whether ZipDrop uses temporary server storage (up to 1 GB) or direct transfer.",
+        answer: "You can add any number of files or folders. The combined size determines whether ZipDrop uses temporary server storage (up to 1 GB) or direct browser-to-browser WebRTC; practical limits depend on your browser, device and network.",
       },
       {
         question: "Is ZipDrop really free and does it need an account?",

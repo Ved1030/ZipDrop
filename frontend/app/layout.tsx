@@ -204,11 +204,13 @@ export default function RootLayout({
         />
         <Script id="google-analytics" strategy="lazyOnload">
           {`
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-N4017QP0HN');
+        if (window.location.hostname === 'www.getzipdrop.com') {
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-N4017QP0HN');
+        }
       `}
         </Script>
 

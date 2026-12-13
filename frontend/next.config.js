@@ -74,6 +74,14 @@ const nextConfig = {
         destination: "https://www.getzipdrop.com/:path*",
         permanent: true,
       },
+
+      // Canonicalize the Cloudflare Workers hostname while preserving the path.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "zipdrop.getzipdrop.workers.dev" }],
+        destination: "https://www.getzipdrop.com/:path*",
+        permanent: true,
+      },
     ];
   },
 

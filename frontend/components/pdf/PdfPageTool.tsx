@@ -18,10 +18,10 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 const META: Record<PdfToolMode, { title: string; description: string; icon: typeof Trash2 }> = {
   delete: { title: "Delete PDF Pages", description: "Select and remove pages without changing the remaining PDF content.", icon: Trash2 },
   extract: { title: "Extract PDF Pages", description: "Select pages and create a new PDF or separate PDFs in a ZIP.", icon: Scissors },
-  rotate: { title: "Rotate PDF", description: "Rotate selected PDF pages by 90, 180 or 270 degrees.", icon: RotateCcw },
-  numbers: { title: "Add Page Numbers", description: "Add formatted page numbers with custom placement and styling.", icon: Hash },
-  watermark: { title: "Add Watermark", description: "Repeat a light diagonal watermark across every selected page.", icon: Wand2 },
-  edit: { title: "Edit PDF", description: "Convert your PDF to DOCX and continue in the existing ZipDrop Word Editor.", icon: FileEdit },
+  rotate: { title: "Rotate PDF Pages", description: "Rotate selected PDF pages by 90, 180 or 270 degrees.", icon: RotateCcw },
+  numbers: { title: "Add Page Numbers to PDF", description: "Add formatted page numbers with custom placement and styling.", icon: Hash },
+  watermark: { title: "Add Watermark to PDF", description: "Repeat a light diagonal text watermark across every selected page.", icon: Wand2 },
+  edit: { title: "Edit PDF Online", description: "Convert your PDF to DOCX and continue in the existing ZipDrop Word Editor.", icon: FileEdit },
 };
 
 function bytes(value: number) { return value < 1048576 ? `${Math.max(1, Math.round(value / 1024))} KB` : `${(value / 1048576).toFixed(1)} MB`; }

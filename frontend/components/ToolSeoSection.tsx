@@ -15,6 +15,8 @@ type ToolSeoSectionProps = {
   intro: string;
   faqs: ToolFaq[];
   links: ToolLink[];
+  steps?: string[];
+  limits?: string;
 };
 
 export default function ToolSeoSection({
@@ -22,6 +24,8 @@ export default function ToolSeoSection({
   intro,
   faqs,
   links,
+  steps = [],
+  limits,
 }: ToolSeoSectionProps) {
   const faqPageData = {
     "@context": "https://schema.org",
@@ -75,6 +79,23 @@ export default function ToolSeoSection({
       >
         {intro}
       </p>
+
+      {steps.length > 0 && (
+        <>
+          <h3 style={{ fontSize: "20px", fontWeight: 650, margin: "22px 0 10px" }}>
+            How to use it
+          </h3>
+          <ol style={{ paddingLeft: "22px", margin: "0 0 18px", lineHeight: 1.7, color: "var(--text-secondary)", fontSize: "14px" }}>
+            {steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </>
+      )}
+
+      {limits && (
+        <p style={{ fontSize: "14px", lineHeight: 1.7, color: "var(--text-secondary)", margin: "0 0 20px" }}>
+          <strong>Limits and format:</strong> {limits}
+        </p>
+      )}
 
       <nav aria-label="Related ZipDrop tools">
         <ul

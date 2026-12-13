@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
+import PdfSeoSection from "@/components/pdf/PdfSeoSection";
 
-const TITLE = "Split PDF – Split PDF Files by Page Range Online Free";
+const TITLE = "Split PDF Files Online";
 const DESCRIPTION =
-  "Split a PDF into multiple documents online for free with ZipDrop. Split by page ranges, every N pages, or one PDF per page, then download. No account required.";
+  "Split PDF files online by page ranges, every N pages or one page per file, then download the generated documents in your browser.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,
@@ -59,6 +60,7 @@ export default function SplitPDFLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       {children}
+      <PdfSeoSection kind="split" />
     </>
   );
 }

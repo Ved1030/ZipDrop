@@ -174,6 +174,7 @@ export default function WordToPdfPage() {
       icon={<FileText size={28} strokeWidth={2} />}
       title="Word to PDF"
       description="Convert Word documents (DOCX, DOC) to PDF with high fidelity. Preserves fonts, formatting, and layout."
+      relatedLinks={[{ href: "/editor", label: "Online Word Editor" }, { href: "/conversion/pdf-to-word", label: "PDF to Word" }]}
     />
   );
 

@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
 import PdfSecurityTool from "@/components/tool/PdfSecurityTool";
-export const metadata = { title: "Unlock PDF Online", description: "Unlock a PDF with its password or remove restrictions you are authorized to change in your browser." };
-export default function Page() { return <PdfSecurityTool action="unlock" />; }
+import PdfSeoSection from "@/components/pdf/PdfSeoSection";
+import { toolMetadata } from "@/lib/seo";
+export const metadata: Metadata = toolMetadata({ title: "Unlock PDF with Its Password", description: "Remove the password from a PDF you own or have the password for, or change permitted document restrictions in your browser.", path: "/pdf/unlock", keywords: ["unlock pdf", "remove pdf password"] });
+export default function Page() { return <><PdfSecurityTool action="unlock" /><PdfSeoSection kind="unlock" /></>; }

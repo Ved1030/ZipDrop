@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
+import PdfSeoSection from "@/components/pdf/PdfSeoSection";
 
-const TITLE = "Merge PDF – Combine Multiple PDF Files Online Free";
+const TITLE = "Merge PDF Files Online";
 const DESCRIPTION =
-  "Merge multiple PDF files into one document online for free with ZipDrop. Reorder files before merging, then download the combined PDF. No account required.";
+  "Merge PDF files online with ZipDrop. Reorder up to 10 PDFs, combine them into one document and download the result in your browser.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,
@@ -59,6 +60,7 @@ export default function MergePDFLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       {children}
+      <PdfSeoSection kind="merge" />
     </>
   );
 }

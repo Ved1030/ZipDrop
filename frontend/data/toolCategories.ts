@@ -156,7 +156,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
           { id: "extract-pdf-pages", name: "Extract PDF Pages", description: "Extract specific pages as new PDF", href: "/pdf-tools/extract", available: true, icon: Scissors, iconColor: "#E45B55" },
           { id: "rotate-pdf", name: "Rotate PDF", description: "Rotate PDF pages", href: "/pdf-tools/rotate", available: true, icon: RotateCcw, iconColor: "#E45B55" },
           { id: "add-page-numbers", name: "Add Page Numbers", description: "Add page numbers to PDF", href: "/pdf-tools/page-numbers", available: true, icon: Hash, iconColor: "#E45B55" },
-          { id: "add-watermark", name: "Add Watermark", description: "Add text or image watermark", href: "/pdf-tools/watermark", available: true, icon: Eye, iconColor: "#E45B55" },
+          { id: "add-watermark", name: "Add Watermark", description: "Add repeated text watermark", href: "/pdf-tools/watermark", available: true, icon: Eye, iconColor: "#E45B55" },
         ],
       },
       {

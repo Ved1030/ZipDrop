@@ -34,6 +34,7 @@ type EventName = typeof EVENT_NAMES[keyof typeof EVENT_NAMES];
 
 function getGtag(): ((...args: unknown[]) => void) | undefined {
   if (typeof window === "undefined") return undefined;
+  if (window.location.hostname.toLowerCase() !== "www.getzipdrop.com") return undefined;
   return (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
 }
 

@@ -35,7 +35,9 @@ import {
 /* Backward compatibility - re-export for existing imports */
 export const trackEvent = (eventName: string) => {
   if (typeof window === "undefined") return;
+  if (window.location.hostname.toLowerCase() !== "www.getzipdrop.com") return;
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  if (!gtag) return;
   gtag?.("event", eventName);
 };
 

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
 const PAGE_PATH = "/image-tools/background-remover";
-const TITLE = "Remove Image Background Free – AI Background Remover, Transparent PNG";
+const TITLE = "Remove Image Background Online";
 const DESCRIPTION =
-  "Remove the background from any photo in one click with ZipDrop's AI background remover. Free, no watermark, transparent PNG download. Supports JPG, PNG, WEBP up to 20 MB.";
+  "Remove backgrounds from JPG, PNG and WEBP images in your browser and download a transparent PNG result. Files up to 20 MB are supported.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,

@@ -33,6 +33,7 @@ const breadcrumbItems = [
 ];
 
 const relatedLinks = [
+  { href: "/editor", label: "Online Word Editor" },
   { href: "/compression/pdf", label: "Compress PDF" },
   { href: "/conversion/pdf-to-excel", label: "PDF to Excel" },
   { href: "/conversion", label: "All conversion tools" },

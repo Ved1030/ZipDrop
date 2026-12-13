@@ -64,7 +64,6 @@ export default function EditorLayout({
 }) {
   return (
     <>
-      <h1 style={{ display: "none" }}>Edit Word DOCX Online</h1>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
+import PdfSeoSection from "@/components/pdf/PdfSeoSection";
 
-const TITLE = "Organize PDF Pages – Reorder, Rotate and Delete Pages Online Free";
+const TITLE = "Organize PDF Pages Online";
 const DESCRIPTION =
-  "Organize PDF pages online for free with ZipDrop. Reorder pages visually, rotate pages, delete unwanted pages, and download the organized PDF. No account required.";
+  "Organize PDF pages online with thumbnails. Reorder, rotate or remove pages, then download a new PDF without changing the source file.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,
@@ -59,6 +60,7 @@ export default function OrganizePDFLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       {children}
+      <PdfSeoSection kind="organize" />
     </>
   );
 }

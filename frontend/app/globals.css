@@ -1,3 +1,9 @@
+/* Tailwind v4 theme token and the site's CSS token both point at the root Inter variable. */
+@theme inline {
+  --font-sans: var(--font-inter), sans-serif;
+}
+
+/* Space Grotesk remains available to the image editor's canvas text tool; UI text uses Inter below. */
 @font-face { font-family:'Space Grotesk'; font-style:normal; font-weight:300 700; font-display:swap; src:url('/fonts/editor/spacegrotesk/SpaceGrotesk-wght.woff2') format('woff2'); }
 @font-face { font-family:'JetBrains Mono'; font-style:normal; font-weight:100 800; font-display:swap; src:url('/fonts/editor/jetbrainsmono/JetBrainsMono-wght.woff2') format('woff2'); }
 @font-face { font-family:'JetBrains Mono'; font-style:italic; font-weight:100 800; font-display:swap; src:url('/fonts/editor/jetbrainsmono/JetBrainsMono-Italic-wght.woff2') format('woff2'); }
@@ -47,7 +53,7 @@
   --glass: var(--bg-card);
   --glass-light: var(--bg-main);
 
-  --font-sans: 'Space Grotesk', sans-serif;
+  --font-sans: var(--font-inter), sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   color-scheme: light;
@@ -3323,6 +3329,7 @@ select,
 textarea,
 button {
   max-width: 100%;
+  font-family: inherit;
 }
 h1, h2, h3, h4, h5, h6, p, li, td, th, span, a {
   overflow-wrap: break-word;
@@ -4246,7 +4253,7 @@ a, button, input, select, textarea {
 .zd-page-footer { position: absolute; left: 24px; right: 24px; color: var(--text-muted); font-size: 10px; line-height: 1.2; text-align: center; }
 .zd-page-header { top: 18px; }
 .zd-page-footer { bottom: 18px; }
-.zd-tiptap-measure { color: var(--text-primary); font-family: var(--font-sans, 'Segoe UI', Arial, sans-serif); }
+.zd-tiptap-measure { color: var(--text-primary); font-family: var(--font-sans); }
 .zd-tiptap-measure p,
 .zd-tiptap-measure h1,
 .zd-tiptap-measure h2,
@@ -4468,8 +4475,7 @@ button.zd-primary-action{background:var(--primary-teal,#008b8b);border-color:var
 .zd-about-benefits svg { flex: 0 0 auto; color: var(--primary-teal); margin-top: 2px; }
 .zd-about-cta { margin-top: 72px; padding: 38px 24px; border-radius: 18px; background: linear-gradient(135deg, var(--teal-light), #f1f8fd); text-align: center; }
 .zd-about-cta > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-@font-face { font-family: 'ZipDrop Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/editor/inter/Inter-opsz-wght.woff2') format('woff2'); }
-.zd-about-page { font-family: 'ZipDrop Inter', var(--font-sans), Arial, sans-serif; }
+.zd-about-page { font-family: var(--font-sans); }
 .zd-about-waves { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--bg-main); }
 .zd-about-wave { position: absolute; display: block; width: 760px; height: 640px; filter: blur(2px); }
 .zd-about-wave-left { top: -260px; left: -240px; background: radial-gradient(ellipse at 40% 45%, rgba(7,140,145,.1) 0%, rgba(221,245,242,.68) 42%, transparent 72%), linear-gradient(135deg, rgba(221,245,242,.55), transparent 68%); border-radius: 44% 56% 62% 38% / 52% 40% 60% 48%; transform: rotate(-16deg); }

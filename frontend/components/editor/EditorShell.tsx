@@ -553,7 +553,7 @@ const handleDownload = useCallback(async (format?: string) => {
         height: "100dvh",
         background: "var(--editor-workspace)",
         color: "var(--text-primary)",
-        fontFamily: "'Segoe UI',Arial,sans-serif",
+        fontFamily: "var(--font-sans)",
         overflow: "hidden",
       }}
     >

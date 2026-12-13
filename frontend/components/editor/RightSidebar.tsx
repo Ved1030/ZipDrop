@@ -93,7 +93,7 @@ export default function RightSidebar({ info, showRulers, showPageBreaks, spellCh
           width: 220, minWidth: 220, flexShrink: 0,
           background: 'var(--bg-card)', borderLeft: '1px solid var(--border)',
           overflowY: 'auto', padding: 16,
-          fontFamily: "'Segoe UI', Arial, sans-serif",
+          fontFamily: "var(--font-sans)",
         }}
       >
         <div className="ed-sidebar-mobile-header">

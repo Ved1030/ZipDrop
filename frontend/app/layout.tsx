@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -17,6 +18,15 @@ import {
   SITE_DESCRIPTION,
   SITE_URL,
 } from "@/lib/site";
+
+// Keep the site's interface typography self-hosted and consistent across every route.
+// Document/editor content can still opt into a user-selected font inside its own canvas.
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+  preload: true,
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -194,7 +204,7 @@ export default function RootLayout({
 };
 
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <head>
         {/* ✅ Google Analytics */}
         <link rel="manifest" href="/manifest.webmanifest" />
@@ -232,7 +242,7 @@ export default function RootLayout({
       </head>
 
       {/* Browser extensions may add attributes (for example cz-shortcut-listen) before hydration. */}
-      <body suppressHydrationWarning>
+      <body className={inter.className} suppressHydrationWarning>
         <InternalTrafficMarker />
         {adsenseClient && (
           <Script

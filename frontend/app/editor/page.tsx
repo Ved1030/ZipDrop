@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import EditorPageClient from "./EditorPageClient";
 import { SITE_URL } from "@/lib/site";
+import EditorLanding from '@/components/editor/EditorLanding';
 
 type EditorSearchParams = {
+  type?: string | string[];
   code?: string | string[];
   fileUrl?: string | string[];
   filename?: string | string[];
@@ -42,7 +44,9 @@ export async function generateMetadata({
   return {};
 }
 
-export default function EditorPage() {
+export default async function EditorPage({searchParams}:{searchParams:Promise<EditorSearchParams>}) {
+  const params=await searchParams;
+  if(!params.type&&!params.fileUrl&&!params.transfer&&!params.code)return <EditorLanding/>;
   return (
     <Suspense
       fallback={

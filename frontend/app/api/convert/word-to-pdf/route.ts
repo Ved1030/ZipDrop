@@ -7,9 +7,8 @@ const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
-async function proxyConversion(req: NextRequest, endpoint: string, outputFilename: string, contentType: string) {
+async function proxyConversion(formData: FormData, endpoint: string, outputFilename: string, contentType: string) {
   try {
-    const formData = await req.formData();
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
@@ -71,7 +70,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing file" }, { status: 400 });
   }
 
-  return proxyConversion(req, "/convert/word-to-pdf",
+  return proxyConversion(formData, "/convert/word-to-pdf",
     (file as File).name.replace(/\.(docx|doc)$/i, ".pdf"),
     "application/pdf"
   );

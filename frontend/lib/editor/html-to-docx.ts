@@ -26,6 +26,9 @@ import {
   TableLayoutType,
   ShadingType,
   PageBreak,
+  Header,
+  Footer,
+  PageNumber,
   type IRunOptions,
   type IParagraphOptions,
   type ITableCellOptions,
@@ -580,6 +583,17 @@ function blockToParagraphs(
   const indent = getIndent(node);
   const style = parseInlineStyle(node.attrs.style || "");
 
+  if (tag === "nav" && node.attrs["data-table-of-contents"] === "true") {
+    const textOf = (item: Node): string => item.type === "text" ? item.text : item.children.map(textOf).join("");
+    const entries: Paragraph[] = [];
+    const walk = (items: Node[]) => items.forEach((item) => {
+      if (item.type === "tag" && item.tag === "li") entries.push(new Paragraph({ children: [new TextRun({ text: textOf(item), color: "078C91" })] }));
+      else if (item.type === "tag") walk(item.children);
+    });
+    walk(node.children);
+    return entries.length ? [new Paragraph({ children: [new TextRun({ text: "Table of contents", bold: true })] }), ...entries] : [];
+  }
+
   if (
     tag === "div" &&
     (node.attrs["data-page-break"] === "true" ||
@@ -640,6 +654,10 @@ function blockToParagraphs(
         children: nodesToRuns(node.children),
       }),
     ];
+  }
+
+  if (tag === "hr" && (node.attrs["data-page-break"] === "true" || node.attrs["data-section-break"] === "true")) {
+    return [new Paragraph({ children: [new PageBreak()] })];
   }
 
   if (tag === "hr") {
@@ -786,6 +804,12 @@ export interface DocxStyles {
   defaultFont?: string;
   fontSize?: number;
   lineHeight?: number;
+  pageWidth?: number;
+  pageHeight?: number;
+  margins?: { top?: number; right?: number; bottom?: number; left?: number };
+  headerText?: string;
+  footerText?: string;
+  showPageNumbers?: boolean;
 }
 
 export async function htmlToDocx(
@@ -837,6 +861,15 @@ export async function htmlToDocx(
   const defaultSize = Math.round((styles?.fontSize || 11) * 2);
   const defaultLine = Math.round((styles?.lineHeight || 1.7) * 240);
   const isExport = exportPages.length > 0;
+  const pxToTwip = (value: number | undefined): number | undefined => Number.isFinite(value) && value && value > 0 ? Math.round(value * 15) : undefined;
+  const sectionHeader = styles?.headerText ? new Header({ children: [new Paragraph({ children: [new TextRun({ text: styles.headerText })] })] }) : undefined;
+  const footerRuns = [
+    ...(styles?.footerText ? [new TextRun({ text: styles.footerText })] : []),
+    ...(styles?.showPageNumbers ? [new TextRun({ text: styles?.footerText ? "  •  " : "" }), new TextRun({ children: [PageNumber.CURRENT] })] : []),
+  ];
+  const sectionFooter = footerRuns.length ? new Footer({ children: [new Paragraph({ children: footerRuns })] }) : undefined;
+  const stylePageWidth = pxToTwip(styles?.pageWidth);
+  const stylePageHeight = pxToTwip(styles?.pageHeight);
 
   const doc = new Document({
     numbering: num.numbering,
@@ -862,16 +895,20 @@ export async function htmlToDocx(
       {
         properties: {
           page: {
-            ...(pageSize.width && pageSize.height
+            ...(stylePageWidth && stylePageHeight
+              ? { size: { width: stylePageWidth, height: stylePageHeight } }
+              : pageSize.width && pageSize.height
               ? { size: { width: pageSize.width, height: pageSize.height } }
               : {}),
             margin: {
-              top: pageMargins.top ?? convertInchesToTwip(1),
-              bottom: pageMargins.bottom ?? convertInchesToTwip(1),
-              left: pageMargins.left ?? convertInchesToTwip(1.25),
-              right: pageMargins.right ?? convertInchesToTwip(1.25),
+              top: pxToTwip(styles?.margins?.top) ?? pageMargins.top ?? convertInchesToTwip(1),
+              bottom: pxToTwip(styles?.margins?.bottom) ?? pageMargins.bottom ?? convertInchesToTwip(1),
+              left: pxToTwip(styles?.margins?.left) ?? pageMargins.left ?? convertInchesToTwip(1.25),
+              right: pxToTwip(styles?.margins?.right) ?? pageMargins.right ?? convertInchesToTwip(1.25),
             },
           },
+          ...(sectionHeader ? { headers: { default: sectionHeader } } : {}),
+          ...(sectionFooter ? { footers: { default: sectionFooter } } : {}),
         },
         children: paragraphs,
       },

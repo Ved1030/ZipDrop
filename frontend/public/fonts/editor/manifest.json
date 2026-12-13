@@ -1,0 +1,507 @@
+[
+  {
+    "id": "carlito",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/carlito/OFL.txt",
+    "faces": [
+      {
+        "family": "Carlito",
+        "version": "Version 1.104",
+        "style": "normal",
+        "weight": "700",
+        "url": "/fonts/editor/carlito/Carlito-Bold.woff2",
+        "bytes": 197880,
+        "sha256": "d2cce5a9c2051ba33fbadb09681c7e0931e458baf9fcd8def87c5d6f6b144d8a",
+        "source": "https://github.com/google/fonts/tree/main/ofl/carlito"
+      },
+      {
+        "family": "Carlito",
+        "version": "Version 1.104",
+        "style": "italic",
+        "weight": "700",
+        "url": "/fonts/editor/carlito/Carlito-BoldItalic.woff2",
+        "bytes": 206348,
+        "sha256": "1be9410a5d344eb6cd1dfd501fb96877f7b3a0bd9a2b07b5fe015be146a97425",
+        "source": "https://github.com/google/fonts/tree/main/ofl/carlito"
+      },
+      {
+        "family": "Carlito",
+        "version": "Version 1.104",
+        "style": "italic",
+        "weight": "400",
+        "url": "/fonts/editor/carlito/Carlito-Italic.woff2",
+        "bytes": 201512,
+        "sha256": "c7c68ef383161c939cfaf9b1289983c1475657d2630c7e23ab3b8e1f181c0e6a",
+        "source": "https://github.com/google/fonts/tree/main/ofl/carlito"
+      },
+      {
+        "family": "Carlito",
+        "version": "Version 1.104",
+        "style": "normal",
+        "weight": "400",
+        "url": "/fonts/editor/carlito/Carlito-Regular.woff2",
+        "bytes": 189844,
+        "sha256": "a274379e585ea7488509dbb060ff92964acbb18d9e3707f919664e655a08ac69",
+        "source": "https://github.com/google/fonts/tree/main/ofl/carlito"
+      }
+    ]
+  },
+  {
+    "id": "caladea",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/caladea/OFL.txt",
+    "faces": [
+      {
+        "family": "Caladea",
+        "version": "Version 1.001",
+        "style": "normal",
+        "weight": "700",
+        "url": "/fonts/editor/caladea/Caladea-Bold.woff2",
+        "bytes": 31680,
+        "sha256": "9ba7203eb3401c075481cd5259bb908cbe82e5f21c0da651e23def4649ea1974",
+        "source": "https://github.com/google/fonts/tree/main/ofl/caladea"
+      },
+      {
+        "family": "Caladea",
+        "version": "Version 1.001",
+        "style": "italic",
+        "weight": "700",
+        "url": "/fonts/editor/caladea/Caladea-BoldItalic.woff2",
+        "bytes": 33228,
+        "sha256": "13b6b814bfcf1e8e07138a37eb8f741c1fe9bc24c16594efd710871442a29e7e",
+        "source": "https://github.com/google/fonts/tree/main/ofl/caladea"
+      },
+      {
+        "family": "Caladea",
+        "version": "Version 1.001",
+        "style": "italic",
+        "weight": "400",
+        "url": "/fonts/editor/caladea/Caladea-Italic.woff2",
+        "bytes": 32972,
+        "sha256": "257aa098cf55f75c1ab6cdb8fa6abffc19b8f678d0f75a7b68a9c2a40438ca73",
+        "source": "https://github.com/google/fonts/tree/main/ofl/caladea"
+      },
+      {
+        "family": "Caladea",
+        "version": "Version 1.001",
+        "style": "normal",
+        "weight": "400",
+        "url": "/fonts/editor/caladea/Caladea-Regular.woff2",
+        "bytes": 31640,
+        "sha256": "fd12315f5ef119b340bc6cd2aeff132fe43d512aed87d4d780ea387a23982c8a",
+        "source": "https://github.com/google/fonts/tree/main/ofl/caladea"
+      }
+    ]
+  },
+  {
+    "id": "inter",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
+    "faces": [
+      {
+        "family": "Inter",
+        "version": "Version 4.001;git-66647c0bb",
+        "style": "italic",
+        "weight": "100 900",
+        "url": "/fonts/editor/inter/Inter-Italic-opsz-wght.woff2",
+        "bytes": 386764,
+        "sha256": "2a284ca9f1bf98ebaa5a0c4c72f722149d39d332f5a08622066111fa959a844c",
+        "source": "https://github.com/google/fonts/tree/main/ofl/inter"
+      },
+      {
+        "family": "Inter",
+        "version": "Version 4.001;git-66647c0bb",
+        "style": "normal",
+        "weight": "100 900",
+        "url": "/fonts/editor/inter/Inter-opsz-wght.woff2",
+        "bytes": 350400,
+        "sha256": "5628d484c8ca6fcca0e67b05e8979439b9ca6a9cb6b1684a8d3212d706e3b911",
+        "source": "https://github.com/google/fonts/tree/main/ofl/inter"
+      }
+    ]
+  },
+  {
+    "id": "roboto",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/OFL.txt",
+    "faces": [
+      {
+        "family": "Roboto",
+        "version": "Version 3.015; 2026",
+        "style": "italic",
+        "weight": "100 900",
+        "url": "/fonts/editor/roboto/Roboto-Italic-wdth-wght.woff2",
+        "bytes": 256568,
+        "sha256": "ba456baaa10dbc8396ac9d39393c47110fa833674cd2c702bbef66b3b03afe0e",
+        "source": "https://github.com/google/fonts/tree/main/ofl/roboto"
+      },
+      {
+        "family": "Roboto",
+        "version": "Version 3.015; 2026",
+        "style": "normal",
+        "weight": "100 900",
+        "url": "/fonts/editor/roboto/Roboto-wdth-wght.woff2",
+        "bytes": 222300,
+        "sha256": "936a0d3f27cfb1dc8fb3f4a13505d5760f49a3b6ee817c862fa6890b2e3eee14",
+        "source": "https://github.com/google/fonts/tree/main/ofl/roboto"
+      }
+    ]
+  },
+  {
+    "id": "opensans",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OFL.txt",
+    "faces": [
+      {
+        "family": "Open Sans",
+        "version": "Version 3.003",
+        "style": "italic",
+        "weight": "300 800",
+        "url": "/fonts/editor/opensans/OpenSans-Italic-wdth-wght.woff2",
+        "bytes": 314692,
+        "sha256": "3f01f4e5a1366d2fdd78779ed6744d94357f1434f6a2757099d3c71c8fef4245",
+        "source": "https://github.com/google/fonts/tree/main/ofl/opensans"
+      },
+      {
+        "family": "Open Sans",
+        "version": "Version 3.003",
+        "style": "normal",
+        "weight": "300 800",
+        "url": "/fonts/editor/opensans/OpenSans-wdth-wght.woff2",
+        "bytes": 280936,
+        "sha256": "8359025a4d765397be4313c921a5463f750081e2ca8bef050c3839add6634754",
+        "source": "https://github.com/google/fonts/tree/main/ofl/opensans"
+      }
+    ]
+  },
+  {
+    "id": "lato",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/OFL.txt",
+    "faces": [
+      {
+        "family": "Lato",
+        "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/",
+        "style": "normal",
+        "weight": "700",
+        "url": "/fonts/editor/lato/Lato-Bold.woff2",
+        "bytes": 211328,
+        "sha256": "9f371a929b6054f9dafce556541cdc9a3c08cf3a96cb4b530f8b7038f2d06ce7",
+        "source": "https://github.com/google/fonts/tree/main/ofl/lato"
+      },
+      {
+        "family": "Lato",
+        "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/",
+        "style": "italic",
+        "weight": "700",
+        "url": "/fonts/editor/lato/Lato-BoldItalic.woff2",
+        "bytes": 228276,
+        "sha256": "f1735e512cd2163649f99f69407b7f4429345f0dbc751209b6aa4af742c6baa7",
+        "source": "https://github.com/google/fonts/tree/main/ofl/lato"
+      },
+      {
+        "family": "Lato",
+        "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/",
+        "style": "italic",
+        "weight": "400",
+        "url": "/fonts/editor/lato/Lato-Italic.woff2",
+        "bytes": 231408,
+        "sha256": "5be2b03ef4a9617fa5cd7f4d528e7a48fa577a4e367a83881cfb57ecb7308c27",
+        "source": "https://github.com/google/fonts/tree/main/ofl/lato"
+      },
+      {
+        "family": "Lato",
+        "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/",
+        "style": "normal",
+        "weight": "400",
+        "url": "/fonts/editor/lato/Lato-Regular.woff2",
+        "bytes": 212112,
+        "sha256": "4ddfb5aafc7a27353b721c1c2a2a43bbf8fd3c74a447d7a96b047914a8667601",
+        "source": "https://github.com/google/fonts/tree/main/ofl/lato"
+      }
+    ]
+  },
+  {
+    "id": "montserrat",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/OFL.txt",
+    "faces": [
+      {
+        "family": "Montserrat",
+        "version": "Version 9.000",
+        "style": "italic",
+        "weight": "100 900",
+        "url": "/fonts/editor/montserrat/Montserrat-Italic-wght.woff2",
+        "bytes": 230924,
+        "sha256": "38388b91efa0ff3f3203f2302dbf69e0373763a65d19b44cf7c285d12193c4b6",
+        "source": "https://github.com/google/fonts/tree/main/ofl/montserrat"
+      },
+      {
+        "family": "Montserrat",
+        "version": "Version 9.000",
+        "style": "normal",
+        "weight": "100 900",
+        "url": "/fonts/editor/montserrat/Montserrat-wght.woff2",
+        "bytes": 214060,
+        "sha256": "402917a7d61d4a809940056a089f801514c68475d0a82bc5f10d779f2f82757d",
+        "source": "https://github.com/google/fonts/tree/main/ofl/montserrat"
+      }
+    ]
+  },
+  {
+    "id": "notosans",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt",
+    "faces": [
+      {
+        "family": "Noto Sans",
+        "version": "Version 2.015",
+        "style": "italic",
+        "weight": "100 900",
+        "url": "/fonts/editor/notosans/NotoSans-Italic-wdth-wght.woff2",
+        "bytes": 1026332,
+        "sha256": "224def7f2895ce3c58312caf15de7ed52fcecf0327a096cc02185aeb13f823e7",
+        "source": "https://github.com/google/fonts/tree/main/ofl/notosans"
+      },
+      {
+        "family": "Noto Sans",
+        "version": "Version 2.015",
+        "style": "normal",
+        "weight": "100 900",
+        "url": "/fonts/editor/notosans/NotoSans-wdth-wght.woff2",
+        "bytes": 890972,
+        "sha256": "a99c8e229374eb7fb75a9ef311dc05e20f1ec49b251a5f171fc72ae233f84d06",
+        "source": "https://github.com/google/fonts/tree/main/ofl/notosans"
+      }
+    ]
+  },
+  {
+    "id": "notoserif",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt",
+    "faces": [
+      {
+        "family": "Noto Serif",
+        "version": "Version 2.013",
+        "style": "italic",
+        "weight": "100 900",
+        "url": "/fonts/editor/notoserif/NotoSerif-Italic-wdth-wght.woff2",
+        "bytes": 1049460,
+        "sha256": "ba6c31e89c82bc7d945900ce9e8351818f2abbbc828385a973e19bc6fce13db7",
+        "source": "https://github.com/google/fonts/tree/main/ofl/notoserif"
+      },
+      {
+        "family": "Noto Serif",
+        "version": "Version 2.015",
+        "style": "normal",
+        "weight": "100 900",
+        "url": "/fonts/editor/notoserif/NotoSerif-wdth-wght.woff2",
+        "bytes": 803904,
+        "sha256": "b89230df889cc9cf325043a9d44223da1c2a671c75973d1cac94ba5bc51b1461",
+        "source": "https://github.com/google/fonts/tree/main/ofl/notoserif"
+      }
+    ]
+  },
+  {
+    "id": "jetbrainsmono",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt",
+    "faces": [
+      {
+        "family": "JetBrains Mono",
+        "version": "Version 2.211",
+        "style": "italic",
+        "weight": "100 800",
+        "url": "/fonts/editor/jetbrainsmono/JetBrainsMono-Italic-wght.woff2",
+        "bytes": 76584,
+        "sha256": "c20da6c593b7e89e9edac57b305843eafc36b896915ba2fb284e0d1cbad87092",
+        "source": "https://github.com/google/fonts/tree/main/ofl/jetbrainsmono"
+      },
+      {
+        "family": "JetBrains Mono",
+        "version": "Version 2.211",
+        "style": "normal",
+        "weight": "100 800",
+        "url": "/fonts/editor/jetbrainsmono/JetBrainsMono-wght.woff2",
+        "bytes": 71748,
+        "sha256": "5f6f0ad2c78937a75c10000be2321afab88aee2385451ab0c2cfe90c45061bdc",
+        "source": "https://github.com/google/fonts/tree/main/ofl/jetbrainsmono"
+      }
+    ]
+  },
+  {
+    "id": "notosansdevanagari",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/OFL.txt",
+    "faces": [
+      {
+        "family": "Noto Sans Devanagari",
+        "version": "Version 2.007",
+        "style": "normal",
+        "weight": "100 900",
+        "url": "/fonts/editor/notosansdevanagari/NotoSansDevanagari-wdth-wght.woff2",
+        "bytes": 264180,
+        "sha256": "37fbfccc6ab7b87523824d82cad6c0691ad3da7bdcb2c3673d7edd98bd0310ae",
+        "source": "https://github.com/google/fonts/tree/main/ofl/notosansdevanagari"
+      }
+    ]
+  },
+  {
+    "id": "liberationsans",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE",
+    "faces": [
+      {
+        "family": "Liberation Sans",
+        "version": "Version 2.1.5",
+        "style": "italic",
+        "weight": "700",
+        "url": "/fonts/editor/liberationsans/LiberationSans-BoldItalic.woff2",
+        "bytes": 150660,
+        "sha256": "4781916c30fe39d4b5214175acbe42c9079bdbf958edb6bb751fa04f2d5b4d1c",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Sans",
+        "version": "Version 2.1.5",
+        "style": "italic",
+        "weight": "400",
+        "url": "/fonts/editor/liberationsans/LiberationSans-Italic.woff2",
+        "bytes": 153000,
+        "sha256": "24b2cf38666ab455307117e15cb99daefef7f03c4480266e46f510f7215a78a5",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Sans",
+        "version": "Version 2.1.5",
+        "style": "normal",
+        "weight": "700",
+        "url": "/fonts/editor/liberationsans/LiberationSans-Bold.woff2",
+        "bytes": 148236,
+        "sha256": "54c1926ed49feafe7a996a7102ebb809167cc89482b18c04818b778262163a24",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Sans",
+        "version": "Version 2.1.5",
+        "style": "normal",
+        "weight": "400",
+        "url": "/fonts/editor/liberationsans/LiberationSans-Regular.woff2",
+        "bytes": 147096,
+        "sha256": "5969e50b4b61eb7670fcd5d6eeb576a786cb1bb7e3fc858db5c538fdf976e873",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      }
+    ]
+  },
+  {
+    "id": "liberationserif",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE",
+    "faces": [
+      {
+        "family": "Liberation Serif",
+        "version": "Version 2.1.5",
+        "style": "italic",
+        "weight": "700",
+        "url": "/fonts/editor/liberationserif/LiberationSerif-BoldItalic.woff2",
+        "bytes": 147216,
+        "sha256": "7a84508aa2be65406b1f8efd087d53b506b70bdc1139ea9b0bbeea1662ef4133",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Serif",
+        "version": "Version 2.1.5",
+        "style": "italic",
+        "weight": "400",
+        "url": "/fonts/editor/liberationserif/LiberationSerif-Italic.woff2",
+        "bytes": 147532,
+        "sha256": "060f5051433d7065148229e8e3c9acaadf4cf704d1efaae598b45e5a04a2f701",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Serif",
+        "version": "Version 2.1.5",
+        "style": "normal",
+        "weight": "700",
+        "url": "/fonts/editor/liberationserif/LiberationSerif-Bold.woff2",
+        "bytes": 140844,
+        "sha256": "85395164d9a5bd2821e2b2624dd31e39d1a6a5f86951e24566cdc8db06ac10d1",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Serif",
+        "version": "Version 2.1.5",
+        "style": "normal",
+        "weight": "400",
+        "url": "/fonts/editor/liberationserif/LiberationSerif-Regular.woff2",
+        "bytes": 146668,
+        "sha256": "bcd6beb68e88bc1ba65f9032528736eba4256285472cdc94db92485d7796f4af",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      }
+    ]
+  },
+  {
+    "id": "liberationmono",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE",
+    "faces": [
+      {
+        "family": "Liberation Mono",
+        "version": "Version 2.1.5",
+        "style": "italic",
+        "weight": "700",
+        "url": "/fonts/editor/liberationmono/LiberationMono-BoldItalic.woff2",
+        "bytes": 117036,
+        "sha256": "bc90a7605262ca08f5fa7fdf8b7e5203d78c4b317d801a9e413c93a2ff3479ae",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Mono",
+        "version": "Version 2.1.5",
+        "style": "italic",
+        "weight": "400",
+        "url": "/fonts/editor/liberationmono/LiberationMono-Italic.woff2",
+        "bytes": 114692,
+        "sha256": "e536ce73cf7be2de82f7d52ec296e3a7806be33faa4ddac4ff15ee572978d5ac",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Mono",
+        "version": "Version 2.1.5",
+        "style": "normal",
+        "weight": "700",
+        "url": "/fonts/editor/liberationmono/LiberationMono-Bold.woff2",
+        "bytes": 122984,
+        "sha256": "640de044d3a49f8954df742b598e080cf891cc6b886f27657fb36aedf196900c",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      },
+      {
+        "family": "Liberation Mono",
+        "version": "Version 2.1.5",
+        "style": "normal",
+        "weight": "400",
+        "url": "/fonts/editor/liberationmono/LiberationMono-Regular.woff2",
+        "bytes": 125840,
+        "sha256": "0aad0c356f6e8abe06a237988ed6f5915d3eea308d69391404e7e795b1e017a7",
+        "source": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+      }
+    ]
+  },
+  {
+    "id": "spacegrotesk",
+    "license": "SIL OFL 1.1",
+    "licenseSource": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/OFL.txt",
+    "faces": [
+      {
+        "family": "Space Grotesk Light",
+        "version": "Version 2.000",
+        "style": "normal",
+        "weight": "300 700",
+        "url": "/fonts/editor/spacegrotesk/SpaceGrotesk-wght.woff2",
+        "bytes": 49140,
+        "sha256": "2fb31ba488736ae17d8a7f131f6678138992b0acdd7da2b7c188de42e328e715",
+        "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+      }
+    ]
+  }
+]

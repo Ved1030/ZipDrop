@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import RecommendedTools from "@/components/recommendations/RecommendedTools";
+import { PDFDocument } from "pdf-lib";
+import { parseDocxInWorker } from "@/lib/editor/docx/client";
+import type { NativeImport } from "@/lib/editor/docx/types";
+import {clearActiveWordRecovery} from '@/lib/editor/recovery';
 import {
   cleanupExpiredTransfers,
   describeTransferError,
@@ -27,6 +30,11 @@ const EditorShell = dynamic(
       </div>
     ),
   }
+);
+
+const PdfEditorShell = dynamic(
+  () => import("@/components/editor/PdfEditorShell"),
+  { ssr: false, loading: () => <div style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "var(--editor-workspace)" }}>Loading PDF editor…</div> }
 );
 
 function getExtension(filename: string): string {
@@ -77,6 +85,7 @@ function EditorPageInner() {
   const filename = searchParams.get("filename") || "";
   const recipientCode = searchParams.get("code") || "";
   const transferId = searchParams.get("transfer") || "";
+  const requestedType = searchParams.get("type") || "";
 
   const hasFileUrl = !!fileUrl || !!transferId;
 
@@ -88,8 +97,12 @@ function EditorPageInner() {
   const [fileSize, setFileSize] = useState("\u2014");
   const [content, setContent] = useState("");
   const [docxBuffer, setDocxBuffer] = useState<ArrayBuffer | null>(null);
+  const [nativeImport,setNativeImport]=useState<NativeImport|null>(null);
+  const [pdfBuffer, setPdfBuffer] = useState<ArrayBuffer | null>(null);
   const [loadKey, setLoadKey] = useState(0);
   const [retryCount, setRetryCount] = useState(0);
+  const importController=useRef<AbortController|null>(null);
+  useEffect(()=>()=>importController.current?.abort(),[]);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 
@@ -109,6 +122,7 @@ function EditorPageInner() {
   };
 
   const processFile = useCallback(async (url: string, name: string) => {
+    importController.current?.abort();const controller=new AbortController();importController.current=controller;
     try {
       setLoading(true);
       setError(null);
@@ -116,13 +130,15 @@ function EditorPageInner() {
       const ext = getExtension(name);
       setFileType(ext);
       setFileName(name);
+      setPdfBuffer(null);
+      setNativeImport(null);
       setLoadingLabel(ext === "pdf" ? "Preparing PDF..." : "Opening document...");
 
       const fetchUrl = process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1"
         ? new URL(url, API_URL).href
         : isExternalUrl(url) ? getProxyUrl(url, name) : url;
       console.log("[editor] Fetching file:", fetchUrl);
-      const response = await fetch(fetchUrl);
+      const response = await fetch(fetchUrl,{signal:controller.signal});
       console.log("[editor] Response status:", response.status, response.statusText);
 
       if (!response.ok) {
@@ -138,40 +154,13 @@ function EditorPageInner() {
       if (contentLength) setFileSize(formatFileSize(Number(contentLength)));
 
       if (ext === "pdf") {
-        setLoadingLabel("Converting PDF to Word (high-fidelity)...");
+        setLoadingLabel("Preparing native PDF editor...");
         const pdfBuffer = await response.arrayBuffer();
-        const formData = new FormData();
-        formData.append(
-          "file",
-          new Blob([pdfBuffer], { type: "application/pdf" }),
-          name
-        );
-
-        console.log("[editor] Calling backend conversion API:", `${API_URL}/convert-pdf-to-docx`);
-        const conversion = await fetch(`${API_URL}/convert-pdf-to-docx`, {
-          method: "POST",
-          body: formData,
-        });
-
-        console.log("[editor] Conversion response status:", conversion.status, conversion.statusText);
-
-        if (!conversion.ok) {
-          const details = await conversion.json().catch(() => null);
-          throw new Error(
-            details?.error ||
-              `PDF conversion failed: ${conversion.status} ${conversion.statusText}`
-          );
-        }
-
-        setLoadingLabel("Opening Word editor...");
-        const docx = await conversion.arrayBuffer();
-        if (docx.byteLength === 0) {
-          throw new Error("PDF conversion returned an empty document.");
-        }
         setContent("");
-        setDocxBuffer(docx);
-        setFileName(name.replace(/\.pdf$/i, ".docx"));
-        setFileType("docx");
+        setDocxBuffer(null);
+        setPdfBuffer(pdfBuffer);
+        setFileName(name);
+        setFileType("pdf");
       } else if (ext === "txt") {
         const text = await response.text();
         console.log("[editor] TXT loaded:", text.length, "chars");
@@ -187,9 +176,18 @@ function EditorPageInner() {
         console.log("[editor] HTML loaded:", text.length, "chars");
         setDocxBuffer(null);
         setContent(text);
-      } else if (ext === "docx" || ext === "doc") {
+      } else if (["docx","docm","doc","odt","rtf"].includes(ext)) {
         console.log("[editor] DOCX: downloading binary...");
-        const arrayBuffer = await response.arrayBuffer();
+        let arrayBuffer = await response.arrayBuffer();
+        if(["doc","odt","rtf"].includes(ext)){
+          setLoadingLabel("Converting to DOCX with LibreOffice…");
+          const form=new FormData();form.append("file",new Blob([arrayBuffer]),name);
+          const converted=await fetch("/api/editor/import-docx",{method:"POST",body:form,signal:controller.signal});
+          if(!converted.ok){const message=await converted.json();throw new Error(message.error||"Unable to convert this document to DOCX.");}
+          arrayBuffer=await converted.arrayBuffer();
+        }
+        const legacy=new URLSearchParams(window.location.search).get("docxImport")==="legacy" || localStorage.getItem("zipdrop.docxImport.legacy")==="true";
+        if(!legacy){setLoadingLabel("Reading native DOCX formatting…");setNativeImport(await parseDocxInWorker(arrayBuffer,controller.signal));}
         console.log("[editor] DOCX: downloaded", arrayBuffer.byteLength, "bytes");
         setContent("");
         setDocxBuffer(arrayBuffer);
@@ -201,11 +199,12 @@ function EditorPageInner() {
       }
       setLoadKey((k) => k + 1);
     } catch (err) {
+      if(controller.signal.aborted)return;
       const message = err instanceof Error ? err.message : "Failed to load file";
       console.error("[editor] Error:", message);
       setError(message);
     } finally {
-      setLoading(false);
+      if(!controller.signal.aborted)setLoading(false);
     }
   }, [API_URL]);
 
@@ -213,9 +212,21 @@ function EditorPageInner() {
     if (fileUrl && filename) {
       processFile(fileUrl, filename);
     } else if (!fileUrl && !transferId) {
-      setLoading(false);
+      if (requestedType === "pdf") {
+        void PDFDocument.create().then(async (document) => {
+          document.addPage([612, 792]);
+          const bytes = await document.save();
+          setPdfBuffer(bytes.buffer as ArrayBuffer);
+          setFileName("Untitled PDF.pdf");
+          setFileType("pdf");
+          setFileSize(`${bytes.byteLength} B`);
+          setLoading(false);
+        });
+      } else {
+        setLoading(false);
+      }
     }
-  }, [fileUrl, filename, transferId, processFile]);
+  }, [fileUrl, filename, requestedType, transferId, processFile]);
 
   useEffect(() => {
     if (!transferId) return;
@@ -330,35 +341,38 @@ function EditorPageInner() {
       display: "flex",
       flexDirection: "column",
     }}>
-      <EditorShell
+      {!pdfBuffer ? <EditorShell
         fileName={fileName}
         fileType={fileType}
         fileSize={fileSize}
         initialContent={content}
         docxBuffer={docxBuffer}
+        nativeImport={nativeImport}
         loadKey={loadKey}
         hasFileUrl={hasFileUrl}
         recipientCode={recipientCode}
-        originalFileUrl={fileUrl}
+        documentIdentity={transferId || fileUrl || `${fileName}:${fileSize}`}
         onBack={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/"))}
         onFileSelect={(file) => {
+          clearActiveWordRecovery();
           const url = URL.createObjectURL(file);
           void processFile(url, file.name).finally(() => URL.revokeObjectURL(url));
         }}
-      />
-      {!recipientCode && !hasFileUrl && (
-        <div className="zd-tool-container">
-          <RecommendedTools toolId="word-editor" />
-          <section style={{ marginTop: "24px", paddingTop: "16px", borderTop: "1px solid var(--border)" }}>
-            <p style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
-              <strong>Related tools:</strong>{" "}
-              <Link className="zd-blog-link" href="/conversion/word-to-pdf">Word to PDF</Link>{" "}
-              <Link className="zd-blog-link" href="/conversion/pdf-to-word">PDF to Word</Link>{" "}
-              <Link className="zd-blog-link" href="/blog/how-to-transfer-files-phone-to-laptop">Transfer files phone to laptop</Link>
-            </p>
-          </section>
-        </div>
+        onRename={(name) => setFileName(name)}
+      /> : (
+        <PdfEditorShell
+          fileName={fileName}
+          pdfBuffer={pdfBuffer}
+          documentIdentity={transferId || fileUrl || `${fileName}:${fileSize}`}
+          onBack={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/"))}
+          onFileSelect={(file) => {
+            const url = URL.createObjectURL(file);
+            void processFile(url, file.name).finally(() => URL.revokeObjectURL(url));
+          }}
+          onRename={(name) => setFileName(name)}
+        />
       )}
+
     </div>
   );
 }

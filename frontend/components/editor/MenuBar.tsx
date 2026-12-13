@@ -2,71 +2,82 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import type { Editor } from "@tiptap/react";
+import AdvancedLayoutControls from './AdvancedLayoutControls';
+import AdvancedDocumentSettings from './AdvancedDocumentSettings';
+import TableControls from './TableControls';
+import FormatMenu from './WordFormatMenu';
+import { chooseImage } from '@/lib/editor/image-files';
+import {askText,showMessage} from '@/lib/editor/dialogs';
+import {openInsertPicker} from './InsertPickers';
+import {openLinkEditor} from './EditorLinkUI';
+import {WordDownloadMenu,type MenuAnchor} from './WordMenu';
+import {FilePlus2,FolderOpen,Save,Download,Printer,Undo2,Redo2,MousePointer2,ImagePlus,Table2,Link2,Smile,Omega,Minus,Heading1,Heading2,Bold,Italic,Underline,Type,Search,MessageSquare,Check,X,ZoomIn,ZoomOut,HelpCircle,FileText,ChevronRight} from 'lucide-react';
+function menuIcon(label:string){if(label.includes('New Document'))return FilePlus2;if(label==='Open File')return FolderOpen;if(/Rename|Save As/.test(label))return Save;if(label.startsWith('Download'))return Download;if(label==='Print')return Printer;if(label==='Undo')return Undo2;if(label==='Redo')return Redo2;if(label==='Select All')return MousePointer2;if(label==='Image')return ImagePlus;if(label==='Table')return Table2;if(label==='Link')return Link2;if(label==='Emoji')return Smile;if(label==='Special characters')return Omega;if(label==='Horizontal Rule')return Minus;if(label==='Heading 1')return Heading1;if(label==='Heading 2')return Heading2;if(label==='Bold')return Bold;if(label==='Italic')return Italic;if(label==='Underline')return Underline;if(/case|Formatting/.test(label))return Type;if(label==='Find and replace')return Search;if(/comment/.test(label))return MessageSquare;if(/Accept/.test(label))return Check;if(/Reject/.test(label))return X;if(label==='Zoom In')return ZoomIn;if(label==='Zoom Out')return ZoomOut;if(/Help|shortcuts/.test(label))return HelpCircle;return FileText;}
+const shortcuts:Record<string,string>={'New Document':'','Undo':'Ctrl+Z','Redo':'Ctrl+Y','Bold':'Ctrl+B','Italic':'Ctrl+I','Underline':'Ctrl+U','Link':'Ctrl+K','Select All':'Ctrl+A','Print':'Ctrl+P','Find and replace':'Ctrl+F','Page Break':'Ctrl+Enter'};
 
-const ITEMS = ["File", "Edit", "Insert", "Format", "Tools", "View", "Help"];
+const ITEMS = ["Layout", "File", "Edit", "Insert", "Format", "Tools", "View", "Help"];
 
 interface MenuBarProps {
+  actions?:import("react").ReactNode;
   editor: Editor | null;
   onNewDocument: () => void;
   onOpenFile: () => void;
   onDownload: (format: string) => void;
   onZoom: (delta: number) => void;
+  onFindReplace: () => void;
+  onRename?: () => void;
+  onPrint?: () => void;
+  onSaveAs?: () => void;
+  onViewModeChange?:(mode:'single'|'multiple'|'reading')=>void;
 }
 
 export default function MenuBar({
+  actions,
   editor,
   onNewDocument,
   onOpenFile,
   onDownload,
   onZoom,
+  onFindReplace,
+  onRename,
+  onPrint,
+  onSaveAs,
+  onViewModeChange,
 }: MenuBarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [downloadAnchor,setDownloadAnchor]=useState<MenuAnchor|null>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!openMenu) return;
     const onDocClick = (e: MouseEvent) => {
+      if((e.target as Element).closest('.zd-format-menu'))return;
       if (barRef.current && !barRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
       }
     };
     document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpenMenu(null);};document.addEventListener('keydown',escape);
+    return () => {document.removeEventListener("mousedown", onDocClick);document.removeEventListener('keydown',escape);};
   }, [openMenu]);
 
   const handleInsertImage = useCallback(() => {
     if (!editor) return;
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const src = ev.target?.result as string;
-        if (src) editor?.chain().focus().setImage({ src }).run();
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
+    chooseImage(editor);
   }, [editor]);
 
   const handleInsertPageBreak = useCallback(() => {
-    editor
-      ?.chain()
-      .focus()
-      .insertContent('<p style="page-break-after: always;">&nbsp;</p>')
-      .run();
+    editor?.chain().focus().insertContent('<hr data-page-break="true">').run();
   }, [editor]);
 
   const menus: Record<string, { label: string; action: () => void }[]> = {
     File: [
       { label: "New Document", action: onNewDocument },
       { label: "Open File", action: onOpenFile },
-      { label: "Download as DOCX", action: () => onDownload("docx") },
-      { label: "Download as PDF", action: () => onDownload("pdf") },
-      { label: "Download as TXT", action: () => onDownload("txt") },
+      { label: "Rename document", action: () => onRename?.() },
+      { label: "Save As…", action: () => onSaveAs?.() },
+      { label: "Download", action: () => {const node=barRef.current?.querySelector<HTMLButtonElement>('[aria-label="Download"]');if(node)setDownloadAnchor(node.getBoundingClientRect());} },
+      { label: "Print", action: () => onPrint?.() },
     ],
     Edit: [
       { label: "Undo", action: () => editor?.chain().focus().undo().run() },
@@ -75,9 +86,14 @@ export default function MenuBar({
     ],
     Insert: [
       { label: "Image", action: handleInsertImage },
-      { label: "Table", action: () => editor?.chain().focus().insertTable({ rows: 2, cols: 2 }).run() },
+      { label: "Table", action: () => openInsertPicker('table',barRef.current?.getBoundingClientRect()) },
+      { label: "Link", action: () => openLinkEditor() },
+      { label: "Emoji", action: () => openInsertPicker('emoji',barRef.current?.getBoundingClientRect()) },
+      { label: "Special characters", action: () => openInsertPicker('symbols',barRef.current?.getBoundingClientRect()) },
       { label: "Horizontal Rule", action: () => editor?.chain().focus().setHorizontalRule().run() },
       { label: "Page Break", action: handleInsertPageBreak },
+      ...[['Section break','breaks'],['Footnotes and endnotes','notes'],['Fields and contents','fields']].map(([label,panel])=>({label,action:()=>window.dispatchEvent(new CustomEvent('zipdrop:advanced-settings',{detail:{editor,panel}}))})),
+      { label: "Table of contents", action: () => editor?.chain().focus().insertTableOfContents().run() },
     ],
     Format: [
       { label: "Bold", action: () => editor?.chain().focus().toggleBold().run() },
@@ -86,10 +102,37 @@ export default function MenuBar({
       { label: "Heading 1", action: () => editor?.chain().focus().toggleHeading({ level: 1 }).run() },
       { label: "Heading 2", action: () => editor?.chain().focus().toggleHeading({ level: 2 }).run() },
       { label: "Clear Formatting", action: () => editor?.chain().focus().clearNodes().unsetAllMarks().run() },
+      { label: "Uppercase selection", action: () => editor?.chain().focus().transformCase("upper").run() },
+      { label: "Lowercase selection", action: () => editor?.chain().focus().transformCase("lower").run() },
+      { label: "Title Case selection", action: () => editor?.chain().focus().transformCase("title").run() },
+    ],
+    Tools: [
+      { label: "Find and replace", action: onFindReplace },
+      { label: "Add comment", action: async () => {
+        const text = await askText("Comment for selected text");
+        if (text?.trim()) editor?.chain().focus().addComment({ commentText: text.trim() }).run();
+      } },
+      { label: "Edit comment", action: async () => {
+        const text = await askText("Update selected comment");
+        if (text?.trim()) editor?.chain().focus().editComment(text.trim()).run();
+      } },
+      { label: "Resolve comment", action: () => editor?.chain().focus().resolveComment().run() },
+      { label: "Remove comment", action: () => editor?.chain().focus().removeComment().run() },
+      { label: "Track insertion", action: () => editor?.chain().focus().markChange("insertion").run() },
+      { label: "Track deletion", action: () => editor?.chain().focus().markChange("deletion").run() },
+      { label: "Accept all changes", action: () => editor?.chain().focus().acceptAllChanges().run() },
+      { label: "Reject all changes", action: () => editor?.chain().focus().rejectAllChanges().run() },
     ],
     View: [
+      {label:'Single-page vertical view',action:()=>onViewModeChange?.('single')},
+      {label:'Multiple-page side-by-side view',action:()=>onViewModeChange?.('multiple')},
+      {label:'Distraction-free reading view',action:()=>onViewModeChange?.('reading')},
       { label: "Zoom In", action: () => onZoom(10) },
       { label: "Zoom Out", action: () => onZoom(-10) },
+    ],
+    Help: [
+      { label: "Keyboard shortcuts", action: () => {void showMessage("Bold Ctrl+B · Italic Ctrl+I · Underline Ctrl+U · Link Ctrl+K · Undo Ctrl+Z · Redo Ctrl+Y · Find Ctrl+F · Save a copy Ctrl+S · Print Ctrl+P");} },
+      { label: "Open Help Center", action: () => { window.location.href = "/help"; } },
     ],
   };
 
@@ -98,22 +141,25 @@ export default function MenuBar({
   const textColor = "var(--text-primary)";
   const activeBg = "var(--teal-light)";
   const menuBg = "#ffffff";
-  const hoverBg = "var(--editor-workspace)";
+  const hoverBg = "var(--teal-light)";
 
   const renderMenuItems = (items: { label: string; action: () => void }[]) =>
-    items.map((m) => (
+    items.map((m) => {const Icon=menuIcon(m.label);return (
       <button
         key={m.label}
+        data-menu-group-start={/^(Download|Print|Heading 1|Uppercase selection|Track insertion|Horizontal Rule)$/.test(m.label)||undefined}
+        aria-label={m.label}
+        title={m.label+(shortcuts[m.label]?' ('+shortcuts[m.label]+')':'')}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
-          setOpenMenu(null);
+          if(m.label!=='Download')setOpenMenu(null);
           m.action();
         }}
         style={{
-          display: "block",
+          display: "flex",alignItems:'center',gap:9,
           width: "100%",
           textAlign: "left",
-          padding: "7px 12px",
+          padding: "6px 10px",
           fontSize: 13,
           color: textColor,
           borderRadius: 3,
@@ -125,14 +171,15 @@ export default function MenuBar({
         onMouseEnter={(e) => (e.currentTarget.style.background = hoverBg)}
         onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
       >
-        {m.label}
+        <Icon size={16}/><span style={{flex:1}}>{m.label}</span>{shortcuts[m.label]&&<kbd style={{fontSize:10,color:'var(--text-muted)',fontFamily:'inherit'}}>{shortcuts[m.label]}</kbd>}{['Download','Table','Emoji','Special characters'].includes(m.label)&&<ChevronRight size={16}/>}
       </button>
-    ));
+    );});
 
   return (
     <div
       ref={barRef}
       id="menubar"
+      onPointerDownCapture={event=>{if((event.target as Element).closest('.ed-format-menu-root,.ed-layout-menu-root,.ed-table-menu-root,.zd-word-actions'))setOpenMenu(null);}}
       style={{
         background: shellBg,
         borderBottom: `1px solid ${shellBorder}`,
@@ -170,7 +217,7 @@ export default function MenuBar({
         </button>
         {openMenu === "__mobile__" && (
           <div
-            className="ed-mobile-menu-panel"
+            className="ed-mobile-menu-panel zd-word-menu"
             style={{
               position: "absolute",
               top: "100%",
@@ -186,7 +233,8 @@ export default function MenuBar({
               zIndex: 400,
             }}
           >
-            {ITEMS.filter((item) => menus[item]).map((item) => (
+            <div className="zd-mobile-layout-menus"><FormatMenu editor={editor}/><AdvancedLayoutControls editor={editor}/></div>
+            {ITEMS.filter((item) => menus[item]&&item!=='Format').map((item) => (
               <div key={item} style={{ marginBottom: 8 }}>
                 <div
                   style={{
@@ -206,7 +254,7 @@ export default function MenuBar({
           </div>
         )}
       </div>
-      {ITEMS.map((item) => (
+      {ITEMS.map((item) => item==='Format'?<FormatMenu key={item} editor={editor}/>:item==='Layout'?<AdvancedLayoutControls key={item} editor={editor}/>:(
         <div key={item} style={{ position: "relative" }}>
           <button
             className="menu-item"
@@ -227,7 +275,7 @@ export default function MenuBar({
           </button>
           {openMenu === item && menus[item] && (
             <div
-              className={`ed-menu-dropdown${item === "View" || item === "Help" ? " ed-menu-dropdown-right" : ""}`}
+              className={`zd-word-menu ed-menu-dropdown${item === "View" || item === "Help" ? " ed-menu-dropdown-right" : ""}`}
               style={{
                 position: "absolute",
                 top: "100%",
@@ -246,6 +294,10 @@ export default function MenuBar({
           )}
         </div>
       ))}
+      <TableControls editor={editor}/>
+      <AdvancedDocumentSettings editor={editor}/>
+      {actions}
+      {downloadAnchor&&<WordDownloadMenu anchor={downloadAnchor} placement="side" onChoose={onDownload} onClose={()=>setDownloadAnchor(null)}/>}
     </div>
   );
 }

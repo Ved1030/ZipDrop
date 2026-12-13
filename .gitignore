@@ -64,3 +64,41 @@ tools/pdf-bench/profile_report.md
 .cf-tmp/
 node_modules.partial*/
 
+# Generated editor-development evidence (keep reusable tests and fixtures visible).
+/AUDIT_REPORT.md
+/frontend/audit__editor_*.png
+/reports/editor-audit/**/*.md
+/reports/editor-audit/**/*.png
+/reports/editor-audit/**/*.jpg
+/reports/editor-audit/**/*.jpeg
+/reports/editor-audit/**/*.webp
+/reports/editor-audit/**/*.gif
+/reports/editor-audit/**/*.pdf
+/reports/editor-audit/**/*.docx
+/reports/editor-audit/**/*.doc
+/reports/editor-audit/**/*.odt
+/reports/editor-audit/**/*.rtf
+/reports/editor-audit/**/*.json
+/reports/editor-audit/**/*.csv
+/reports/editor-audit/**/*.log
+/reports/editor-audit/**/*.txt
+/reports/editor-audit/editor-audit-output.html
+/reports/editor-audit/**/lo-profile/
+/reports/editor-audit/**/profile-*/
+
+# Inputs consumed by the automated editor checks are not disposable output.
+!/reports/editor-audit/stage03/anchor.docx
+!/reports/editor-audit/stage03/links.docx
+!/reports/editor-audit/stage03/lists.docx
+!/reports/editor-audit/stage03/sections.docx
+!/reports/editor-audit/stage03/table.docx
+!/reports/editor-audit/stage03/unsupported.docx
+!/reports/editor-audit/stage04/source.png
+!/reports/editor-audit/stage04/source.jpg
+!/reports/editor-audit/stage04/source.webp
+!/reports/editor-audit/stage04/source.gif
+!/reports/editor-audit/stage04/orientation-6.jpg
+!/reports/editor-audit/stage04/combined-image-fixture.json
+!/reports/editor-audit/stage06/advanced-model*.json
+
+/reports/

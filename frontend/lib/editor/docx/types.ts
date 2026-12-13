@@ -1,0 +1,5 @@
+export interface ImportNode {type:string;attrs?:Record<string,unknown>;content?:ImportNode[];text?:string;marks?:{type:string;attrs?:Record<string,unknown>}[]}
+export interface ImportIssue {feature:string;location:string;message:string;count:number}
+export interface SectionSettings {index:number;width:number;height:number;orientation:"portrait"|"landscape";margins:{top:number;right:number;bottom:number;left:number};headerDistance:number;footerDistance:number;columns:number;breakType:string;headers:Record<string,string>;footers:Record<string,string>}
+export interface ImportReport {version:1;parseMs:number;inputBytes:number;uncompressedBytes:number;entries:number;supported:Record<string,number>;issues:ImportIssue[];warnings:string[];fonts:{original:string;substitute:string}[];summary:string}
+export interface NativeImport {document:ImportNode;sections:SectionSettings[];parts:Record<string,string>;comments:Record<string,string>;notes:Record<string,string>;headersFooters:Record<string,ImportNode[]>;styles:Record<string,unknown>;numbering:Record<string,unknown>;report:ImportReport;origins?:Record<string,{part:string;path:number[]}>}

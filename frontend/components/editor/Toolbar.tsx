@@ -1,4 +1,6 @@
 "use client";
+import MeasuredRuler from "./MeasuredRuler";
+import CellFillColor from './CellFillColor';
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
@@ -26,8 +28,16 @@ import {
   Indent,
   Outdent,
   MoreHorizontal,
+  CaseUpper,
+  CaseLower,
+  Type,
+  ImagePlus,
 } from "lucide-react";
-import { FONT_FAMILIES, FONT_SIZES } from "@/lib/editor/extensions";
+import { FontPicker, FontSizePicker, useEditorFonts } from "./FontControls";
+import { chooseImage } from "@/lib/editor/image-files";
+import {openLinkEditor} from './EditorLinkUI';
+import {openInsertPicker} from './InsertPickers';
+import {askText} from '@/lib/editor/dialogs';
 
 interface ToolbarProps {
   editor: Editor | null;
@@ -38,6 +48,7 @@ type ChainWithIndent = ReturnType<Editor["chain"]> & {
   indent: () => { run: () => boolean };
   outdent: () => { run: () => boolean };
 };
+type ChainWithImage = ReturnType<Editor["chain"]> & { setImageWidth: (width: string) => { run: () => boolean } };
 
 function Btn({
   active,
@@ -131,6 +142,7 @@ function Sel({
 }
 
 export default function Toolbar({ editor, showRulers }: ToolbarProps) {
+  useEditorFonts(editor);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
 
@@ -142,44 +154,23 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
       }
     };
     document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setMoreOpen(false);};document.addEventListener('keydown',escape);
+    return () => {document.removeEventListener("mousedown", onDocClick);document.removeEventListener('keydown',escape);};
   }, [moreOpen]);
 
   const handleInsertLink = useCallback(() => {
     if (!editor) return;
-    const url = window.prompt("Enter URL:", "https://");
-    if (url && url !== "https://") {
-      editor.chain().focus().setLink({ href: url }).run();
-    }
+    openLinkEditor();
   }, [editor]);
 
   const handleInsertTable = useCallback(() => {
     if (!editor) return;
-    const s = window.prompt("Table size (rows x cols):", "3x3");
-    if (s) {
-      const [r, c] = s.split("x").map(Number);
-      if (r > 0 && c > 0) {
-        editor.chain().focus().insertTable({ rows: r, withHeaderRow: true }).run();
-      }
-    }
+    openInsertPicker('table',document.querySelector('[title="Insert table"]')?.getBoundingClientRect());
   }, [editor]);
 
   const handleInsertImage = useCallback(() => {
     if (!editor) return;
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const src = ev.target?.result as string;
-        if (src) editor?.chain().focus().setImage({ src }).run();
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
+    chooseImage(editor);
   }, [editor]);
 
   const handleInsertCodeBlock = useCallback(() => {
@@ -188,10 +179,6 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
   }, [editor]);
 
   if (!editor) return null;
-
-  const fontOptions = FONT_FAMILIES.map((f) => ({ value: f, label: f }));
-  const sizeOptions = FONT_SIZES.map((s) => ({ value: s, label: s }));
-  const currentFontSize = editor.getAttributes("textStyle").fontSize || "11";
 
   const primaryActions = (
     <>
@@ -210,13 +197,9 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
         <Redo2 size={16} />
       </Btn>
       <Sep />
-      <Sel
-        value={currentFontSize}
-        onChange={(v) => editor.chain().focus().setFontSize(v).run()}
-        options={sizeOptions}
-        width="56px"
-        title="Font size"
-      />
+      <FontPicker editor={editor} />
+      <FontSizePicker editor={editor} />
+      <CellFillColor editor={editor}/>
       <Sep />
       <Btn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold (Ctrl+B)">
         <Bold size={16} />
@@ -239,19 +222,6 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
 
   const secondaryActions = (
     <>
-      <Sel
-        value={editor.getAttributes("textStyle").fontFamily || "Arial"}
-        onChange={(v) => {
-          if (v === "Arial") {
-            editor.chain().focus().unsetFontFamily().run();
-          } else {
-            editor.chain().focus().setFontFamily(v).run();
-          }
-        }}
-        options={fontOptions}
-        width="120px"
-        title="Font family"
-      />
       <label
         title="Text color"
         style={{
@@ -276,6 +246,14 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
       <Btn active={editor.isActive("highlight")} onClick={() => editor.chain().focus().toggleHighlight().run()} title="Highlight">
         <Highlighter size={16} />
       </Btn>
+      <input
+        type="color"
+        defaultValue="#fff1a8"
+        onChange={(e) => editor.chain().focus().setHighlight({ color: e.target.value }).run()}
+        aria-label="Highlight color"
+        title="Highlight color"
+        style={{ width: 20, height: 20, border: "none", padding: 0, background: "none", cursor: "pointer" }}
+      />
       <Sep />
       <Btn active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough">
         <Strikethrough size={16} />
@@ -289,6 +267,9 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
       <Btn onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()} title="Clear formatting">
         <RemoveFormatting size={16} />
       </Btn>
+      <Btn onClick={() => editor.chain().focus().transformCase("upper").run()} title="Uppercase selection"><CaseUpper size={16} /></Btn>
+      <Btn onClick={() => editor.chain().focus().transformCase("lower").run()} title="Lowercase selection"><CaseLower size={16} /></Btn>
+      <Btn onClick={() => editor.chain().focus().transformCase("title").run()} title="Title Case selection"><Type size={16} /></Btn>
       <Sep />
       <Btn active={editor.isActive("textAlign", { align: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} title="Align left">
         <AlignLeft size={16} />
@@ -326,9 +307,17 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
       <Btn onClick={handleInsertImage} title="Insert image">
         <ImageIcon size={16} />
       </Btn>
+      <Btn disabled={!editor.isActive("image")} onClick={async () => {
+        const width = await askText("Image width in pixels", String(editor.getAttributes("image").width || 420));
+        if (width && /^\d+$/.test(width)) (editor.chain().focus() as ChainWithImage).setImageWidth(width).run();
+      }} title="Resize selected image"><ImagePlus size={16} /></Btn>
       <Btn onClick={handleInsertLink} title="Insert link">
         <Link size={16} />
       </Btn>
+      <Btn disabled={!editor.isActive("link")} onClick={() => editor.chain().focus().unsetLink().run()} title="Remove link"><Link size={16} /></Btn>
+      <Sep />
+      <Sel value={editor.getAttributes("paragraph").lineHeight || "1.7"} onChange={(v) => editor.chain().focus().setParagraphLayout({ lineHeight: v }).run()} options={["1.0", "1.15", "1.5", "1.7", "2.0"].map((value) => ({ value, label: `Line ${value}` }))} width="80px" title="Line spacing" />
+      <Sel value={String(editor.getAttributes("paragraph").spaceAfter || "10")} onChange={(v) => editor.chain().focus().setParagraphLayout({ spaceAfter: v }).run()} options={["0", "6", "10", "16", "24"].map((value) => ({ value, label: `After ${value}` }))} width="82px" title="Paragraph spacing after" />
     </>
   );
 
@@ -405,43 +394,7 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
         </div>
       </div>
 
-      {showRulers && (
-        <div
-          id="ruler"
-          style={{
-            background: "var(--editor-workspace)",
-            borderBottom: "1px solid var(--border)",
-            height: 24,
-            display: "flex",
-            alignItems: "center",
-            paddingLeft: 154,
-            flexShrink: 0,
-            overflow: "hidden",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "flex-end", height: "100%" }}>
-            {Array.from({ length: 18 }).map((_, i) => (
-              <div
-                key={i}
-                style={{
-                  fontSize: 10,
-                  color: "var(--text-muted)",
-                  width: 52,
-                  textAlign: "center",
-                  borderLeft: "1px solid var(--border)",
-                  height: 8,
-                  display: "flex",
-                  alignItems: "flex-end",
-                  justifyContent: "center",
-                  paddingBottom: 1,
-                }}
-              >
-                {i + 1}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {showRulers && <MeasuredRuler />}
     </>
   );
 }

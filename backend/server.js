@@ -888,6 +888,8 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE },
 });
 
+app.use("/editor/import", require("./routes/editorImport")(upload));
+
 /* --------------------------------
    Streaming Upload Handler
 ------------------------------- */

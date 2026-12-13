@@ -9,6 +9,13 @@ const BACKEND = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export async function POST(req: NextRequest) {
   try {
+    if(req.headers.get("content-type")?.includes("multipart/form-data")){
+      const form=await req.formData(),file=form.get("file"),code=form.get("recipientCode");
+      if(!(file instanceof File)||file.size>25_000_000||!file.name.toLowerCase().endsWith(".docx"))return NextResponse.json({error:"Choose a DOCX smaller than 25 MB."},{status:400});
+      if(code!==null&&!isShareCode(String(code)))return NextResponse.json({error:SHARE_CODE_MESSAGE},{status:400});
+      const response=await fetch(`${BACKEND}/resend`,{method:"POST",body:form,signal:req.signal});
+      return NextResponse.json(await response.json().catch(()=>({error:"Sharing service returned an invalid response."})),{status:response.status});
+    }
     const { html, filename, recipientCode } = await req.json();
     if (!html) {
       return NextResponse.json({ error: "Missing html" }, { status: 400 });

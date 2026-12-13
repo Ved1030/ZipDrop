@@ -1,18 +1,29 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef,useMemo } from "react";
 import type { Editor } from "@tiptap/react";
-import { PageEditorAdapter } from "@/lib/editor/page-editor-adapter";
 import { isShareCode } from "@/lib/sharePolicy";
-import type { PageInfo, PaginatedEditorHandle } from "@/lib/editor/paginated-types";
+import type { DocumentLayout, PageInfo, PaginatedEditorHandle } from "@/lib/editor/paginated-types";
 import EditorHeader from "./EditorHeader";
+import Navbar from "@/components/Navbar";
 import MenuBar from "./MenuBar";
 import Toolbar from "./Toolbar";
 import LeftSidebar from "./LeftSidebar";
 import RightSidebar from "./RightSidebar";
-import DocumentCanvas from "./DocumentCanvas";
+import TipTapDocumentCanvas from "./TipTapDocumentCanvas";
+import LegacyTipTapDocumentCanvas from "./LegacyTipTapDocumentCanvas";
+import Stage01ADocumentCanvas from "./Stage01ADocumentCanvas";
 import StatusBar from "./StatusBar";
-import UploadOverlay from "./UploadOverlay";
+import { readEditorRecoveryRecord, writeEditorRecovery, type RecoveryRecord,documentFingerprint,activeRecoveryKey,rememberActiveRecovery,RecoveryConflict } from "@/lib/editor/recovery";
+import { printDocument } from '@/lib/editor/print';
+import EditorDialogs from './EditorDialogs';
+import EditorLinkUI from './EditorLinkUI';
+import InsertPickers from './InsertPickers';
+import TableSelectionUI from './TableSelectionUI';
+import {askText,askConfirm,showMessage} from '@/lib/editor/dialogs';
+import type { NativeImport } from "@/lib/editor/docx/types";
+import { exportEditorDocx,legacyExportEnabled,safeDocumentName,saveExport,DOCX_MIME } from "@/lib/editor/docx/editor-export";
+import { modelText } from "@/lib/editor/docx/export";
 
 interface EditorShellProps {
   fileName: string;
@@ -20,12 +31,15 @@ interface EditorShellProps {
   fileSize: string;
   initialContent: string;
   docxBuffer?: ArrayBuffer | null;
+  nativeImport?: NativeImport | null;
   loadKey?: number;
   hasFileUrl: boolean;
   recipientCode?: string;
-  originalFileUrl?: string;
+  /** Stable source identity used to isolate autosave/recovery between documents. */
+  documentIdentity?: string;
   onBack: () => void;
   onFileSelect: (file: File) => void;
+  onRename?: (name: string) => void;
 }
 
 function countWords(html: string): number {
@@ -37,20 +51,58 @@ function countChars(html: string): number {
   return html.replace(/<[^>]*>/g, "").length;
 }
 
-function nowFormatted(): string {
-  return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const AUTOSAVE_PREFIX = "zipdrop_editor_autosave_v2:";
+
+const DEFAULT_LAYOUT: DocumentLayout = {
+  pageSize: "A4",
+  orientation: "portrait",
+  margins: { top: 76, right: 76, bottom: 76, left: 76 },
+  columns: 1,
+  headerText: "",
+  footerText: "",
+  firstPageHeaderText: "",
+  firstPageFooterText: "",
+  showPageNumbers: false,
+};
+
+const EXPORT_PAGE_SIZES: Record<string, [number, number]> = {
+  A3: [1123, 1587], A4: [794, 1123], A5: [559, 794], Letter: [816, 1056], Legal: [816, 1344],
+};
+
+function exportPageSize(layout: DocumentLayout): { pageWidth: number; pageHeight: number } {
+  const base = layout.pageSize === "Custom"
+    ? [layout.customWidth || 794, layout.customHeight || 1123] as [number, number]
+    : EXPORT_PAGE_SIZES[layout.pageSize] || EXPORT_PAGE_SIZES.A4;
+  return layout.orientation === "landscape"
+    ? { pageWidth: base[1], pageHeight: base[0] }
+    : { pageWidth: base[0], pageHeight: base[1] };
 }
 
-const AUTOSAVE_KEY = "zipdrop_editor_autosave";
+function identityHash(value: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
+}
 
-function readAutosave(): string {
+function autosaveKey(fileName: string, fileType: string, documentIdentity?: string): string {
+  const source = documentIdentity?.trim();
+  const identity = source
+    ? `${fileType || "doc"}:source-${identityHash(source)}`
+    : `${fileType || "doc"}:name-${(fileName || "untitled").trim().toLowerCase().slice(0, 256)}`;
+  return AUTOSAVE_PREFIX + encodeURIComponent(identity);
+}
+
+
+function readLayout(key: string): DocumentLayout {
   try {
-    const saved = localStorage.getItem(AUTOSAVE_KEY);
-    if (!saved) return "";
-    const data = JSON.parse(saved);
-    return typeof data?.content === "string" ? data.content : "";
+    const raw = localStorage.getItem(`${key}:layout`);
+    if (!raw) return DEFAULT_LAYOUT;
+    return { ...DEFAULT_LAYOUT, ...JSON.parse(raw), margins: { ...DEFAULT_LAYOUT.margins, ...JSON.parse(raw).margins } };
   } catch {
-    return "";
+    return DEFAULT_LAYOUT;
   }
 }
 
@@ -60,89 +112,223 @@ export default function EditorShell({
   fileSize,
   initialContent,
   docxBuffer = null,
+  nativeImport = null,
   loadKey = 0,
   hasFileUrl,
   recipientCode,
-  originalFileUrl,
+  documentIdentity,
   onBack,
   onFileSelect,
+  onRename,
 }: EditorShellProps) {
-  const [restoredHtml] = useState(() =>
-    initialContent || docxBuffer ? "" : readAutosave()
-  );
+  const [recoveryKey,setRecoveryKey]=useState('');
+  const restoredHtml='';
   const [content, setContent] = useState(() => restoredHtml || initialContent);
+  const [layout, setLayout] = useState<DocumentLayout>(() => readLayout(recoveryKey));
   const [pages, setPages] = useState<PageInfo[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [zoom, setZoom] = useState(100);
+  const [viewMode,setViewMode]=useState<'single'|'multiple'|'reading'>('single');
+  const [lastOutputSize,setLastOutputSize]=useState<number|null>(null);
+  const openedAt=useRef(new Date());
   const [showRulers, setShowRulers] = useState(true);
   const [showPageBreaks, setShowPageBreaks] = useState(true);
   const [activePage, setActivePage] = useState(0);
   const [spellCheck, setSpellCheck] = useState(true);
-  const [overlayVisible, setOverlayVisible] = useState(
-    !initialContent && !hasFileUrl && !docxBuffer && !restoredHtml
-  );
+  const [recoveryReady,setRecoveryReady]=useState(false);
+  const focusedDocument=useRef('');
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareCode, setShareCode] = useState("");
   const [shareLoading, setShareLoading] = useState(false);
+  const [shareError,setShareError]=useState('');
+  const shareAbort=useRef<AbortController|null>(null);
   const [shareResult, setShareResult] = useState<{ code: string; expiry?: string; link?: string } | null>(null);
   const [pagesDrawerOpen, setPagesDrawerOpen] = useState(false);
   const [infoDrawerOpen, setInfoDrawerOpen] = useState(false);
+  const changeViewMode=useCallback((mode:'single'|'multiple'|'reading')=>{setViewMode(mode);setPagesDrawerOpen(false);setInfoDrawerOpen(false);},[]);
+  const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
+  const [imageMessage,setImageMessage]=useState("");
+  const [exportMessage,setExportMessage]=useState("");
+  const [recoveryOffer,setRecoveryOffer]=useState<RecoveryRecord|null>(null);
+  const [conflictReason,setConflictReason]=useState<string|null>(null);
+  const [detachedSource,setDetachedSource]=useState(false);
+  const [resumedType,setResumedType]=useState<string|null>(null);
+  const [saveError,setSaveError]=useState('');
+  useEffect(()=>{const notice=(event:Event)=>setImageMessage((event as CustomEvent<string>).detail);window.addEventListener("zipdrop:image-notice",notice);return()=>window.removeEventListener("zipdrop:image-notice",notice);},[]);
+  const [findReplaceOpen, setFindReplaceOpen] = useState(false);
+  const [findText, setFindText] = useState("");
+  const [replaceText, setReplaceText] = useState("");
+  const [replaceStatus, setReplaceStatus] = useState("");
+  const [legacyPagination, setLegacyPagination] = useState(false);
+  const [stage01aPagination,setStage01aPagination]=useState(false);
+  useEffect(()=>{setStage01aPagination(localStorage.getItem('zipdrop.pagination.stage01a')==='true');},[]);
+  useEffect(()=>{setLegacyPagination(localStorage.getItem('zipdrop.pagination.rollback') === 'true');},[]);
+  const WordCanvas = legacyPagination ? LegacyTipTapDocumentCanvas : stage01aPagination ? Stage01ADocumentCanvas : TipTapDocumentCanvas;
 
   const canvasHandleRef = useRef<PaginatedEditorHandle>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const adapterRef = useRef<PageEditorAdapter | null>(null);
-  const createdAt = "Today, " + nowFormatted();
+  const saveAsNameRef = useRef<string | null>(null);
+  const pendingSaveRef=useRef<RecoveryRecord|null>(null);
+  const saveGeneration=useRef(0);
+  const recoveryHold=useRef(true);
+  const editorRef=useRef(editorInstance);editorRef.current=editorInstance;
+  const keyRef=useRef(recoveryKey);keyRef.current=recoveryKey;
+  const sourceRef=useRef({fileName,fileType,documentIdentity,docxBuffer,initialContent});sourceRef.current={fileName,fileType,documentIdentity,docxBuffer,initialContent};
+  const sourceHash=useRef<string|undefined>(undefined),revision=useRef(0),writer=useRef(crypto.randomUUID()),localEdits=useRef(false);
+  const persist=useCallback(async(record:RecoveryRecord)=>{
+    if(!keyRef.current)return false;
+    const current=editorRef.current;
+    if(current&&!current.isDestroyed&&record.key===keyRef.current){const storage=(current.storage as unknown as {nativeImportAttributes?:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline']}}).nativeImportAttributes;record={...record,model:current.getJSON(),original:storage?.original,baseline:storage?.baseline};}
+    record={...record,sourceFingerprint:sourceHash.current,writer:writer.current,baseTimestamp:revision.current};
+    const generation=++saveGeneration.current;
+    let saved=false;try{saved=await writeEditorRecovery(record);}catch(error){if(error instanceof RecoveryConflict){recoveryHold.current=true;setRecoveryOffer(error.latest);setConflictReason(error.message);setSaveError(error.message);setIsSaving(false);return false;}}
+    if(!saved){try{localStorage.setItem(record.key,JSON.stringify({...record,original:undefined,baseline:undefined}));saved=!record.original;}catch{/* Keep dirty state and expose failure. */}}
+    if(generation!==saveGeneration.current)return saved;
+    if(saved){revision.current=record.timestamp;rememberActiveRecovery(record.key);pendingSaveRef.current=null;setIsSaving(false);setSaveError('');setLastSaved(new Date());}
+    else{setSaveError('Local recovery could not be saved. Download a copy before leaving.');setIsSaving(true);}
+    return saved;
+  },[]);
+  const sourceDates=useMemo(()=>{const source=nativeImport?.parts['docProps/core.xml'];if(!source)return {};const xml=new DOMParser().parseFromString(source,'application/xml');const read=(key:string)=>{const raw=xml.getElementsByTagNameNS('*',key)[0]?.textContent,date=raw?new Date(raw):null;return date&&!Number.isNaN(date.getTime())?date:undefined;};return {created:read('created'),modified:read('modified')};},[nativeImport]);
+  const createdAt=(sourceDates.created||openedAt.current).toLocaleString();
 
-  if (!adapterRef.current) {
-    adapterRef.current = new PageEditorAdapter(() => canvasHandleRef.current);
-  }
-  const editor = adapterRef.current as unknown as Editor;
+  const externalIdentity=hasFileUrl?documentIdentity:undefined;
+  useEffect(()=>{let active=true;if(detachedSource)return;recoveryHold.current=true;localEdits.current=false;
+    const source=sourceRef.current;
+    void (async()=>{const fingerprint=source.docxBuffer?await documentFingerprint(source.docxBuffer):source.initialContent?await documentFingerprint(source.initialContent):undefined;if(!active)return;
+      sourceHash.current=fingerprint;revision.current=0;
+      const key=hasFileUrl?autosaveKey(source.fileName,source.fileType,source.documentIdentity):fingerprint?autosaveKey(source.fileName,source.fileType,`file:${source.fileName}:${fingerprint}`):activeRecoveryKey()||`${AUTOSAVE_PREFIX}draft-${crypto.randomUUID()}`;
+      rememberActiveRecovery(key,true);setRecoveryKey(key);
+    })().catch(()=>{if(active){setSaveError('Local recovery could not be initialized. Download a copy before leaving.');setIsSaving(false);}});
+    return()=>{active=false;};
+  },[docxBuffer,initialContent,loadKey,hasFileUrl,externalIdentity,detachedSource]);
+
+  useEffect(() => {
+    if(!recoveryKey)return;
+    let active = true;
+    setRecoveryReady(false);
+    recoveryHold.current=true;
+    void (async()=>{let saved=await readEditorRecoveryRecord(recoveryKey);const source=sourceRef.current;
+      // Migrate an older record only after proving it belongs to these exact bytes.
+      if(!saved&&source.docxBuffer&&sourceHash.current){const legacyKey=autosaveKey(source.fileName,source.fileType,source.documentIdentity);if(legacyKey!==recoveryKey){const legacy=await readEditorRecoveryRecord(legacyKey);if(legacy?.original&&await documentFingerprint(legacy.original)===sourceHash.current)saved={...legacy,key:recoveryKey};}}
+      return saved;
+    })().then((saved) => {
+      if(!active)return;
+      recoveryHold.current=!!saved;
+      if(saved){revision.current=saved.timestamp;if(saveTimerRef.current)clearTimeout(saveTimerRef.current);setRecoveryOffer(saved);}
+      else{setRecoveryReady(true);setRecoveryOffer(null);if(pendingSaveRef.current){pendingSaveRef.current={...pendingSaveRef.current,key:recoveryKey};void persist(pendingSaveRef.current);}}
+    }).catch(()=>{if(active){recoveryHold.current=false;setRecoveryReady(true);setSaveError('Local recovery is unavailable. Download a copy before leaving.');setIsSaving(false);}});
+    return () => { active = false; };
+  }, [recoveryKey,persist]);
+
 
   const pageCount = pages.length;
-  const words = countWords(content);
-  const chars = countChars(content);
+  const plainText=editorInstance?.state.doc.textBetween(0,editorInstance.state.doc.content.size,'\n','')||'';
+  const words=editorInstance?(plainText.trim()?plainText.trim().split(/\s+/).length:0):countWords(content);
+  const chars=useMemo(()=>{const value=plainText.replace(/\n/g,'');return editorInstance?(typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length:Array.from(value).length):countChars(content);},[plainText,editorInstance,content]);
 
   const handleContentChange = useCallback(
     (html: string) => {
       setContent(html);
+      setLastOutputSize(null);
       setIsSaving(true);
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      const storage=(editorInstance?.storage as unknown as {nativeImportAttributes?:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline']}})?.nativeImportAttributes;
+      const record:RecoveryRecord={key:recoveryKey,fileName,fileType,content:html,layout,timestamp:Date.now(),model:editorInstance?.getJSON(),original:storage?.original,baseline:storage?.baseline};
+      pendingSaveRef.current=record;
       saveTimerRef.current = setTimeout(() => {
-        setIsSaving(false);
-        setLastSaved(new Date());
-        try {
-          localStorage.setItem(
-            AUTOSAVE_KEY,
-            JSON.stringify({
-              fileName,
-              fileType,
-              content: html,
-              timestamp: Date.now(),
-            })
-          );
-        } catch {
-          /* storage may be unavailable */
-        }
+        if(!recoveryHold.current)void persist(record);
       }, 1200);
     },
-    [fileName, fileType]
+    [fileName, fileType, recoveryKey, layout,editorInstance,persist]
   );
+  useEffect(()=>{if(!editorInstance)return;const changed=({transaction}:{transaction:import('@tiptap/pm/state').Transaction})=>{if(transaction.docChanged&&transaction.getMeta('addToHistory')!==false)localEdits.current=true;};editorInstance.on('update',changed);return()=>{editorInstance.off('update',changed);};},[editorInstance]);
+
+  const handleLayoutChange = useCallback((next: DocumentLayout) => {
+    setLayout(next);
+    try { localStorage.setItem(`${recoveryKey}:layout`, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+  }, [recoveryKey]);
+
+  useEffect(()=>{
+    const section=nativeImport?.sections[0];if(!section||detachedSource)return;
+    handleLayoutChange({...DEFAULT_LAYOUT,pageSize:"Custom",orientation:section.orientation,
+      customWidth:section.orientation==="landscape"?section.height:section.width,
+      customHeight:section.orientation==="landscape"?section.width:section.height,
+      margins:section.margins,columns:1});
+  },[nativeImport,handleLayoutChange,detachedSource]);
+
+  const handleReplaceAll = useCallback(() => {
+    const query = findText;
+    if (!editorInstance || !query) { setReplaceStatus("Enter text to find."); return; }
+    const ranges: Array<{ from: number; to: number }> = [];
+    editorInstance.state.doc.descendants((node, position) => {
+      if (!node.isText || !node.text) return;
+      let offset = 0;
+      while (true) {
+        const index = node.text.indexOf(query, offset);
+        if (index < 0) break;
+        ranges.push({ from: position + index, to: position + index + query.length });
+        offset = index + query.length;
+      }
+    });
+    if (!ranges.length) { setReplaceStatus("No matches found."); return; }
+    const transaction = editorInstance.state.tr;
+    [...ranges].reverse().forEach(({ from, to }) => transaction.insertText(replaceText, from, to));
+    editorInstance.view.dispatch(transaction);
+    setReplaceStatus(`${ranges.length} replacement${ranges.length === 1 ? "" : "s"} applied.`);
+  }, [editorInstance, findText, replaceText]);
 
   useEffect(() => {
+    const flush=()=>{const record=pendingSaveRef.current;if(!record||recoveryHold.current)return;void persist(record);try{localStorage.setItem(record.key,JSON.stringify({...record,original:undefined,baseline:undefined}));}catch{/* Keep the browser leave warning. */}};
+    const hidden=()=>{if(document.visibilityState==='hidden')flush();};
+    window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',flush);document.addEventListener('visibilitychange',hidden);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      adapterRef.current?.destroy();
+      flush();window.removeEventListener('pagehide',flush);window.removeEventListener('beforeunload',flush);document.removeEventListener('visibilitychange',hidden);
     };
-  }, []);
+  }, [persist]);
 
-  const handleStartBlank = useCallback(() => {
-    setOverlayVisible(false);
+  useEffect(() => {
+    if (!isSaving&&!saveError) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isSaving,saveError]);
+
+  const handleStartBlank = useCallback(async () => {
+    if(editorInstance?.state.doc.textContent&&!await askConfirm('Start a new document? Download a copy first if you need the current document.'))return;
+    if(pendingSaveRef.current&&!recoveryHold.current&&!await persist(pendingSaveRef.current))return;
+    const key=`${AUTOSAVE_PREFIX}draft-${crypto.randomUUID()}`;sourceHash.current=undefined;revision.current=0;setDetachedSource(true);setResumedType('docx');setRecoveryKey(key);rememberActiveRecovery(key,true);
+    const url=new URL(location.href);['fileUrl','filename','transfer','code'].forEach(name=>url.searchParams.delete(name));url.searchParams.set('type','word');history.replaceState({...history.state,zipdropWordRecovery:key},'',url.pathname+url.search);
+    onRename?.('Untitled document.docx');openedAt.current=new Date();setLayout(DEFAULT_LAYOUT);
     setContent("");
     setPages([]);
     setActivePage(0);
-    canvasHandleRef.current?.setHTML("");
-  }, []);
+    recoveryHold.current=false;setRecoveryOffer(null);
+    if(editorInstance){const storage=(editorInstance.storage as unknown as {nativeImportAttributes:{original:null;session:null;baseline:null}}).nativeImportAttributes;storage.original=null;storage.session=null;storage.baseline=null;editorInstance.view.dispatch(editorInstance.state.tr.setDocAttribute('layoutData',null).setDocAttribute('importMetadata',null));}
+    canvasHandleRef.current?.setHTML("<p></p>");
+    requestAnimationFrame(()=>canvasHandleRef.current?.focus("start"));
+  }, [editorInstance,persist,onRename]);
+
+  const restoreRecovery=useCallback(async()=>{
+    const record=recoveryOffer;if(!record||!editorInstance)return;
+    if(conflictReason&&localEdits.current&&pendingSaveRef.current){const own={...pendingSaveRef.current,key:`${recoveryKey}:revision:${Date.now()}`,writer:writer.current};if(!await writeEditorRecovery(own).catch(()=>false)){setSaveError('Could not preserve this tab’s edits. Download a copy before restoring.');return;}}
+    sourceHash.current=record.sourceFingerprint||(record.original?await documentFingerprint(record.original):sourceHash.current);
+    recoveryHold.current=false;
+    if(record.model){try{const model=editorInstance.schema.nodeFromJSON(record.model);model.check();editorInstance.chain().setMeta('addToHistory',false).setContent(model.toJSON(),{emitUpdate:false}).run();let tr=editorInstance.state.tr;for(const [key,value]of Object.entries(model.attrs))tr=tr.setDocAttribute(key,value);editorInstance.view.dispatch(tr.setMeta('addToHistory',false));
+      const storage=(editorInstance.storage as unknown as {nativeImportAttributes:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline'];session:NativeImport|null}}).nativeImportAttributes;storage.original=record.original||null;storage.baseline=record.baseline;storage.session=null;
+    }catch{setSaveError('This recovery model cannot be restored. The saved record is retained.');recoveryHold.current=true;return;}}
+    else{canvasHandleRef.current?.setHTML(record.content);}
+    if(record.layout)setLayout(record.layout);setRecoveryOffer(null);setConflictReason(null);setSaveError('');setIsSaving(false);setLastSaved(new Date(record.timestamp));setRecoveryReady(true);setContent(editorInstance.getHTML());revision.current=record.timestamp;localEdits.current=false;
+    if(!hasFileUrl){onRename?.(record.fileName);setResumedType(record.fileType);}
+    if(saveTimerRef.current)clearTimeout(saveTimerRef.current);pendingSaveRef.current=null;canvasHandleRef.current?.requestReflow();rememberActiveRecovery(record.key,true);
+  },[recoveryOffer,editorInstance,conflictReason,recoveryKey,hasFileUrl,onRename]);
+  useEffect(()=>{if(!recoveryOffer||!editorInstance||conflictReason)return;let active=true;void(async()=>{const savedHash=recoveryOffer.sourceFingerprint||(recoveryOffer.original?await documentFingerprint(recoveryOffer.original):undefined);if(!active)return;if((sourceHash.current&&savedHash&&sourceHash.current!==savedHash)||localEdits.current){const reason='The opened document and its local draft have different versions. Both can be retained.';setConflictReason(reason);setSaveError(reason);setIsSaving(false);return;}await restoreRecovery();})();return()=>{active=false;};},[recoveryOffer,editorInstance,conflictReason,restoreRecovery]);
+  useEffect(()=>{if(!editorInstance||!recoveryReady||!recoveryKey||hasFileUrl||docxBuffer||focusedDocument.current===recoveryKey)return;focusedDocument.current=recoveryKey;const frame=requestAnimationFrame(()=>{if(!editorInstance.isDestroyed)editorInstance.commands.focus();});return()=>cancelAnimationFrame(frame);},[editorInstance,recoveryReady,recoveryKey,hasFileUrl,docxBuffer]);
+  const keepCurrentVersion=async()=>{if(!editorInstance||!recoveryOffer)return;revision.current=recoveryOffer.timestamp;recoveryHold.current=false;const record:RecoveryRecord={key:recoveryKey,fileName,fileType,content:editorInstance.getHTML(),layout,model:editorInstance.getJSON(),timestamp:Date.now(),preservePrevious:true};setConflictReason(null);setRecoveryOffer(null);setRecoveryReady(true);await persist(record);};
 
   const handleScrollToEnd = useCallback(() => {
     if (pageCount > 0) canvasHandleRef.current?.scrollToPage(pageCount - 1);
@@ -151,8 +337,23 @@ export default function EditorShell({
 
 const handleDownload = useCallback(async (format?: string) => {
     const html = canvasHandleRef.current?.getHTML() || content;
-    const name = fileName.replace(/\.[^.]+$/, "") || "document";
-    const fmt = format || fileType || "docx";
+    const name = (saveAsNameRef.current || fileName).replace(/\.[^.]+$/, "") || "document";
+    const fmt = format || resumedType || fileType || "docx";
+    const page = exportPageSize(layout);
+
+    if(editorInstance&&!legacyExportEnabled()){
+      try{
+        const safeName=safeDocumentName(saveAsNameRef.current||fileName);
+        if(fmt==="txt"){saveExport(new Blob([modelText(editorInstance.getJSON())],{type:"text/plain;charset=utf-8"}),safeName+".txt");return;}
+        if(fmt==="html"){saveExport(new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${safeName.replace(/[&<>]/g,"")}</title></head><body>${editorInstance.getHTML()}</body></html>`],{type:"text/html;charset=utf-8"}),safeName+".html");return;}
+        if(["docx","pdf","doc","odt","rtf"].includes(fmt)){
+          const result=await exportEditorDocx(editorInstance,layout,safeName);setLastOutputSize(result.bytes.length);setExportMessage(`${result.mode} export${result.warnings.length?": "+result.warnings.join(" "):" completed."}`);
+          let blob=new Blob([new Uint8Array(result.bytes)],{type:DOCX_MIME});
+          if(fmt!=="docx"){const form=new FormData();form.append("file",blob,safeName+".docx");form.append("format",fmt);const response=await fetch("/api/editor/export-convert",{method:"POST",body:form});if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||"Document conversion failed.");blob=await response.blob();}
+          saveExport(blob,safeName+"."+fmt);return;
+        }
+      }catch(error){setExportMessage(error instanceof Error?error.message:"Native export failed. The original document was not modified.");return;}
+    }
 
     if (fmt === "docx" || fmt === "doc") {
       try {
@@ -166,6 +367,12 @@ const handleDownload = useCallback(async (format?: string) => {
               defaultFont: "Calibri",
               fontSize: 11,
               lineHeight: 1.7,
+              pageWidth: page.pageWidth,
+              pageHeight: page.pageHeight,
+              margins: layout.margins,
+              headerText: layout.headerText,
+              footerText: layout.footerText,
+              showPageNumbers: layout.showPageNumbers,
             },
           }),
         });
@@ -179,84 +386,37 @@ const handleDownload = useCallback(async (format?: string) => {
         URL.revokeObjectURL(url);
       } catch (err) {
         console.error("DOCX conversion failed:", err);
-        alert("Download failed. Please try again.");
+        void showMessage("Download failed. Please try again.");
       }
     } else if (fmt === "pdf") {
       try {
-        const { default: html2canvas } = await import("html2canvas");
-        const { jsPDF } = await import("jspdf");
-
-        const tempContainer = document.createElement("div");
-        tempContainer.style.position = "absolute";
-        tempContainer.style.left = "-9999px";
-        tempContainer.style.top = "0";
-        tempContainer.style.width = "794px";
-        tempContainer.innerHTML = html;
-        document.body.appendChild(tempContainer);
-
-        const pdf = new jsPDF({ unit: "pt", format: "a4" });
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const margin = 72;
-
-        const pageSections = tempContainer.querySelectorAll(".zd-page, section.zd-export-page, [data-page-break]");
-        
-        if (pageSections.length === 0) {
-          tempContainer.innerHTML = `<div class="docx">${html}</div>`;
+        const docxRes = await fetch("/api/convert-to-docx", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ html, filename: name, styles: {
+            defaultFont: "Calibri", fontSize: 11, lineHeight: 1.7,
+            pageWidth: page.pageWidth, pageHeight: page.pageHeight, margins: layout.margins, headerText: layout.headerText, footerText: layout.footerText,
+            showPageNumbers: layout.showPageNumbers,
+          } }),
+        });
+        if (!docxRes.ok) throw new Error("Could not prepare the document for PDF export");
+        const form = new FormData();
+        form.append("file", await docxRes.blob(), `${name}.docx`);
+        const pdfRes = await fetch("/api/convert/word-to-pdf", { method: "POST", body: form });
+        if (!pdfRes.ok) {
+          const detail = await pdfRes.json().catch(() => null);
+          throw new Error(detail?.error || "PDF conversion failed");
         }
-
-        const elementsToRender = pageSections.length > 0 
-          ? Array.from(pageSections) 
-          : [tempContainer.firstElementChild].filter(Boolean) as HTMLElement[];
-
-        for (let i = 0; i < elementsToRender.length; i++) {
-          const element = elementsToRender[i] as HTMLElement;
-          if (i > 0) pdf.addPage();
-          
-          const canvas = await html2canvas(element, {
-            scale: 2,
-            useCORS: true,
-            logging: false,
-            backgroundColor: "#ffffff",
-          });
-
-          const imgData = canvas.toDataURL("image/png");
-          const imgWidth = pdfWidth - margin * 2;
-          const imgHeight = (canvas.height * imgWidth) / canvas.width;
-          
-          let yPos = margin;
-          let remainingHeight = imgHeight;
-          
-          while (remainingHeight > 0) {
-            const pageContentHeight = pdfHeight - margin * 2;
-            const clipHeight = Math.min(remainingHeight, pageContentHeight);
-            
-            pdf.addImage(
-              imgData,
-              "PNG",
-              margin,
-              yPos,
-              imgWidth,
-              clipHeight,
-              undefined,
-              "FAST"
-            );
-            
-            remainingHeight -= clipHeight;
-            if (remainingHeight > 0) {
-              pdf.addPage();
-              yPos = margin;
-            } else {
-              yPos += clipHeight;
-            }
-          }
-        }
-
-        tempContainer.remove();
-        pdf.save(name + ".pdf");
+        const blob = await pdfRes.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${name}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
       } catch (err) {
         console.error("PDF export failed:", err);
-        alert("PDF export failed. Please try again.");
+        void showMessage(err instanceof Error ? err.message : "PDF export failed. Please try again.");
       }
     } else if (fmt === "txt") {
       const text = html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
@@ -289,15 +449,44 @@ const handleDownload = useCallback(async (format?: string) => {
       a.download = name + ".html";
       a.click();
     }
-  }, [fileName, fileType, content]);
+  }, [fileName, fileType, content, layout,editorInstance,resumedType]);
+
+  const handleRename = useCallback(async () => {
+    const current = fileName.replace(/\.[^.]+$/, "");
+    const next = (await askText("Rename document", current))?.trim();
+    if (next && next !== current) onRename?.(`${next}.${fileType || "docx"}`);
+  }, [fileName, fileType, onRename]);
+
+  const handleSaveAs = useCallback(async () => {
+    const current = fileName.replace(/\.[^.]+$/, "");
+    const next = (await askText("Save a copy as", current))?.trim();
+    if (!next) return;
+    saveAsNameRef.current = next;
+    void handleDownload(fileType === "txt" ? "txt" : "docx").finally(() => { saveAsNameRef.current = null; });
+  }, [fileName, fileType, handleDownload]);
+
+  const handlePrint=useCallback(()=>{if(editorInstance)void printDocument(editorInstance).catch(error=>setExportMessage(error instanceof Error?error.message:'Printing failed.'));},[editorInstance]);
+  useEffect(()=>{const shortcuts=(event:KeyboardEvent)=>{
+    if(event.key==='Escape'){setFindReplaceOpen(false);shareAbort.current?.abort();setShareModalOpen(false);return;}
+    if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
+    const key=event.key.toLowerCase();
+    if(key==='s'){event.preventDefault();void handleDownload('docx');}
+    if(key==='p'){event.preventDefault();handlePrint();}
+    if(key==='f'){event.preventDefault();setFindReplaceOpen(true);}
+  };document.addEventListener('keydown',shortcuts);return()=>document.removeEventListener('keydown',shortcuts);},[handleDownload,handlePrint]);
 
   const handleShareEdited = useCallback(async () => {
     if (shareCode && !isShareCode(shareCode)) return;
     setShareLoading(true);
+    setShareError('');shareAbort.current?.abort();const controller=new AbortController();shareAbort.current=controller;const timer=setTimeout(()=>controller.abort(),55000);
     try {
       const html = canvasHandleRef.current?.getHTML() || content;
       let res: Response;
-      if (process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1") {
+      if(editorInstance&&!legacyExportEnabled()){
+        const result=await exportEditorDocx(editorInstance,layout,fileName);setExportMessage(result.warnings.join(" "));
+        const form=new FormData();form.append("file",new Blob([new Uint8Array(result.bytes)],{type:DOCX_MIME}),safeDocumentName(fileName)+"-edited.docx");if(shareCode)form.append("recipientCode",shareCode);
+        res=await fetch("/api/share-edited",{method:"POST",body:form,signal:controller.signal});
+      } else if (process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1") {
         const filename = (fileName || "document").replace(/\.[^.]+$/, "") + "-edited.docx";
         const docx = await fetch("/api/convert-to-docx", {
           method: "POST",
@@ -321,23 +510,29 @@ const handleDownload = useCallback(async (format?: string) => {
         throw new Error(err.error || "Share failed");
       }
       const data = await res.json();
+      if(!isShareCode(data.code))throw new Error('The sharing service returned an invalid code. Your document is unchanged.');
+      const sharedPath=data.files?.[0]?.file_url;
+      const fileLink=typeof sharedPath==='string'&&/^\/download\/[A-Za-z0-9]{4}\/\d+$/.test(sharedPath)?new URL(sharedPath,process.env.NEXT_PUBLIC_API_URL||window.location.origin).href:'';
       setShareResult({
         code: data.code,
-        expiry: data.expiry || "15 minutes",
-        link: data.downloadUrl || data.link || "",
+        expiry: data.expiry || "Expiry provided by the sharing service",
+        link: /^https?:\/\//i.test(data.downloadUrl||data.link||fileLink)?(data.downloadUrl||data.link||fileLink):"",
       });
     } catch (err) {
-      alert(
+      if(shareAbort.current===controller)setShareError(controller.signal.aborted?'Sharing was cancelled or timed out. Your document is unchanged.':
         err instanceof Error && err.message
           ? err.message
           : "Failed to share. Make sure the backend is running."
       );
     } finally {
-      setShareLoading(false);
+      clearTimeout(timer);
+      if(shareAbort.current===controller)setShareLoading(false);
     }
-  }, [shareCode, fileName, content]);
+  }, [shareCode, fileName, content,editorInstance,layout]);
 
-  const handleOpenFile = useCallback(() => {
+  const handleOpenFile = useCallback(async () => {
+    if(pendingSaveRef.current&&!recoveryHold.current){if(!await persist(pendingSaveRef.current)&&!await askConfirm('Local recovery could not be saved. Download a copy before opening another document. Continue anyway?'))return;}
+    else if((isSaving||saveError)&&!await askConfirm('Local recovery is still pending. Open another document anyway?'))return;
     const input = document.createElement("input");
     input.type = "file";
     input.accept = ".docx,.doc,.txt,.md,.rtf,.odt,.html";
@@ -346,11 +541,12 @@ const handleDownload = useCallback(async (format?: string) => {
       if (file) onFileSelect(file);
     };
     input.click();
-  }, [onFileSelect]);
+  }, [onFileSelect,isSaving,saveError,persist]);
 
   return (
     <div
       className="zd-editor-shell"
+      data-word-view={viewMode}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -361,11 +557,18 @@ const handleDownload = useCallback(async (format?: string) => {
         overflow: "hidden",
       }}
     >
-      <EditorHeader
+      <EditorDialogs/><EditorLinkUI editor={editorInstance}/><InsertPickers editor={editorInstance}/><TableSelectionUI editor={editorInstance} enabled={viewMode==='single'}/>
+      {viewMode==='reading'&&<div className="zd-reading-controls"><button type="button" className="zd-exit-reading" onClick={()=>changeViewMode('single')}>Return to editing</button><button type="button" className="zd-exit-reading" onClick={()=>setPagesDrawerOpen(v=>!v)}>Pages</button></div>}
+      <Navbar/>
+
+      <MenuBar
+        actions={<EditorHeader
         fileName={fileName}
         isSaving={isSaving}
-        onBack={onBack}
-        onDownload={() => handleDownload()}
+        saveError={saveError}
+        onSaveStatusClick={()=>{if(saveError&&!conflictReason){void askConfirm(saveError+' Download a copy now?').then(yes=>{if(yes)void handleDownload();});}}}
+        onBack={async()=>{if((!isSaving&&!saveError)||await askConfirm('Local recovery is still pending. Leave the editor anyway?'))onBack();}}
+        onDownload={handleDownload}
         onOpenFile={handleOpenFile}
         onShareEdited={() => {
           setShareCode(isShareCode(recipientCode) ? recipientCode : "");
@@ -380,16 +583,21 @@ const handleDownload = useCallback(async (format?: string) => {
           setPagesDrawerOpen(false);
           setInfoDrawerOpen((open) => !open);
         }}
-      />
-
-      <MenuBar
-        editor={editor}
+      />}
+        onViewModeChange={changeViewMode}
+        editor={editorInstance}
         onNewDocument={handleStartBlank}
         onOpenFile={handleOpenFile}
         onDownload={(format) => handleDownload(format)}
+        onFindReplace={() => { setReplaceStatus(""); setFindReplaceOpen(true); }}
+        onRename={handleRename}
+        onSaveAs={handleSaveAs}
+        onPrint={handlePrint}
         onZoom={(delta) => setZoom((z) => Math.min(Math.max(z + delta, 50), 200))}
       />
-      <Toolbar editor={editor} showRulers={showRulers} />
+      <Toolbar editor={editorInstance} showRulers={showRulers} />
+      {exportMessage&&<div role="status" style={{padding:"5px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{exportMessage}<button aria-label="Dismiss export notice" onClick={()=>setExportMessage("")}>×</button></div>}
+      {imageMessage&&<div role="alert" style={{padding:"6px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{imageMessage}<button onClick={()=>setImageMessage("")} aria-label="Dismiss image notice">×</button></div>}
 
       <div style={{ flex: 1, display: "flex", overflow: "hidden", minWidth: 0 }}>
         <LeftSidebar
@@ -400,30 +608,38 @@ const handleDownload = useCallback(async (format?: string) => {
           mobileOpen={pagesDrawerOpen}
           onClose={() => setPagesDrawerOpen(false)}
         />
-        <DocumentCanvas
+        <WordCanvas
           ref={canvasHandleRef}
-          initialHtml={restoredHtml || initialContent}
-          docxBuffer={docxBuffer}
+          initialHtml={detachedSource?'':restoredHtml || initialContent}
+          docxBuffer={detachedSource?null:docxBuffer}
+          nativeImport={detachedSource?null:nativeImport}
           loadKey={loadKey}
           zoom={zoom}
-          showPageBreaks={showPageBreaks}
           spellCheck={spellCheck}
+          layout={layout}
+          showPageBreaks={showPageBreaks}
+          viewMode={viewMode}
+          onViewModeChange={changeViewMode}
+          onEditorReady={setEditorInstance}
           onPagesChange={setPages}
           onActivePageChange={setActivePage}
           onContentChange={handleContentChange}
         />
         <RightSidebar
+          nativeLayout={!legacyPagination&&!stage01aPagination}
+          importReport={detachedSource?undefined:nativeImport?.report}
           info={{
             fileName,
-            fileType: fileType || "DOCX",
-            fileSize: fileSize || "—",
+            fileType: resumedType || fileType || "DOCX",
+            fileSize: lastOutputSize===null?(fileSize||'Not exported yet'):`${lastOutputSize.toLocaleString()} B`,
+            sizeLabel:lastOutputSize===null?'Source file size':'Last export size',
             pageCount,
             wordCount: words,
             charCount: chars,
             createdAt: createdAt,
             modifiedAt: lastSaved
               ? lastSaved.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-              : createdAt,
+              : (sourceDates.modified||openedAt.current).toLocaleString(),
           }}
           showRulers={showRulers}
           showPageBreaks={showPageBreaks}
@@ -432,16 +648,20 @@ const handleDownload = useCallback(async (format?: string) => {
           onTogglePageBreaks={() => setShowPageBreaks(!showPageBreaks)}
           onToggleSpellCheck={() => {
             setSpellCheck(!spellCheck);
-            adapterRef.current?.setOptions({
+            editorInstance?.setOptions({
               editorProps: { attributes: { spellcheck: String(!spellCheck) } },
             });
           }}
+          layout={layout}
+          onLayoutChange={handleLayoutChange}
           mobileOpen={infoDrawerOpen}
           onClose={() => setInfoDrawerOpen(false)}
         />
       </div>
 
       <StatusBar
+        viewMode={viewMode}
+        onViewModeChange={changeViewMode}
         pageCount={pageCount}
         activePage={activePage}
         wordCount={words}
@@ -451,14 +671,18 @@ const handleDownload = useCallback(async (format?: string) => {
         spellCheck={spellCheck}
       />
 
-      {overlayVisible && (
-        <UploadOverlay
-          onFileSelect={(file) => {
-            onFileSelect(file);
-            setOverlayVisible(false);
-          }}
-          onStartBlank={handleStartBlank}
-        />
+
+      {conflictReason&&recoveryOffer&&<div className="zd-editor-dialog-backdrop" role="dialog" aria-modal="true" aria-label="Document version conflict"><div className="zd-editor-dialog"><h3>Document version conflict</h3><p>{conflictReason}</p><p>Choose the version to continue editing. The other version is retained locally.</p><div className="zd-editor-dialog-actions"><button type="button" onClick={keepCurrentVersion}>Keep current version</button><button type="button" className="primary" onClick={restoreRecovery}>Restore local draft</button></div></div></div>}
+      {findReplaceOpen && (
+        <div className="zd-editor-dialog-backdrop" role="dialog" aria-modal="true" aria-label="Find and replace" onClick={() => setFindReplaceOpen(false)}>
+          <div className="zd-editor-dialog" onClick={(event) => event.stopPropagation()}>
+            <h3>Find and replace</h3>
+            <label>Find<input value={findText} onChange={(event) => setFindText(event.target.value)} autoFocus /></label>
+            <label>Replace with<input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} /></label>
+            {replaceStatus && <p className="zd-editor-dialog-status">{replaceStatus}</p>}
+            <div className="zd-editor-dialog-actions"><button type="button" onClick={() => setFindReplaceOpen(false)}>Close</button><button type="button" className="primary" onClick={handleReplaceAll}>Replace all</button></div>
+          </div>
+        </div>
       )}
 
       {/* Share Edited Copy Modal */}
@@ -493,7 +717,8 @@ const handleDownload = useCallback(async (format?: string) => {
                 <h3 style={{ fontSize: 16, fontWeight: 600, color: "var(--text-primary)", marginBottom: 6 }}>
                   Share Edited Copy
                 </h3>
-                <p style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 20 }}>
+              {shareError&&<p role="alert" style={{fontSize:12,color:'var(--text-primary)'}}>{shareError}</p>}
+              <p style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 20 }}>
                   Upload your edited version and generate a new share code. The original file is never overwritten.
                 </p>
                 <label style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginBottom: 6 }}>
@@ -521,8 +746,7 @@ const handleDownload = useCallback(async (format?: string) => {
                 />
                 <div className="zd-share-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
                   <button
-                    onClick={() => setShareModalOpen(false)}
-                    disabled={shareLoading}
+                    onClick={() => {shareAbort.current?.abort();setShareModalOpen(false);}}
                     style={{
                       padding: "8px 16px",
                       background: "var(--bg-card)",
@@ -572,7 +796,7 @@ const handleDownload = useCallback(async (format?: string) => {
                   {shareResult.link && (
                     <div className="zd-share-info-row" style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Download Link</span>
-                      <a href={shareResult.link} target="_blank" rel="noopener" style={{ fontSize: 12, color: "#078C91" }}>
+                      <a aria-label="Download edited file" href={shareResult.link} target="_blank" rel="noopener" style={{ fontSize: 12, color: "#078C91" }}>
                         Open
                       </a>
                     </div>

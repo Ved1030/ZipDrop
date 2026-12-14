@@ -1,0 +1,482 @@
+{
+  "Carlito:false:false": {
+    "url": "/fonts/pdf-editor/carlito-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/carlito/Carlito-Regular.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.104"
+  },
+  "Carlito:false:true": {
+    "url": "/fonts/pdf-editor/carlito-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/carlito/Carlito-Italic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.104"
+  },
+  "Carlito:true:false": {
+    "url": "/fonts/pdf-editor/carlito-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/carlito/Carlito-Bold.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.104"
+  },
+  "Carlito:true:true": {
+    "url": "/fonts/pdf-editor/carlito-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/carlito/Carlito-BoldItalic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.104"
+  },
+  "Caladea:false:false": {
+    "url": "/fonts/pdf-editor/caladea-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/caladea/Caladea-Regular.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.001"
+  },
+  "Caladea:false:true": {
+    "url": "/fonts/pdf-editor/caladea-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/caladea/Caladea-Italic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.001"
+  },
+  "Caladea:true:false": {
+    "url": "/fonts/pdf-editor/caladea-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/caladea/Caladea-Bold.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.001"
+  },
+  "Caladea:true:true": {
+    "url": "/fonts/pdf-editor/caladea-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/caladea/Caladea-BoldItalic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 1.001"
+  },
+  "Inter:false:false": {
+    "url": "/fonts/pdf-editor/inter-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/inter/Inter-opsz-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 4.001;git-66647c0bb"
+  },
+  "Inter:false:true": {
+    "url": "/fonts/pdf-editor/inter-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/inter/Inter-Italic-opsz-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 4.001;git-66647c0bb"
+  },
+  "Inter:true:false": {
+    "url": "/fonts/pdf-editor/inter-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/inter/Inter-opsz-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 4.001;git-66647c0bb"
+  },
+  "Inter:true:true": {
+    "url": "/fonts/pdf-editor/inter-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/inter/Inter-Italic-opsz-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 4.001;git-66647c0bb"
+  },
+  "Roboto:false:false": {
+    "url": "/fonts/pdf-editor/roboto-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/roboto/Roboto-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.015; 2026"
+  },
+  "Roboto:false:true": {
+    "url": "/fonts/pdf-editor/roboto-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/roboto/Roboto-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.015; 2026"
+  },
+  "Roboto:true:false": {
+    "url": "/fonts/pdf-editor/roboto-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/roboto/Roboto-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.015; 2026"
+  },
+  "Roboto:true:true": {
+    "url": "/fonts/pdf-editor/roboto-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/roboto/Roboto-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.015; 2026"
+  },
+  "Open Sans:false:false": {
+    "url": "/fonts/pdf-editor/opensans-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/opensans/OpenSans-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.003"
+  },
+  "Open Sans:false:true": {
+    "url": "/fonts/pdf-editor/opensans-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/opensans/OpenSans-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.003"
+  },
+  "Open Sans:true:false": {
+    "url": "/fonts/pdf-editor/opensans-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/opensans/OpenSans-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.003"
+  },
+  "Open Sans:true:true": {
+    "url": "/fonts/pdf-editor/opensans-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/opensans/OpenSans-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 3.003"
+  },
+  "Lato:false:false": {
+    "url": "/fonts/pdf-editor/lato-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/lato/Lato-Regular.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/"
+  },
+  "Lato:false:true": {
+    "url": "/fonts/pdf-editor/lato-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/lato/Lato-Italic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/"
+  },
+  "Lato:true:false": {
+    "url": "/fonts/pdf-editor/lato-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/lato/Lato-Bold.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/"
+  },
+  "Lato:true:true": {
+    "url": "/fonts/pdf-editor/lato-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/lato/Lato-BoldItalic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015; 2015-08-06; http://www.latofonts.com/"
+  },
+  "Montserrat:false:false": {
+    "url": "/fonts/pdf-editor/montserrat-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/montserrat/Montserrat-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 9.000"
+  },
+  "Montserrat:false:true": {
+    "url": "/fonts/pdf-editor/montserrat-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/montserrat/Montserrat-Italic-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 9.000"
+  },
+  "Montserrat:true:false": {
+    "url": "/fonts/pdf-editor/montserrat-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/montserrat/Montserrat-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 9.000"
+  },
+  "Montserrat:true:true": {
+    "url": "/fonts/pdf-editor/montserrat-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/montserrat/Montserrat-Italic-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 9.000"
+  },
+  "Noto Sans:false:false": {
+    "url": "/fonts/pdf-editor/notosans-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/notosans/NotoSans-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015"
+  },
+  "Noto Sans:false:true": {
+    "url": "/fonts/pdf-editor/notosans-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/notosans/NotoSans-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015"
+  },
+  "Noto Sans:true:false": {
+    "url": "/fonts/pdf-editor/notosans-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/notosans/NotoSans-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015"
+  },
+  "Noto Sans:true:true": {
+    "url": "/fonts/pdf-editor/notosans-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/notosans/NotoSans-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015"
+  },
+  "Noto Serif:false:false": {
+    "url": "/fonts/pdf-editor/notoserif-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/notoserif/NotoSerif-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015"
+  },
+  "Noto Serif:false:true": {
+    "url": "/fonts/pdf-editor/notoserif-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/notoserif/NotoSerif-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.013"
+  },
+  "Noto Serif:true:false": {
+    "url": "/fonts/pdf-editor/notoserif-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/notoserif/NotoSerif-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.015"
+  },
+  "Noto Serif:true:true": {
+    "url": "/fonts/pdf-editor/notoserif-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/notoserif/NotoSerif-Italic-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.013"
+  },
+  "JetBrains Mono:false:false": {
+    "url": "/fonts/pdf-editor/jetbrainsmono-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/jetbrainsmono/JetBrainsMono-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.211"
+  },
+  "JetBrains Mono:false:true": {
+    "url": "/fonts/pdf-editor/jetbrainsmono-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/jetbrainsmono/JetBrainsMono-Italic-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.211"
+  },
+  "JetBrains Mono:true:false": {
+    "url": "/fonts/pdf-editor/jetbrainsmono-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/jetbrainsmono/JetBrainsMono-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.211"
+  },
+  "JetBrains Mono:true:true": {
+    "url": "/fonts/pdf-editor/jetbrainsmono-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/jetbrainsmono/JetBrainsMono-Italic-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.211"
+  },
+  "Noto Sans Devanagari:false:false": {
+    "url": "/fonts/pdf-editor/notosansdevanagari-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/notosansdevanagari/NotoSansDevanagari-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.007"
+  },
+  "Noto Sans Devanagari:false:true": {
+    "url": "/fonts/pdf-editor/notosansdevanagari-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/notosansdevanagari/NotoSansDevanagari-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.007"
+  },
+  "Noto Sans Devanagari:true:false": {
+    "url": "/fonts/pdf-editor/notosansdevanagari-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/notosansdevanagari/NotoSansDevanagari-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.007"
+  },
+  "Noto Sans Devanagari:true:true": {
+    "url": "/fonts/pdf-editor/notosansdevanagari-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/notosansdevanagari/NotoSansDevanagari-wdth-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.007"
+  },
+  "Liberation Sans:false:false": {
+    "url": "/fonts/pdf-editor/liberationsans-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/liberationsans/LiberationSans-Regular.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Sans:false:true": {
+    "url": "/fonts/pdf-editor/liberationsans-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/liberationsans/LiberationSans-Italic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Sans:true:false": {
+    "url": "/fonts/pdf-editor/liberationsans-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/liberationsans/LiberationSans-Bold.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Sans:true:true": {
+    "url": "/fonts/pdf-editor/liberationsans-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/liberationsans/LiberationSans-BoldItalic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Serif:false:false": {
+    "url": "/fonts/pdf-editor/liberationserif-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/liberationserif/LiberationSerif-Regular.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Serif:false:true": {
+    "url": "/fonts/pdf-editor/liberationserif-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/liberationserif/LiberationSerif-Italic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Serif:true:false": {
+    "url": "/fonts/pdf-editor/liberationserif-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/liberationserif/LiberationSerif-Bold.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Serif:true:true": {
+    "url": "/fonts/pdf-editor/liberationserif-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/liberationserif/LiberationSerif-BoldItalic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Mono:false:false": {
+    "url": "/fonts/pdf-editor/liberationmono-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/liberationmono/LiberationMono-Regular.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Mono:false:true": {
+    "url": "/fonts/pdf-editor/liberationmono-400-italic.ttf",
+    "style": "italic",
+    "weight": 400,
+    "source": "/fonts/editor/liberationmono/LiberationMono-Italic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Mono:true:false": {
+    "url": "/fonts/pdf-editor/liberationmono-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/liberationmono/LiberationMono-Bold.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Liberation Mono:true:true": {
+    "url": "/fonts/pdf-editor/liberationmono-700-italic.ttf",
+    "style": "italic",
+    "weight": 700,
+    "source": "/fonts/editor/liberationmono/LiberationMono-BoldItalic.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.1.5"
+  },
+  "Space Grotesk Light:false:false": {
+    "url": "/fonts/pdf-editor/spacegrotesk-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/spacegrotesk/SpaceGrotesk-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.000"
+  },
+  "Space Grotesk Light:false:true": {
+    "url": "/fonts/pdf-editor/spacegrotesk-400-normal.ttf",
+    "style": "normal",
+    "weight": 400,
+    "source": "/fonts/editor/spacegrotesk/SpaceGrotesk-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.000"
+  },
+  "Space Grotesk Light:true:false": {
+    "url": "/fonts/pdf-editor/spacegrotesk-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/spacegrotesk/SpaceGrotesk-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.000"
+  },
+  "Space Grotesk Light:true:true": {
+    "url": "/fonts/pdf-editor/spacegrotesk-700-normal.ttf",
+    "style": "normal",
+    "weight": 700,
+    "source": "/fonts/editor/spacegrotesk/SpaceGrotesk-wght.woff2",
+    "license": "SIL OFL 1.1",
+    "version": "Version 2.000"
+  }
+}

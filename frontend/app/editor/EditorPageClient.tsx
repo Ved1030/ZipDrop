@@ -137,9 +137,7 @@ function EditorPageInner() {
       const fetchUrl = process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1"
         ? new URL(url, API_URL).href
         : isExternalUrl(url) ? getProxyUrl(url, name) : url;
-      console.log("[editor] Fetching file:", fetchUrl);
       const response = await fetch(fetchUrl,{signal:controller.signal});
-      console.log("[editor] Response status:", response.status, response.statusText);
 
       if (!response.ok) {
         if (ext === "pdf" && response.status === 404) {
@@ -163,21 +161,17 @@ function EditorPageInner() {
         setFileType("pdf");
       } else if (ext === "txt") {
         const text = await response.text();
-        console.log("[editor] TXT loaded:", text.length, "chars");
         setDocxBuffer(null);
         setContent(text.split("\n").map((l) => `<p>${l || "&nbsp;"}</p>`).join(""));
       } else if (ext === "md" || ext === "markdown") {
         const text = await response.text();
-        console.log("[editor] Markdown loaded:", text.length, "chars");
         setDocxBuffer(null);
         setContent(simpleMarkdownToHtml(text));
       } else if (ext === "html") {
         const text = await response.text();
-        console.log("[editor] HTML loaded:", text.length, "chars");
         setDocxBuffer(null);
         setContent(text);
       } else if (["docx","docm","doc","odt","rtf"].includes(ext)) {
-        console.log("[editor] DOCX: downloading binary...");
         let arrayBuffer = await response.arrayBuffer();
         if(["doc","odt","rtf"].includes(ext)){
           setLoadingLabel("Converting to DOCX with LibreOffice…");
@@ -188,12 +182,10 @@ function EditorPageInner() {
         }
         const legacy=new URLSearchParams(window.location.search).get("docxImport")==="legacy" || localStorage.getItem("zipdrop.docxImport.legacy")==="true";
         if(!legacy){setLoadingLabel("Reading native DOCX formatting…");setNativeImport(await parseDocxInWorker(arrayBuffer,controller.signal));}
-        console.log("[editor] DOCX: downloaded", arrayBuffer.byteLength, "bytes");
         setContent("");
         setDocxBuffer(arrayBuffer);
       } else {
         const text = await response.text();
-        console.log("[editor] Unknown format, loading as text:", text.length, "chars");
         setDocxBuffer(null);
         setContent(text.split("\n").map((l) => `<p>${l || "&nbsp;"}</p>`).join(""));
       }
@@ -201,7 +193,6 @@ function EditorPageInner() {
     } catch (err) {
       if(controller.signal.aborted)return;
       const message = err instanceof Error ? err.message : "Failed to load file";
-      console.error("[editor] Error:", message);
       setError(message);
     } finally {
       if(!controller.signal.aborted)setLoading(false);

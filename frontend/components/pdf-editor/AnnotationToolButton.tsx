@@ -1,0 +1,7 @@
+"use client";
+import {useRef,useState} from 'react';
+import {ChevronDown,type LucideIcon} from 'lucide-react';
+import type {AnnotationTool} from '@/lib/pdf-editor/objects';
+import type {AnnotationEditor} from './useAnnotationEditor';
+import {Popup} from './AnnotationProperties';
+export default function AnnotationToolButton({label,Icon,editor,onActivate}:{label:string;Icon:LucideIcon;editor:AnnotationEditor;onActivate:()=>void}){const [open,setOpen]=useState(false),button=useRef<HTMLButtonElement>(null);const options:[string,AnnotationTool][]=label==='Shape'?[['Rectangle','rectangle'],['Rounded rectangle','rounded'],['Ellipse','ellipse'],['Line','line'],['Arrow','arrow'],['Checkmark','check'],['Cross','cross']]:label==='Draw'?[['Pen','pen'],['Eraser','eraser']]:label==='Highlight'?[['Highlight','highlight'],['Underline','underline'],['Strikethrough','strike']]:[['Add Text','text']];return <><button ref={button} title={label} disabled={!editor.enabled} aria-pressed={options.some(([,tool])=>tool===editor.tool)} onClick={()=>{if(options.length===1){onActivate();editor.setTool(options[0][1]);editor.select([]);}else setOpen(v=>!v);}}><Icon size={18}/><span>{label}{options.length>1&&<ChevronDown size={10}/>}</span></button>{open&&<Popup anchor={button.current} close={()=>setOpen(false)}>{options.map(([name,tool])=><button key={tool} onClick={()=>{onActivate();editor.select([]);editor.setTool(tool);setOpen(false);}}>{name}</button>)}</Popup>}</>;}

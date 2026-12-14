@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "Excel to PDF Converter Online";
+const TITLE = "Excel to PDF: XLS, XLSX Online";
 const DESCRIPTION =
-  "Convert Excel spreadsheets to PDF online with ZipDrop. Preserve sheet layout and formatting, then download a ready-to-share PDF without an account.";
+  "Convert XLS and XLSX spreadsheets to PDF online with ZipDrop. Review sheet layout, page breaks and charts before downloading the finished PDF.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,

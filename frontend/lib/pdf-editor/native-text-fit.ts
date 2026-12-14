@@ -15,8 +15,8 @@ async function metrics(edit:NativeTextEdit){
  */
 export async function fitNativeEdit(edit:NativeTextEdit,analysis:NativeAnalysis,box:number[],others:NativeTextEdit[]=[],excluded:number[]=[],allowVerticalGrowth=false){
  if(!edit.text)return edit;
- const face=await metrics(edit),measure=(text:string)=>{const glyphs=face.layout(text).glyphs;return glyphs.reduce((n,g)=>n+g.advanceWidth,0)/face.unitsPerEm*edit.size+Math.max(0,glyphs.length-1)*edit.letterSpacing;};
- const run=analysis.runs[edit.run],originalClip=run?.clip,clip=originalClip?[originalClip[0],allowVerticalGrowth?box[1]:originalClip[1],originalClip[2],originalClip[3]]:undefined;
+ const face=await metrics(edit),run=analysis.runs[edit.run],textScale=Math.max(.01,run?.hScale||100)/100,sourceWordSpacing=run?.wordSpacing||0,measure=(text:string)=>{const glyphs=face.layout(text).glyphs;return (glyphs.reduce((n,g)=>n+g.advanceWidth,0)/face.unitsPerEm*edit.size+Math.max(0,glyphs.length-1)*edit.letterSpacing+(text.match(/\s/g)||[]).length*sourceWordSpacing)*textScale;};
+ const originalClip=run?.clip,clip=originalClip?[originalClip[0],allowVerticalGrowth?box[1]:originalClip[1],originalClip[2],originalClip[3]]:undefined;
  const left=Math.max(box[0],clip?.[0]??-Infinity),right=Math.min(box[2],clip?.[2]??Infinity),bottom=Math.max(box[1],clip?.[1]??-Infinity);
  const anchor=edit.align==='right'?edit.x+edit.width:edit.align==='center'?edit.x+edit.width/2:edit.x;
  let minX=left,maxX=right;

@@ -35,7 +35,6 @@ export const metadata: Metadata = {
     default: "ZipDrop – File Sharing, PDF & Image Tools",
     template: "%s | ZipDrop",
   },
-
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
 
@@ -119,6 +118,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${SITE_URL}/`,
   },
+};
+
+// Keep the homepage's canonical title explicit while retaining the shared title template.
+metadata.title = {
+  default: "Free File Sharing, PDF & Word Editor - No Sign-Up | ZipDrop",
+  template: "%s | ZipDrop",
 };
 
 export const viewport: Viewport = {

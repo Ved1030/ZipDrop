@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
 
-const TITLE = "JPG to PDF Converter – Free Online Image to PDF";
+const TITLE = "JPG to PDF Free Online";
 const DESCRIPTION =
-  "Convert JPG images to PDF documents online for free with ZipDrop. High-quality image to PDF conversion. No account required.";
+  "Convert JPG images to PDF online for free with ZipDrop. Choose page options, review orientation and margins, then download a ready-to-use PDF.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,

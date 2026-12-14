@@ -67,6 +67,14 @@ node_modules.partial*/
 # Generated editor-development evidence (keep reusable tests and fixtures visible).
 /AUDIT_REPORT.md
 /frontend/audit__editor_*.png
+/frontend/audit*.png
+/frontend/screenshots/
+/frontend/test-results/
+/frontend/desktop_overflow.js
+/frontend/overflow_detect.js
+/frontend/screenshot_audit.js
+/frontend/test_ui.js
+/tools/pdf-editor/
 /reports/editor-audit/**/*.md
 /reports/editor-audit/**/*.png
 /reports/editor-audit/**/*.jpg

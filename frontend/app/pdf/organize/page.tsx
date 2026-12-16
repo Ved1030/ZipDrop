@@ -714,6 +714,18 @@ export default function OrganizePdfPage() {
             <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>
               or click to browse • PDF only • max {formatBytes(MAX_FILE_SIZE)}
             </p>
+            <button
+              type="button"
+              className="zd-tool-browse-button"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!busy) inputRef.current?.click();
+              }}
+              disabled={busy}
+            >
+              Choose Files
+            </button>
           </div>
         </div>
       )}

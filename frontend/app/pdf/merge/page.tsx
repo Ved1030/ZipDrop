@@ -275,6 +275,18 @@ export default function MergePdfPage() {
           <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>
             or click to browse • PDF only • max {formatBytes(MAX_FILE_SIZE)} per file
           </p>
+          <button
+            type="button"
+            className="zd-tool-browse-button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (!merging) inputRef.current?.click();
+            }}
+            disabled={merging}
+          >
+            Choose Files
+          </button>
         </div>
       </div>
 
@@ -392,8 +404,8 @@ export default function MergePdfPage() {
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px", marginTop: "16px" }}>
       <div className="divider" />
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0, flex: "1 1 300px" }}>
           <div style={{ width: 40, height: 40, borderRadius: "10px", background: "var(--green-light)", border: "1px solid rgba(37,166,83,0.24)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--green-highlight)" }}>
             <Check size={20} />
           </div>
@@ -409,15 +421,15 @@ export default function MergePdfPage() {
         <button
           onClick={downloadResult}
           className="btn-cyan"
-          style={{ padding: "12px 20px" }}
+          style={{ padding: "12px 20px", flexShrink: 0 }}
         >
           <Download size={18} />
           Download PDF
         </button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginTop: "8px" }}>
-        <div style={{ padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px", marginTop: "8px" }}>
+        <div style={{ minWidth: 0, padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
           <p style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 4px" }}>
             Output file
           </p>
@@ -425,7 +437,7 @@ export default function MergePdfPage() {
             {result.filename}
           </p>
         </div>
-        <div style={{ padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
+        <div style={{ minWidth: 0, padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
           <p style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 4px" }}>
             Final size
           </p>
@@ -433,7 +445,7 @@ export default function MergePdfPage() {
             {formatBytes(result.stats.outputSize)}
           </p>
         </div>
-        <div style={{ padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
+        <div style={{ minWidth: 0, padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
           <p style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 4px" }}>
             Original total
           </p>
@@ -441,7 +453,7 @@ export default function MergePdfPage() {
             {formatBytes(result.stats.originalTotalSize)}
           </p>
         </div>
-        <div style={{ padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
+        <div style={{ minWidth: 0, padding: "12px", background: "var(--editor-workspace)", border: "1px solid var(--border)", borderRadius: "10px" }}>
           <p style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 4px" }}>
             Pages
           </p>

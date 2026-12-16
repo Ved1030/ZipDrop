@@ -119,6 +119,18 @@ export default function ToolUploadArea({
             {subLabel || ""}{maxSizeText}
           </p>
         )}
+        <button
+          type="button"
+          className="zd-tool-browse-button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!disabled) inputRef.current?.click();
+          }}
+          disabled={disabled}
+        >
+          Choose Files
+        </button>
         {children}
       </div>
     </div>

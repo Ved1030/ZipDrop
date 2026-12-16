@@ -438,10 +438,13 @@ export default function QrWorkspace({title,description,relatedLinks}:{title:stri
             </div>
             {notice&&<p role="status">{notice}</p>}
             {warnings.map(warning=><p className={ui.warning} key={warning}>{warning}</p>)}
-            <ToolInfoBlock title="How it works" items={["Use a dark foreground and a light background.","Keep a four-module quiet margin.","Use high error correction when adding a logo."]} variant="notes"/>
           </section>
         </div>
       </aside>
     </div>
+    <section className="zd-tool-info-row" aria-label="Tool information">
+      <ToolInfoBlock title="How it works" items={["Use a dark foreground and a light background.","Keep a four-module quiet margin.","Use high error correction when adding a logo."]} variant="notes"/>
+      <ToolInfoBlock title="Privacy & Security" items={["QR codes are generated in your browser.","Uploaded files are used only to create the QR code share.","Reset the workspace when finished to clear the current selection."]} variant="privacy"/>
+    </section>
   </>;
 }

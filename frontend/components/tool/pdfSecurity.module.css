@@ -19,6 +19,4 @@
 @media(max-width:959px){
   :global(.zd-tool-upload-card):has(> .group),:global(.zd-tool-control-card):has(.group){display:flex;height:auto}
   :global(.zd-tool-control-card):has(.group) > :global(.zd-tool-settings){padding:0;border:0;background:transparent;box-shadow:none}
-  :global(.zd-tool-control-card):has(.group) > :global(.zd-tool-instructions),
-  :global(.zd-tool-control-card):has(.group) > :global(.zd-tool-privacy){order:initial}
 }

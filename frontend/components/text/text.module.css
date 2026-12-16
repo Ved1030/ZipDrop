@@ -1,4 +1,4 @@
-.workspace { display:grid; grid-template-columns:minmax(0, 3fr) minmax(255px,2fr); gap:16px; align-items:stretch; margin-bottom:16px; }
+.workspace { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; margin-bottom:0; }
 .workspace > :global(.zd-tool-card) { min-width:0; height:auto; padding:14px; }
 .workCard,.single,.pane,.editableResult { display:flex; flex-direction:column; }
 .single,.compareInputs,.pane,.editableResult { flex:1 1 auto; }

@@ -22,6 +22,12 @@ const nextConfig = {
         destination: "https://www.getzipdrop.com/compression/pdf",
         permanent: true,
       },
+      // Redirect the non-indexable legacy privacy URL to the canonical policy page.
+      {
+        source: "/privacy",
+        destination: "/privacy-policy",
+        permanent: true,
+      },
       // Canonical category roots. Keep legacy nested URLs discoverable with 308 redirects.
       {
         source: "/conversion/text-tools",

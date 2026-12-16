@@ -7,16 +7,18 @@ import styles from "../text/text.module.css";
 export { styles };
 
 export function UtilityWorkspace({ tip, settings, children }: { tip: string; settings: ReactNode; children: ReactNode }) {
-  return <div className={styles.workspace}>
+  return <>
+  <div className={styles.workspace}>
     <section className={`zd-tool-card ${styles.workCard}`}>{children}</section>
     <aside className={`zd-tool-card ${styles.settings}`} aria-label="Tool settings">
       {settings}
-      <div className={styles.guidance}>
-        <ToolInfoBlock title="How it works" items={[tip]} variant="notes" />
-        <ToolInfoBlock title="Privacy & Security" items={["Processing runs in your browser. Your input and results stay on this device."]} variant="privacy" />
-      </div>
     </aside>
-  </div>;
+  </div>
+  <section className="zd-tool-info-row" aria-label="Tool information">
+    <ToolInfoBlock title="How it works" items={[tip]} variant="notes" />
+    <ToolInfoBlock title="Privacy & Security" items={["Processing runs in your browser. Your input and results stay on this device."]} variant="privacy" />
+  </section>
+  </>;
 }
 
 export function Modes<T extends string>({ value, onChange, choices }: {

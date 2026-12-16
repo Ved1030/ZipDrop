@@ -1,4 +1,4 @@
-.workspace{display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr);gap:12px;align-items:stretch;margin-bottom:16px}
+.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;margin-bottom:0}
 .workspace > :global(.zd-tool-card){height:auto;min-width:0;padding:14px}
 .panel,.section,.controls,.output,.fileArea{display:grid;align-content:start;gap:10px;min-width:0}
 .panel h1,.panel h2,.panel p{margin:0}

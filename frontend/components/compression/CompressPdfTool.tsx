@@ -672,12 +672,12 @@ export default function CompressPdfTool({
               Prioritizing size allows rasterization. This may cause severe blur, make fine text unreadable,
               and remove selectable text.
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button type="button" className="btn-ghost" onClick={() => {
+            <div className="zd-pdf-preference-footer">
+              <button type="button" className="zd-pdf-preference-button zd-pdf-preference-button--secondary" onClick={() => {
                 setOffer(null);
                 downloadResult();
               }}>Keep Better Quality</button>
-              <button type="button" className="btn-cyan" onClick={prioritizeTarget}>
+              <button type="button" className="zd-pdf-preference-button zd-pdf-preference-button--primary" onClick={prioritizeTarget}>
                 Prioritize Target Size
               </button>
             </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import { ReactNode } from "react";
-import { Lock } from "lucide-react";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import AddToHomeScreenTip from "@/components/AddToHomeScreenTip";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -28,11 +27,10 @@ export default function UnifiedToolPage({
   instructions,
   privacy,
   result,
-  footer,
-  showFooterMessage = true,
   toolId,
   className,
 }: UnifiedToolPageProps) {
+  const hasControls = Boolean(controls);
   // Every tool keeps the same two compact information cards. Individual tools
   // can provide more specific copy, while these defaults cover legacy pages
   // that pre-date the shared card layout.
@@ -58,23 +56,26 @@ export default function UnifiedToolPage({
       variant="privacy"
     />
   );
-
   return (
     <main className={`zd-tool-shell${className ? ` ${className}` : ""}`}>
       <div className="zd-tool-container">
         {header}
 
-        <div className={`zd-tool-workspace${result ? " zd-tool-workspace--with-result" : ""}`}>
-          <section className="zd-tool-card zd-tool-upload-card" aria-label="File workspace">
-            {upload}
-          </section>
-
-          <aside className="zd-tool-card zd-tool-control-card" aria-label="Tool controls">
-            {controls && <div className="zd-tool-settings">{controls}</div>}
-            <div className="zd-tool-action">{action}</div>
-            <div className="zd-tool-instructions">{defaultInstructions}</div>
-            <div className="zd-tool-privacy">{defaultPrivacy}</div>
-          </aside>
+        <div className={`zd-tool-workspace${result ? " zd-tool-workspace--with-result" : ""}${hasControls ? "" : " zd-tool-workspace--single"}`}>
+          {hasControls ? <>
+            <section className="zd-tool-card zd-tool-upload-card" aria-label="File workspace">
+              {upload}
+            </section>
+            <aside className="zd-tool-card zd-tool-control-card" aria-label="Tool controls">
+              <div className="zd-tool-settings">{controls}</div>
+              <div className="zd-tool-action">{action}</div>
+            </aside>
+          </> : (
+            <section className="zd-tool-card zd-tool-upload-card zd-tool-upload-card--single" aria-label="File workspace">
+              {upload}
+              <div className="zd-tool-action">{action}</div>
+            </section>
+          )}
 
           {result && (
             <div className="zd-tool-result-card">
@@ -83,13 +84,11 @@ export default function UnifiedToolPage({
           )}
         </div>
 
-        {showFooterMessage && (
-          <div className="zd-tool-footer-message">
-            <Lock size={13} aria-hidden="true" />
-            Files are processed securely and deleted after conversion. No permanent storage.
-          </div>
-        )}
-        {footer}
+        <section className="zd-tool-info-row" aria-label="Tool information">
+          <div className="zd-tool-info-panel">{defaultInstructions}</div>
+          <div className="zd-tool-info-panel">{defaultPrivacy}</div>
+        </section>
+
         {toolId && <RecommendedTools toolId={toolId} />}
         <AddToHomeScreenTip />
       </div>

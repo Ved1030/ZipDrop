@@ -1,12 +1,10 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { Type, Hash, Search } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import ToolSeoContent from "@/components/seo/ToolSeoContent";
 import TextWorkspace from "@/components/text/TextWorkspace";
-import { TOOL_GUIDES } from "@/data/toolGuides";
 import { textRoot, textTools } from "@/config/textTools";
 import { toolMetadata } from "@/lib/seo";
 
@@ -50,7 +48,6 @@ export default async function TextToolPage({params}:Props) {
   if (!tool) notFound();
   const related = textTools.filter((entry)=>tool.recommendedTools.slice(0,3).some((id)=>id===entry.id));
   const Icon = tool.category==="Text Analysis" ? Hash : tool.category==="Text Formatting" ? Type : Search;
-  const guides = TOOL_GUIDES["share-file"].filter((guide)=>guide.href.endsWith("share-text-files-between-devices"));
   const privacy = ["Text is processed locally in your browser.","Your text is never uploaded to our servers.","No account is required."];
   const howTo = [
     tool.id==="text-compare" ? "Paste an original and a modified copy." : "Paste text or open a UTF-8 TXT file.",
@@ -63,9 +60,6 @@ export default async function TextToolPage({params}:Props) {
       description={tool.description} relatedLinks={[...related.slice(0,2).map((item)=>({href:item.href,label:item.title})),
         {href:textRoot,label:"All text tools"}]}/>
     <TextWorkspace key={tool.id} tool={tool} />
-    <nav className="zd-tool-guides" aria-label="Related guides"><h2>Related guides</h2><ul>
-      {guides.map((guide)=><li key={guide.href}><Link href={guide.href}>{guide.label}</Link></li>)}
-    </ul></nav>
     <RecommendedTools toolId={tool.id}/>
     <ToolSeoContent content={{name:tool.title,path:tool.href,intro:`${tool.description} This free text tool is designed for quick browser-based editing and checking without an account.`,applicationCategory:"UtilitiesApplication",
       category:"Text Tools", features:[tool.tip,privacy[0]], howTo, faqs,

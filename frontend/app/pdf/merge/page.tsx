@@ -18,6 +18,7 @@ import UnifiedToolPage from "../../../components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "../../../components/tool/UnifiedToolHeader";
 import ToolActionButton from "../../../components/tool/ToolActionButton";
 import PostProcessingActions from "@/components/tool/PostProcessingActions";
+import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 import { mergePdf } from "../../../utils/api";
 import {
   trackToolOpen,
@@ -25,7 +26,6 @@ import {
   trackFileDownloaded,
 } from "@/utils/analytics";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB (existing PDF limit)
 const MAX_FILE_COUNT = 10;
 
@@ -478,6 +478,8 @@ export default function MergePdfPage() {
         header={header}
         upload={upload}
         action={action}
+        instructions={<ToolInfoBlock title="How it works" items={["Add two or more PDF files in the order you want them merged.", "Drag the files to reorder the document sequence.", "Choose Merge PDF, then download the combined document."]} />}
+        privacy={<ToolInfoBlock title="Privacy & Security" variant="privacy" items={["The selected PDFs are used only to create the merged result.", "The source order and page content are preserved by the PDF processor.", "Reset the page when finished to clear the current selection."]} />}
         result={resultPanel}
         footer={footer}
         showFooterMessage={false}

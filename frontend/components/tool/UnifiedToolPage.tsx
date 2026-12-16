@@ -2,10 +2,9 @@
 
 import { ReactNode } from "react";
 import { Lock } from "lucide-react";
-import Link from "next/link";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import AddToHomeScreenTip from "@/components/AddToHomeScreenTip";
-import { TOOL_GUIDES } from "@/data/toolGuides";
+import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 
 interface UnifiedToolPageProps {
   header: ReactNode;
@@ -34,7 +33,31 @@ export default function UnifiedToolPage({
   toolId,
   className,
 }: UnifiedToolPageProps) {
-  const guides = toolId ? TOOL_GUIDES[toolId] : undefined;
+  // Every tool keeps the same two compact information cards. Individual tools
+  // can provide more specific copy, while these defaults cover legacy pages
+  // that pre-date the shared card layout.
+  const defaultInstructions = instructions ?? (
+    <ToolInfoBlock
+      title="How it works"
+      items={[
+        "Add a supported file in the upload area.",
+        "Review the available settings for this tool.",
+        "Choose the primary action to create and download your result.",
+      ]}
+      variant="notes"
+    />
+  );
+  const defaultPrivacy = privacy ?? (
+    <ToolInfoBlock
+      title="Privacy & Security"
+      items={[
+        "Your selected input is used only to produce the requested result.",
+        "No account is required to use this tool.",
+        "Reset the page when finished to clear the current selection.",
+      ]}
+      variant="privacy"
+    />
+  );
 
   return (
     <main className={`zd-tool-shell${className ? ` ${className}` : ""}`}>
@@ -49,8 +72,8 @@ export default function UnifiedToolPage({
           <aside className="zd-tool-card zd-tool-control-card" aria-label="Tool controls">
             {controls && <div className="zd-tool-settings">{controls}</div>}
             <div className="zd-tool-action">{action}</div>
-            {instructions && <div className="zd-tool-instructions">{instructions}</div>}
-            {privacy && <div className="zd-tool-privacy">{privacy}</div>}
+            <div className="zd-tool-instructions">{defaultInstructions}</div>
+            <div className="zd-tool-privacy">{defaultPrivacy}</div>
           </aside>
 
           {result && (
@@ -67,18 +90,6 @@ export default function UnifiedToolPage({
           </div>
         )}
         {footer}
-        {guides && guides.length > 0 && (
-          <nav className="zd-tool-guides" aria-label="Related guides">
-            <h2>Related guides</h2>
-            <ul>
-              {guides.map((guide) => (
-                <li key={guide.href}>
-                  <Link href={guide.href}>{guide.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
         {toolId && <RecommendedTools toolId={toolId} />}
         <AddToHomeScreenTip />
       </div>

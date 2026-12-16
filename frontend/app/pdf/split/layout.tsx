@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
-import PdfSeoSection from "@/components/pdf/PdfSeoSection";
 
 const TITLE = "Split PDF Files Online";
 const DESCRIPTION =
@@ -60,7 +59,6 @@ export default function SplitPDFLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       {children}
-      <PdfSeoSection kind="split" />
     </>
   );
 }

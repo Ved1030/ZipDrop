@@ -905,6 +905,43 @@ export const checkBackgroundRemoverHealth = async () => {
 
 /* Merge PDF */
 
+async function readPdfPageCount(blob: Blob): Promise<number> {
+  const bytes = await blob.arrayBuffer();
+  const { PDFDocument } = await import("pdf-lib");
+  const document = await PDFDocument.load(bytes);
+  return document.getPageCount();
+}
+
+async function validateGeneratedBlob(
+  blob: Blob,
+  format: "pdf" | "zip"
+): Promise<number | undefined> {
+  if (blob.size === 0) {
+    throw new Error("The generated file is empty. Please try again.");
+  }
+
+  const header = new TextDecoder().decode(
+    new Uint8Array(await blob.slice(0, 8).arrayBuffer())
+  );
+  if (format === "pdf") {
+    if (!header.startsWith("%PDF-")) {
+      throw new Error("The generated PDF is invalid. Please try again.");
+    }
+    return readPdfPageCount(blob);
+  }
+
+  if (!header.startsWith("PK")) {
+    throw new Error("The generated ZIP archive is invalid. Please try again.");
+  }
+  const { default: JSZip } = await import("jszip");
+  const archive = await JSZip.loadAsync(blob);
+  const fileCount = Object.values(archive.files).filter((entry) => !entry.dir).length;
+  if (fileCount === 0) {
+    throw new Error("The generated ZIP archive contains no files. Please try again.");
+  }
+  return fileCount;
+}
+
 export interface MergeResult {
   blob: Blob;
   filename: string;
@@ -944,12 +981,13 @@ export const mergePdf = async (
   }
 
   const blob = await res.blob();
+  const outputPageCount = await validateGeneratedBlob(blob, "pdf") as number;
 
   const stats = {
-    inputFiles: parseInt(res.headers.get("X-Input-Files") || "0"),
-    pageCount: parseInt(res.headers.get("X-Page-Count") || "0"),
-    originalTotalSize: parseInt(res.headers.get("X-Original-Size") || "0"),
-    outputSize: parseInt(res.headers.get("X-Output-Size") || "0"),
+    inputFiles: files.length,
+    pageCount: outputPageCount,
+    originalTotalSize: totalSize,
+    outputSize: blob.size,
   };
 
   const durationMs = Date.now() - startTime;
@@ -1021,14 +1059,26 @@ export const splitPdf = async (
   }
 
   const blob = await res.blob();
+  const zipFileCount = await validateGeneratedBlob(blob, "zip");
+
+  let outputs: SplitOutput[] = [];
+  const outputsHeader = res.headers.get("X-Split-Outputs");
+  if (outputsHeader) {
+    try {
+      outputs = JSON.parse(outputsHeader);
+    } catch {
+      outputs = [];
+    }
+  }
+  const inputPages = await readPdfPageCount(file);
 
   const stats = {
-    inputPages: parseInt(res.headers.get("X-Input-Pages") || "0"),
-    outputFiles: parseInt(res.headers.get("X-Output-Files") || "0"),
+    inputPages,
+    outputFiles: zipFileCount || outputs.length,
     mode: res.headers.get("X-Split-Mode") || "",
-    originalTotalSize: parseInt(res.headers.get("X-Original-Size") || "0"),
-    outputSize: parseInt(res.headers.get("X-Output-Size") || "0"),
-    totalOutputSize: parseInt(res.headers.get("X-Total-Output-Size") || "0"),
+    originalTotalSize: file.size,
+    outputSize: blob.size,
+    totalOutputSize: parseInt(res.headers.get("X-Total-Output-Size") || "0") || blob.size,
   };
 
   const durationMs = Date.now() - startTime;
@@ -1041,16 +1091,6 @@ export const splitPdf = async (
   if (contentDisposition) {
     const match = contentDisposition.match(/filename="?([^"]+)"?/);
     if (match) filename = match[1];
-  }
-
-  let outputs: SplitOutput[] = [];
-  const outputsHeader = res.headers.get("X-Split-Outputs");
-  if (outputsHeader) {
-    try {
-      outputs = JSON.parse(outputsHeader);
-    } catch {
-      outputs = [];
-    }
   }
 
   return { blob, filename, stats, outputs };
@@ -1104,14 +1144,16 @@ export const organizePdf = async (
   }
 
   const blob = await res.blob();
+  const outputPages = await validateGeneratedBlob(blob, "pdf") as number;
+  const inputPages = await readPdfPageCount(file);
 
   const stats = {
-    inputPages: parseInt(res.headers.get("X-Organize-Input-Pages") || "0"),
-    pageCount: parseInt(res.headers.get("X-Organize-Output-Pages") || "0"),
+    inputPages,
+    pageCount: outputPages,
     deletedPages: parseInt(res.headers.get("X-Organize-Deleted-Pages") || "0"),
     rotatedPages: parseInt(res.headers.get("X-Organize-Rotated-Pages") || "0"),
-    originalTotalSize: parseInt(res.headers.get("X-Original-Size") || "0"),
-    outputSize: parseInt(res.headers.get("X-Output-Size") || "0"),
+    originalTotalSize: file.size,
+    outputSize: blob.size,
   };
 
   const durationMs = Date.now() - startTime;

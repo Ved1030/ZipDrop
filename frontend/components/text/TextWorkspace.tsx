@@ -346,7 +346,7 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
       <p className={styles.status} aria-live="polite">{busy ? "Processing…" : notice}</p>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.guidance}>
-        <ToolInfoBlock title="Tips for best results" items={[tool.tip]} variant="notes" />
+        <ToolInfoBlock title="How it works" items={[tool.tip]} variant="notes" />
         <ToolInfoBlock title="Privacy & Security" items={["Text is processed locally in your browser.", "Your text is never uploaded to ZipDrop servers.", "No server-side text storage is required."]} variant="privacy" />
       </div>
     </aside>

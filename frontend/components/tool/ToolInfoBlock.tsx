@@ -18,6 +18,13 @@ export default function ToolInfoBlock({
   icon,
 }: ToolInfoBlockProps) {
   const isPrivacy = variant === "privacy";
+  const visibleItems = isPrivacy && items.length < 3
+    ? [
+        ...items,
+        "No account is required to use this tool.",
+        "Reset the page when finished to clear the current selection.",
+      ].slice(0, 3)
+    : items;
 
   return (
     <section className={`zd-tool-info-block ${isPrivacy ? "zd-tool-info-block--privacy" : "zd-tool-info-block--notes"}`}>
@@ -28,7 +35,7 @@ export default function ToolInfoBlock({
         <h3>{title}</h3>
       </div>
       <ul className="zd-tool-info-list">
-        {items.map((item, index) => (
+        {visibleItems.map((item, index) => (
           <li key={index}>
             {typeof item === "string" && /<\/?(strong|b|em|i)>/.test(item)
               ? parseFormattedText(item)

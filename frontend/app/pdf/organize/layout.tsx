@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
-import PdfSeoSection from "@/components/pdf/PdfSeoSection";
 
 const TITLE = "Organize PDF Pages Online";
 const DESCRIPTION =
@@ -60,7 +59,6 @@ export default function OrganizePDFLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       {children}
-      <PdfSeoSection kind="organize" />
     </>
   );
 }

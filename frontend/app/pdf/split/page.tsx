@@ -23,6 +23,7 @@ import UnifiedToolPage from "../../../components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "../../../components/tool/UnifiedToolHeader";
 import ToolActionButton from "../../../components/tool/ToolActionButton";
 import PostProcessingActions from "@/components/tool/PostProcessingActions";
+import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 import {
   describeTransferError,
   openGeneratedFileInEditor,
@@ -874,6 +875,8 @@ const getErrorMessage = (err: unknown): string => {
         upload={upload}
         controls={controls}
         action={action}
+        instructions={<ToolInfoBlock title="How it works" items={["Upload a PDF and choose page ranges, Every N Pages, or Every Page.", "Review the expected output files and page coverage.", "Choose Split PDF, then download one PDF or the generated ZIP."]} />}
+        privacy={<ToolInfoBlock title="Privacy & Security" variant="privacy" items={["The uploaded PDF is used only for the split operation.", "The original file is not changed by creating split outputs.", "Reset the page when finished to clear the current selection."]} />}
         result={resultPanel}
         footer={footer}
         showFooterMessage={false}

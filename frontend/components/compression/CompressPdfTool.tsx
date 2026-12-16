@@ -547,7 +547,7 @@ export default function CompressPdfTool({
 
   const instructions = (
     <ToolInfoBlock
-      title="Compression Notes"
+      title="How it works"
       items={[
         "Target mode: ZipDrop automatically searches resolution, JPEG quality and resource settings to reach the requested KB size.",
         "1 KB = 1,000 bytes (decimal). The downloaded file is verified against the target before it is reported as achieved.",

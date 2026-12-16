@@ -25,6 +25,7 @@ import UnifiedToolPage from "../../../components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "../../../components/tool/UnifiedToolHeader";
 import ToolActionButton from "../../../components/tool/ToolActionButton";
 import PostProcessingActions from "@/components/tool/PostProcessingActions";
+import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 import { organizePdf } from "../../../utils/api";
 import type { OrganizeResult } from "../../../utils/api";
 import styles from "./organize.module.css";
@@ -1261,6 +1262,8 @@ export default function OrganizePdfPage() {
         header={header}
         upload={upload}
         action={action}
+        instructions={<ToolInfoBlock title="How it works" items={["Upload a PDF to view its pages as thumbnails.", "Drag pages to reorder them and use the page controls as needed.", "Choose Organize PDF, then download the reordered document."]} />}
+        privacy={<ToolInfoBlock title="Privacy & Security" variant="privacy" items={["The selected PDF is used only to create the organized result.", "Page order changes are applied to a new output document.", "Reset the page when finished to clear the current selection."]} />}
         result={resultPanel}
         footer={footer}
         showFooterMessage={false}

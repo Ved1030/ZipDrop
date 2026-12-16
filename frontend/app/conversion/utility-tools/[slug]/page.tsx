@@ -43,20 +43,6 @@ export async function generateMetadata({params}: Props) {
   return toolMetadata({title:selected.title, description:selected.description, path:tool.href});
 }
 
-const base64Guide = {href:"https://developer.mozilla.org/en-US/docs/Glossary/Base64", label:"What is Base64?"};
-const percentGuide = {href:"https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding", label:"Percent encoding explained"};
-const guides = {
-  "base64-encode":[base64Guide],
-  "base64-decode":[base64Guide],
-  "url-encode":[percentGuide],
-  "url-decode":[percentGuide, {href:"https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams", label:"How query parameters work"}],
-  "password-generator":[{href:"https://www.eff.org/dice", label:"EFF guide to random passphrases"}],
-  "file-hash":[{href:"https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest",label:"How browser hashing works"}],
-  "file-type-detector":[{href:"https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types",label:"Common file types and MIME types"}],
-  "metadata-viewer":[{href:"https://ssd.eff.org/module/attending-protest",label:"Photo metadata and privacy"}],
-  "qr-generator":[{href:"https://www.qrcode.com/en/about/standards.html",label:"QR code standards"}],
-};
-
 export default async function UtilityToolPage({params}: Props) {
   const { slug } = await params;
   const {id,title,description,tip} = getUtility(slug);
@@ -84,9 +70,6 @@ export default async function UtilityToolPage({params}: Props) {
       : id === "file-hash" || id === "file-type-detector" || id === "metadata-viewer"
         ? <FileWorkspace id={id==="file-type-detector"?"file-type":id==="metadata-viewer"?"metadata":id} tip={tip} />
         : <CodecWorkspace id={id} tip={tip} />}
-    <nav className="zd-tool-guides" aria-label="Related guides"><h2>Related guides</h2><ul>
-      {guides[id].map(({href,label}) => <li key={href}><a href={href}>{label}</a></li>)}
-    </ul></nav>
     <RecommendedTools toolId={id} limit={8} />
     <ToolSeoContent content={{name:title,path:utilityTools.find(tool=>tool.id===id)!.href,intro:seoIntro,applicationCategory:"UtilitiesApplication",
       category:"Utility Tools",features:[description],howTo,faqs,privacy:"Review the result before downloading it.",links:relatedLinks}} />

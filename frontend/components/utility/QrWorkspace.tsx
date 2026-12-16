@@ -438,7 +438,7 @@ export default function QrWorkspace({title,description,relatedLinks}:{title:stri
             </div>
             {notice&&<p role="status">{notice}</p>}
             {warnings.map(warning=><p className={ui.warning} key={warning}>{warning}</p>)}
-            <ToolInfoBlock title="Tips for best results" items={["Use a dark foreground and a light background.","Keep a four-module quiet margin.","Use high error correction when adding a logo."]} variant="notes"/>
+            <ToolInfoBlock title="How it works" items={["Use a dark foreground and a light background.","Keep a four-module quiet margin.","Use high error correction when adding a logo."]} variant="notes"/>
           </section>
         </div>
       </aside>

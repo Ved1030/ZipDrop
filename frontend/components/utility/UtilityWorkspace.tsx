@@ -12,7 +12,7 @@ export function UtilityWorkspace({ tip, settings, children }: { tip: string; set
     <aside className={`zd-tool-card ${styles.settings}`} aria-label="Tool settings">
       {settings}
       <div className={styles.guidance}>
-        <ToolInfoBlock title="Tips for best results" items={[tip]} variant="notes" />
+        <ToolInfoBlock title="How it works" items={[tip]} variant="notes" />
         <ToolInfoBlock title="Privacy & Security" items={["Processing runs in your browser. Your input and results stay on this device."]} variant="privacy" />
       </div>
     </aside>

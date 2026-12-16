@@ -25,7 +25,6 @@ export default function UnifiedToolHeader({
   icon,
   title,
   description,
-  relatedLinks = [],
 }: UnifiedToolHeaderProps) {
   return (
     <header className="zd-tool-header">
@@ -42,16 +41,6 @@ export default function UnifiedToolHeader({
 
       {description && <p className="zd-tool-subtitle">{description}</p>}
 
-      {relatedLinks.length > 0 && (
-        <nav className="zd-tool-related" aria-label="Related tools">
-          {relatedLinks.map((link, index) => (
-            <span key={`${link.href}-${link.label}`} className="zd-tool-related-item">
-              <Link href={link.href}>{link.label}</Link>
-              {index < relatedLinks.length - 1 && <span aria-hidden="true">·</span>}
-            </span>
-          ))}
-        </nav>
-      )}
     </header>
   );
 }

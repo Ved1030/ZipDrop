@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { toolMetadata } from "@/lib/seo";
-import PdfSeoSection from "@/components/pdf/PdfSeoSection";
 
 const PAGE_PATH = "/compression/pdf";
 const TITLE = "Compress PDF Online Free – Set Any Target Size";
@@ -26,5 +25,5 @@ export default function CompressPdfLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}<PdfSeoSection kind="compress" /></>;
+  return <>{children}</>;
 }

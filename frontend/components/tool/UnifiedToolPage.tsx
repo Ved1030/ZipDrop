@@ -13,6 +13,7 @@ interface UnifiedToolPageProps {
   instructions?: ReactNode;
   privacy?: ReactNode;
   result?: ReactNode;
+  workspaceAfter?: ReactNode;
   footer?: ReactNode;
   showFooterMessage?: boolean;
   toolId?: string;
@@ -27,10 +28,12 @@ export default function UnifiedToolPage({
   instructions,
   privacy,
   result,
+  workspaceAfter,
   toolId,
   className,
 }: UnifiedToolPageProps) {
   const hasControls = Boolean(controls);
+  const toolClass = toolId ? ` zd-tool-shell--${toolId}` : "";
   // Every tool keeps the same two compact information cards. Individual tools
   // can provide more specific copy, while these defaults cover legacy pages
   // that pre-date the shared card layout.
@@ -57,11 +60,11 @@ export default function UnifiedToolPage({
     />
   );
   return (
-    <main className={`zd-tool-shell${className ? ` ${className}` : ""}`}>
+    <main className={`zd-tool-shell${toolClass}${className ? ` ${className}` : ""}`}>
       <div className="zd-tool-container">
         {header}
 
-        <div className={`zd-tool-workspace${result ? " zd-tool-workspace--with-result" : ""}${hasControls ? "" : " zd-tool-workspace--single"}`}>
+        <div className={`zd-tool-workspace${result ? " zd-tool-workspace--with-result" : ""}${workspaceAfter ? " zd-tool-workspace--with-after" : ""}${hasControls ? " zd-tool-workspace--settings" : " zd-tool-workspace--single"}`}>
           {hasControls ? <>
             <section className="zd-tool-card zd-tool-upload-card" aria-label="File workspace">
               {upload}
@@ -76,6 +79,8 @@ export default function UnifiedToolPage({
               <div className="zd-tool-action">{action}</div>
             </section>
           )}
+
+          {workspaceAfter && <div className="zd-tool-workspace-after">{workspaceAfter}</div>}
 
           {result && (
             <div className="zd-tool-result-card">

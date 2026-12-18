@@ -24,6 +24,8 @@ import UnifiedToolHeader from "../../../components/tool/UnifiedToolHeader";
 import ToolActionButton from "../../../components/tool/ToolActionButton";
 import PostProcessingActions from "@/components/tool/PostProcessingActions";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
+import { PdfThumbnail } from "@/components/pdf/PdfPageTool";
+import pageStyles from "@/components/pdf/pdf-page-tool.module.css";
 import {
   describeTransferError,
   openGeneratedFileInEditor,
@@ -287,6 +289,35 @@ const getErrorMessage = (err: unknown): string => {
     }
     return covered.size;
   }, [ranges, pageCount]);
+
+  const previewPages = useMemo(() => {
+    const included = new Set<number>();
+    if (!pageCount) return included;
+    if (mode === "ranges") {
+      ranges.forEach((range) => {
+        for (let page = range.start; page <= range.end && page <= pageCount; page += 1) included.add(page - 1);
+      });
+      return included;
+    }
+    for (let page = 0; page < pageCount; page += 1) included.add(page);
+    return included;
+  }, [mode, pageCount, ranges]);
+
+  const togglePreviewPage = useCallback((pageIndex: number) => {
+    if (mode !== "ranges" || !pageCount || splitting) return;
+    const page = pageIndex + 1;
+    const next = ranges.map((range) => ({ ...range }));
+    const rangeIndex = next.findIndex((range) => page >= range.start && page <= range.end);
+    if (rangeIndex === -1) {
+      next.push({ start: page, end: page });
+    } else {
+      const range = next[rangeIndex];
+      next.splice(rangeIndex, 1);
+      if (range.start < page) next.splice(rangeIndex, 0, { start: range.start, end: page - 1 });
+      if (page < range.end) next.splice(rangeIndex + (range.start < page ? 1 : 0), 0, { start: page + 1, end: range.end });
+    }
+    setRanges(next);
+  }, [mode, pageCount, ranges, splitting]);
 
   const uncoveredNote = useMemo(() => {
     if (mode !== "ranges" || !pageCount) return null;
@@ -716,6 +747,30 @@ const getErrorMessage = (err: unknown): string => {
     </div>
   );
 
+  const workspaceAfter = file && pageCount !== null ? (
+    <section className={pageStyles.pagesCard} aria-label="PDF Pages">
+      <div className={pageStyles.pagesHeader}>
+        <strong>PDF Pages</strong>
+        <div className={pageStyles.pagesCounts}>
+          <span>{previewPages.size} included</span>
+          <span>{Math.max(0, pageCount - previewPages.size)} omitted</span>
+        </div>
+      </div>
+      <div className={pageStyles.thumbs}>
+        {Array.from({ length: pageCount }, (_, page) => (
+          <PdfThumbnail
+            key={page}
+            file={file}
+            page={page}
+            selected={previewPages.has(page)}
+            rotation={0}
+            onClick={() => togglePreviewPage(page)}
+          />
+        ))}
+      </div>
+    </section>
+  ) : undefined;
+
   const action = file && pageCount !== null && (
     <ToolActionButton
       onClick={split}
@@ -875,6 +930,7 @@ const getErrorMessage = (err: unknown): string => {
         upload={upload}
         controls={controls}
         action={action}
+        workspaceAfter={workspaceAfter}
         instructions={<ToolInfoBlock title="How it works" items={["Upload a PDF and choose page ranges, Every N Pages, or Every Page.", "Review the expected output files and page coverage.", "Choose Split PDF, then download one PDF or the generated ZIP."]} />}
         privacy={<ToolInfoBlock title="Privacy & Security" variant="privacy" items={["The uploaded PDF is used only for the split operation.", "The original file is not changed by creating split outputs.", "Reset the page when finished to clear the current selection."]} />}
         result={resultPanel}

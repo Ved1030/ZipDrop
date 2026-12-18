@@ -441,6 +441,7 @@ interface SuccessDisplayProps {
   compressionMethod?: string;
   warning?: string;
   fallbackUsed?: boolean;
+  suppressWarnings?: boolean;
   targetAchieved?: boolean;
   mode?: "target" | "quality" | string;
   level?: string;
@@ -462,14 +463,21 @@ export function SuccessDisplay({
   compressionMethod,
   warning,
   fallbackUsed,
+  suppressWarnings = false,
   targetAchieved,
   mode,
 }: SuccessDisplayProps) {
   const isNotSmaller = bytesSaved <= 0;
-  const showWarning = warning || isNotSmaller || fallbackUsed;
+  // Some tools expose their own concise, user-facing notice. Keep the shared
+  // fallback warning available for legacy callers, but allow those tools to
+  // suppress implementation-level messages (attempt counts, methods, etc.).
+  const showWarning = Boolean(warning) || (!suppressWarnings && (isNotSmaller || fallbackUsed));
 
   // Determine status message based on actual results
   const getStatusMessage = () => {
+    if (suppressWarnings) {
+      return bytesSaved > 0 ? "Compression complete" : "Processing complete";
+    }
     if (mode === "target" && targetAchieved === true && isNotSmaller) {
       return "Your PDF already meets the selected target size.";
     }
@@ -635,7 +643,7 @@ export function SuccessDisplay({
             Reduction
           </p>
           <p style={{ fontSize: "18px", fontWeight: 700, color: isNotSmaller ? "var(--text-secondary)" : "var(--primary-teal)", margin: 0, fontFamily: "var(--font-mono)" }}>
-            {isNotSmaller ? "0.0%" : reductionPercent < 0.1 ? reductionPercent.toFixed(2) : reductionPercent.toFixed(1)}%
+            {isNotSmaller ? "0.0" : reductionPercent < 0.1 ? reductionPercent.toFixed(2) : reductionPercent.toFixed(1)}%
           </p>
         </div>
       </div>

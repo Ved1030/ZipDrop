@@ -572,9 +572,7 @@ export default function CompressPdfTool({
   );
 
   const stats = result?.stats;
-  const targetAchieved = stats?.targetAchieved;
-  const targetWindowMiss = stats?.targetStatus === "reached_below_window";
-  const resultIsTarget = stats?.mode === "target";
+  const targetNotReached = stats?.mode === "target" && stats.targetAchieved === false;
 
   const resultPanel = result && stats && (
     <>
@@ -590,46 +588,8 @@ export default function CompressPdfTool({
         onReset={reset}
         downloadLabel="Download PDF"
         formatBytes={formatBytes}
-        warning={stats.warning || stats.qualityWarning}
-        targetAchieved={targetAchieved}
-        mode={stats.mode}
-        level={level}
-        extraStats={
-          <>
-            {stats.pageCount && (
-              <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                {stats.pageCount} page{stats.pageCount !== 1 ? "s" : ""}
-              </p>
-            )}
-            {resultIsTarget && (
-              <>
-                <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                  Target: {stats.targetSizeBytes?.toLocaleString()} B
-                </p>
-                <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                  Output: {stats.compressedSize.toLocaleString()} B
-                </p>
-                <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                  {targetAchieved
-                    ? (targetWindowMiss
-                      ? "Target ceiling met — preferred 20 KB window not reached"
-                      : "Target achieved")
-                    : "Target not achieved"}
-                </p>
-              </>
-            )}
-            {!resultIsTarget && (
-              <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                Level: {levelOptions.find((option) => option.value === stats.level)?.label ?? "Recommended"}
-              </p>
-            )}
-            {stats.attempts != null && (
-              <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                Compression attempts: {stats.attempts}
-              </p>
-            )}
-          </>
-        }
+        warning={targetNotReached ? "The closest available compressed size is ready." : undefined}
+        suppressWarnings
       />
     </>
   );

@@ -2596,6 +2596,13 @@ body {
 .zd-tool-workspace:not(.zd-tool-workspace--with-result) {
   grid-template-areas: "upload controls";
 }
+.zd-tool-workspace.zd-tool-workspace--with-after {
+  grid-template-areas: "upload controls" "after after" "result result" !important;
+}
+.zd-tool-workspace-after {
+  grid-area: after;
+  min-width: 0;
+}
 .zd-tool-workspace--single {
   display: flex;
   flex-direction: column;
@@ -2638,6 +2645,43 @@ body {
   flex-direction: column;
   gap: 14px;
 }
+
+/* Settings-based tools share the same balanced two-panel workspace. The
+   single-column modifier is intentionally excluded so upload-only tools keep
+   their compact centered layout. */
+@media (min-width: 960px) {
+  .zd-tool-workspace--settings {
+    align-items: stretch;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-upload-card,
+  .zd-tool-workspace--settings .zd-tool-control-card {
+    height: 100%;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-control-card {
+    justify-content: center;
+    gap: 0;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-settings {
+    flex: 0 0 auto;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-action {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 24px;
+    padding-top: 0;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-action > .btn-cyan {
+    width: 68% !important;
+    margin-inline: auto !important;
+  }
+}
+
 .zd-tool-result-card {
   grid-area: result;
   min-width: 0;
@@ -4819,5 +4863,312 @@ button.zd-primary-action{background:var(--primary-teal,#008b8b);border-color:var
   .zd-pdf-preference-button {
     width: 100%;
     flex-basis: auto;
+  }
+}
+
+/* PDF to Word page */
+.zd-pdf-to-word-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 0% 18%, rgba(221, 245, 242, .9) 0%, rgba(221, 245, 242, 0) 38%),
+    radial-gradient(ellipse at 100% 82%, rgba(227, 243, 252, .92) 0%, rgba(227, 243, 252, 0) 42%),
+    var(--bg-main);
+}
+
+.zd-pdf-to-word-page::before,
+.zd-pdf-to-word-page::after {
+  position: absolute;
+  z-index: -1;
+  width: 540px;
+  height: 360px;
+  border-radius: 48% 52% 64% 36% / 48% 42% 58% 52%;
+  pointer-events: none;
+  content: "";
+  opacity: .55;
+  filter: blur(1px);
+}
+
+.zd-pdf-to-word-page::before {
+  top: -170px;
+  left: -180px;
+  background: rgba(196, 240, 235, .5);
+  transform: rotate(-14deg);
+}
+
+.zd-pdf-to-word-page::after {
+  right: -190px;
+  bottom: -160px;
+  background: rgba(207, 233, 250, .6);
+  transform: rotate(16deg);
+}
+
+.zd-pdf-to-word-page > .zd-tool-container {
+  position: relative;
+  z-index: 1;
+}
+
+.zd-pdf-to-word-page .zd-tool-header {
+  margin-bottom: 26px;
+}
+
+.zd-pdf-to-word-page .zd-tool-workspace {
+  gap: 20px 24px;
+}
+
+.zd-pdf-to-word-page .zd-tool-upload-card,
+.zd-pdf-to-word-page .zd-tool-control-card {
+  min-height: 0;
+}
+
+.zd-pdf-to-word-page .zd-tool-upload-card {
+  padding: 18px;
+  gap: 12px;
+}
+
+.zd-pdf-to-word-page .zd-tool-drop-wrap,
+.zd-pdf-to-word-page .zd-tool-drop-wrap .drag-zone {
+  flex-basis: 258px;
+  min-height: 258px;
+}
+
+.zd-pdf-to-word-page .zd-tool-drop-wrap .drag-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zd-pdf-to-word-page .zd-tool-drop-wrap .drag-zone > div {
+  width: 100%;
+  padding: 24px 18px !important;
+  gap: 10px !important;
+}
+
+.zd-pdf-to-word-page .zd-tool-drop-wrap .drag-zone > div > div:first-child {
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+/* Compress PDF settings can become taller in Compression Level mode. Keep the
+   two desktop panels equal-height while letting the upload area absorb the
+   available row height instead of leaving an empty strip beneath it. */
+@media (min-width: 960px) {
+  .zd-tool-shell--compress-pdf .zd-tool-upload-card {
+    min-height: 0;
+  }
+
+  .zd-tool-shell--compress-pdf .zd-tool-upload-card .zd-tool-drop-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .zd-tool-shell--compress-pdf .zd-tool-upload-card .zd-tool-drop-wrap .drag-zone {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .zd-tool-shell--compress-pdf .zd-tool-control-card,
+  .zd-tool-shell--compress-pdf .zd-tool-settings {
+    min-height: 0;
+    width: 100%;
+  }
+
+  .zd-tool-shell--compress-pdf [role="tab"][aria-selected="true"] {
+    border-color: var(--primary-teal) !important;
+    box-shadow: 0 0 0 1px rgba(7, 140, 145, 0.12);
+  }
+
+  .zd-tool-shell--compress-pdf [role="tab"]:focus-visible {
+    outline: 2px solid var(--primary-teal);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 959px) {
+  .zd-tool-shell--compress-pdf .zd-tool-upload-card .zd-tool-drop-wrap {
+    flex: 0 0 210px;
+    min-height: 210px;
+  }
+
+  .zd-tool-shell--compress-pdf .zd-tool-upload-card .zd-tool-drop-wrap .drag-zone {
+    min-height: 210px;
+  }
+}
+
+.zd-pdf-to-word-page .zd-pdf-to-word-file-icons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--primary-teal);
+}
+
+.zd-pdf-to-word-page .zd-pdf-to-word-file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+}
+
+.zd-pdf-to-word-page .zd-pdf-to-word-file-icon--pdf {
+  color: #2f83d6;
+  background: var(--blue-light);
+}
+
+.zd-pdf-to-word-page .zd-pdf-to-word-file-icon--word {
+  color: #1b9b74;
+  background: var(--green-light);
+}
+
+.zd-pdf-to-word-page .zd-tool-browse-button {
+  display: inline-flex;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: 0 5px 14px rgba(7, 140, 145, .12);
+}
+
+.zd-pdf-to-word-page .zd-tool-upload-card > .animate-slideUp {
+  padding: 12px 14px !important;
+  border-radius: 12px !important;
+}
+
+.zd-pdf-to-word-page .zd-tool-upload-card > .animate-slideUp .btn-ghost {
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+}
+
+.zd-pdf-to-word-page .zd-tool-control-card {
+  padding: 22px;
+  justify-content: center;
+  gap: 0;
+}
+
+.zd-pdf-to-word-page .zd-tool-settings {
+  flex: 0 0 auto;
+}
+
+.zd-pdf-to-word-page .zd-tool-options-grid {
+  display: block;
+}
+
+.zd-pdf-to-word-page .zd-tool-option-full > div {
+  margin-bottom: 0 !important;
+}
+
+.zd-pdf-to-word-page .zd-tool-option-full > div > div {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+}
+
+.zd-pdf-to-word-page .zd-tool-option-full > div > div > button {
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 16px !important;
+  border-radius: 13px !important;
+}
+
+.zd-pdf-to-word-page .zd-tool-action {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 24px;
+  padding-top: 0;
+}
+
+.zd-pdf-to-word-page .zd-tool-control-card .btn-cyan {
+  width: 68% !important;
+  min-height: 50px;
+  margin-inline: auto !important;
+  border-radius: 11px !important;
+}
+
+.zd-pdf-to-word-page .zd-tool-result-inner {
+  padding: 18px;
+  border-radius: 18px;
+}
+
+.zd-pdf-to-word-page .zd-processing-result {
+  padding-top: 0;
+}
+
+.zd-pdf-to-word-page .zd-result-head {
+  flex-wrap: nowrap;
+  padding: 16px 18px;
+  border: 1px solid rgba(7, 140, 145, .22);
+  border-radius: 14px;
+  background: var(--teal-light);
+}
+
+.zd-pdf-to-word-page .zd-result-filename {
+  max-width: min(420px, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.zd-pdf-to-word-page .zd-result-divider {
+  display: none;
+}
+
+.zd-pdf-to-word-page .zd-post-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.zd-pdf-to-word-page .zd-action-grid,
+.zd-pdf-to-word-page .zd-action-wrapper {
+  display: contents;
+}
+
+.zd-pdf-to-word-page .zd-action-card,
+.zd-pdf-to-word-page .zd-action-card--reset {
+  min-height: 76px;
+  margin: 0;
+  padding: 13px 14px;
+  border-radius: 12px;
+}
+
+@media (min-width: 960px) {
+  .zd-pdf-to-word-page .zd-tool-workspace {
+    align-items: stretch;
+  }
+
+  .zd-pdf-to-word-page .zd-tool-upload-card,
+  .zd-pdf-to-word-page .zd-tool-control-card {
+    height: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .zd-pdf-to-word-page .zd-tool-option-full > div > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zd-pdf-to-word-page .zd-result-head {
+    flex-wrap: wrap;
+  }
+
+  .zd-pdf-to-word-page .zd-result-download {
+    width: 100%;
+  }
+
+  .zd-pdf-to-word-page .zd-post-actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

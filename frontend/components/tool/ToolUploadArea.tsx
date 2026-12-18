@@ -15,6 +15,7 @@ interface ToolUploadAreaProps {
   dragActive?: boolean;
   setDragActive?: (active: boolean) => void;
   children?: ReactNode;
+  browseLabel?: string;
 }
 
 export default function ToolUploadArea({
@@ -30,6 +31,7 @@ export default function ToolUploadArea({
   dragActive = false,
   setDragActive,
   children,
+  browseLabel = "Choose Files",
 }: ToolUploadAreaProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -129,7 +131,7 @@ export default function ToolUploadArea({
           }}
           disabled={disabled}
         >
-          Choose Files
+          {browseLabel}
         </button>
         {children}
       </div>

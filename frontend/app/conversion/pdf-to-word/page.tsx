@@ -3,7 +3,7 @@
 import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { FileText, Loader2, AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, FileCheck2, FileText, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
@@ -51,11 +51,13 @@ const modeOptions = [
     value: "editable",
     label: "Editable Word",
     description: "Reconstructs text, tables, and images as editable Word elements. Best for documents you need to edit.",
+    icon: <FileText size={21} aria-hidden="true" />,
   },
   {
     value: "visual-fidelity",
     label: "Visual Fidelity",
     description: "Preserves exact page appearance using positioned elements. Best for complex layouts where visual accuracy matters most.",
+    icon: <FileCheck2 size={21} aria-hidden="true" />,
   },
 ];
 
@@ -209,11 +211,22 @@ export default function PdfToWordPage() {
         <ToolUploadArea
           label="Drag & drop a PDF file"
           subLabel="or click to browse"
-          icon={<FileText size={54} strokeWidth={1.6} style={{ color: "var(--primary-teal)" }} />}
+          icon={
+            <span className="zd-pdf-to-word-file-icons" aria-hidden="true">
+              <span className="zd-pdf-to-word-file-icon zd-pdf-to-word-file-icon--pdf">
+                <FileText size={28} strokeWidth={1.8} />
+              </span>
+              <ArrowRight size={18} strokeWidth={2.2} />
+              <span className="zd-pdf-to-word-file-icon zd-pdf-to-word-file-icon--word">
+                <FileCheck2 size={28} strokeWidth={1.8} />
+              </span>
+            </span>
+          }
           accept=".pdf"
           maxFileSize={MAX_FILE_SIZE}
           formatBytes={formatBytes}
           onFileSelect={(files) => handleFileSelect(files?.[0] ?? null)}
+          browseLabel="Choose File"
           disabled={converting}
           dragActive={dragActive}
           setDragActive={setDragActive}
@@ -309,6 +322,7 @@ export default function PdfToWordPage() {
     <>
       <Navbar />
       <UnifiedToolPage
+        className="zd-pdf-to-word-page"
         toolId="pdf-to-word"
         header={header}
         upload={upload}

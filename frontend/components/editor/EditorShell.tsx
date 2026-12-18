@@ -6,6 +6,9 @@ import { isShareCode } from "@/lib/sharePolicy";
 import type { DocumentLayout, PageInfo, PaginatedEditorHandle } from "@/lib/editor/paginated-types";
 import EditorHeader from "./EditorHeader";
 import Navbar from "@/components/Navbar";
+import MobileEditorChrome from './MobileEditorChrome';
+import MobileNavDrawer from '@/components/navbar/MobileNavDrawer';
+import './mobile-editor.css';
 import MenuBar from "./MenuBar";
 import Toolbar from "./Toolbar";
 import LeftSidebar from "./LeftSidebar";
@@ -133,6 +136,9 @@ export default function EditorShell({
   const [lastOutputSize,setLastOutputSize]=useState<number|null>(null);
   const openedAt=useRef(new Date());
   const [showRulers, setShowRulers] = useState(true);
+  const [siteMenuOpen,setSiteMenuOpen]=useState(false);
+  useEffect(()=>{const media=window.matchMedia('(max-width:1023px)');const fit=()=>{if(!media.matches)return;setShowRulers(false);const host=document.getElementById('editor-canvas');const width=exportPageSize(layout).pageWidth;setZoom(Math.max(20,Math.min(100,Math.floor(((host?.clientWidth||window.innerWidth)-40)/width*100))));};const frame=requestAnimationFrame(fit);window.addEventListener('resize',fit);window.addEventListener('zipdrop:mobile-word-fit',fit);return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',fit);window.removeEventListener('zipdrop:mobile-word-fit',fit);};},[layout]);
+  useEffect(()=>{const open=(e:Event)=>{const panel=(e as CustomEvent<string>).detail;setPagesDrawerOpen(panel==='pages');setInfoDrawerOpen(panel==='info');};window.addEventListener('zipdrop:mobile-word-panel',open);return()=>window.removeEventListener('zipdrop:mobile-word-panel',open);},[]);
   const [showPageBreaks, setShowPageBreaks] = useState(true);
   const [activePage, setActivePage] = useState(0);
   const [spellCheck, setSpellCheck] = useState(true);
@@ -560,6 +566,8 @@ const handleDownload = useCallback(async (format?: string) => {
       <EditorDialogs/><EditorLinkUI editor={editorInstance}/><InsertPickers editor={editorInstance}/><TableSelectionUI editor={editorInstance} enabled={viewMode==='single'}/>
       {viewMode==='reading'&&<div className="zd-reading-controls"><button type="button" className="zd-exit-reading" onClick={()=>changeViewMode('single')}>Return to editing</button><button type="button" className="zd-exit-reading" onClick={()=>setPagesDrawerOpen(v=>!v)}>Pages</button></div>}
       <Navbar/>
+      <MobileNavDrawer open={siteMenuOpen} onClose={()=>setSiteMenuOpen(false)}/>
+      <MobileEditorChrome onOpen={handleOpenFile} kind="Word" onSiteMenu={()=>setSiteMenuOpen(true)} name={fileName||'Untitled.docx'} status={saveError?'Save failed':isSaving?'Saving…':'Saved locally'} tabs={['File','Format','Insert','Layout','More']} onSelect={tab=>window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-menu',{detail:tab}))} onBack={onBack} onDownload={()=>void handleDownload()} onShare={()=>{setShareCode(isShareCode(recipientCode)?recipientCode:'');setShareResult(null);setShareModalOpen(true);}}/>
 
       <MenuBar
         actions={<EditorHeader

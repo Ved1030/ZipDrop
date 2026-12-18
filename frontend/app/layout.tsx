@@ -148,7 +148,7 @@ export default function RootLayout({
     description: BRAND_DESCRIPTION,
     logo: {
       "@type": "ImageObject",
-      url: `${SITE_URL}/zipdrop-logo.png`,
+      url: `${SITE_URL}/zipdrop-logo.webp`,
       width: 2172,
       height: 724,
     },

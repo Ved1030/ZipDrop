@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: { title: "About ZipDrop – Everyday File Tools in One Place", description: "A free browser-based platform for sharing, converting, editing, compressing and managing files.", url: `${SITE_URL}/about`, siteName: "ZipDrop", type: "website", images: ["/og-image.png"] },
 };
 
-const structuredData = { "@context": "https://schema.org", "@type": "AboutPage", name: "About ZipDrop", description: "ZipDrop is an independent browser-based file-sharing and file utility platform.", url: `${SITE_URL}/about`, mainEntity: { "@type": "Organization", name: "ZipDrop", url: SITE_URL, logo: `${SITE_URL}/zipdrop-logo.png`, email: CONTACT_EMAIL, contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CONTACT_EMAIL, availableLanguage: "English" } } };
+const structuredData = { "@context": "https://schema.org", "@type": "AboutPage", name: "About ZipDrop", description: "ZipDrop is an independent browser-based file-sharing and file utility platform.", url: `${SITE_URL}/about`, mainEntity: { "@type": "Organization", name: "ZipDrop", url: SITE_URL, logo: `${SITE_URL}/zipdrop-logo.webp`, email: CONTACT_EMAIL, contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CONTACT_EMAIL, availableLanguage: "English" } } };
 
 const MISSION_VISUAL = [
   { Icon: CloudUpload, label: "Share", description: "Transfer files and text across devices.", color: "#078C91" },

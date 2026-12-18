@@ -149,12 +149,14 @@ function ShareReceivePanels() {
   return (
     <section
       id="share-receive"
+      className="share-receive-layout"
       style={{
         width: "100%",
         maxWidth: "1280px",
         display: "flex",
         gap: "24px",
         flexWrap: "wrap",
+        alignItems: "stretch",
         justifyContent: "center",
         padding: "0 24px",
         animation: "fadeInUp 0.6s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both",
@@ -288,7 +290,7 @@ function HowItWorks() {
             <Link href="/compression" aria-label="Compress files"><span className="hiw-tool-icon hiw-tool-compress"><Archive size={22} /></span><small>Compress</small></Link>
             <Link href="/conversion" aria-label="Convert files"><span className="hiw-tool-icon hiw-tool-convert"><RefreshCw size={22} /></span><small>Convert</small></Link>
             <Link href="/image-tools/editor" aria-label="Edit files"><span className="hiw-tool-icon hiw-tool-edit"><PenLine size={22} /></span><small>Edit</small></Link>
-            <Link href="/utility-tools" aria-label="More tools"><span className="hiw-tool-icon hiw-tool-more"><LayoutGrid size={22} /></span><small>More</small></Link>
+            <Link href="/utility-tools" aria-label="More Utility Tools"><span className="hiw-tool-icon hiw-tool-more"><LayoutGrid size={22} /></span><small>More Utility Tools</small></Link>
           </div>
         </article>
 

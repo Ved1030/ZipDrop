@@ -727,6 +727,61 @@ body {
   padding-right: 2px;
 }
 
+/* Keep large share batches contained without stretching the homepage cards. */
+.share-receive-layout {
+  align-items: stretch;
+}
+.share-panel-card {
+  flex: 1 1 420px;
+  min-width: min(100%, 360px);
+  max-height: 720px;
+  min-height: 520px;
+}
+.share-uploaded-list,
+.share-received-list {
+  max-height: clamp(180px, 32vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.share-received-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.share-received-list > .received-file-card {
+  margin-bottom: 0 !important;
+  border-radius: 12px !important;
+}
+.share-received-list > .received-file-card > div:first-child {
+  padding: 10px 12px !important;
+}
+.share-received-list > .received-file-card > div:last-child {
+  padding: 8px 12px !important;
+}
+.share-received-list > .received-file-card .received-file-preview {
+  padding: 8px 12px !important;
+}
+.share-uploaded-list > .file-item,
+.share-received-list > .received-file-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 58px;
+}
+
+.hero-badge {
+  color: #075e63 !important;
+}
+.hiw-tool-links a {
+  color: #34434f;
+}
+.hiw-tool-links a:hover,
+.hiw-tool-links a:focus-visible {
+  color: #075e63;
+}
+.tool-category-desc-new {
+  color: #5b6875;
+}
+
 /* === DIVIDER === */
 .divider {
   height: 1px;
@@ -1451,6 +1506,21 @@ body {
 
 /* === SHARE/RECEIVE RESPONSIVE === */
 @media (max-width: 768px) {
+  .share-receive-layout {
+    flex-direction: column;
+    align-items: stretch !important;
+    padding-inline: 16px !important;
+  }
+  .share-panel-card {
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    flex-basis: auto;
+  }
+  .share-uploaded-list,
+  .share-received-list {
+    max-height: 240px;
+  }
   .share-receive-grid {
     flex-direction: column;
     align-items: stretch;

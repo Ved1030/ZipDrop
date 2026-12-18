@@ -1,4 +1,6 @@
 "use client";
+/* Dynamic user-file previews cannot use Next's static image optimizer. */
+/* eslint-disable @next/next/no-img-element */
 
 import React, { useEffect, useState, useRef } from "react";
 import { getEditorKind, openFileInEditor } from "../utils/openFileInEditor";
@@ -34,6 +36,8 @@ function getFormatInfo(ext: string): {
     return { label: "Image", color: "var(--purple-highlight)", bg: "var(--purple-light)", category: "image" };
   if (ext === "pdf")
     return { label: "PDF", color: "var(--secondary-blue)", bg: "var(--blue-light)", category: "pdf" };
+  if (ext === "zip")
+    return { label: "ZIP archive", color: "var(--orange-highlight)", bg: "var(--orange-light)", category: "other" };
   return { label: "File", color: "var(--text-secondary)", bg: "var(--editor-workspace)", category: "other" };
 }
 
@@ -46,18 +50,18 @@ function formatSize(bytes?: number) {
 
 /* ─── Preview content fetcher ────────────────────────── */
 
-function useFilePreview(file: ReceivedFile) {
+function useFilePreview(file: ReceivedFile, enabled: boolean) {
   const [preview, setPreview] = useState<string | null>(null);
   const ext = getExt(file.file_name);
 
   useEffect(() => {
     const textable = ["txt", "md", "csv", "js", "ts", "jsx", "tsx", "py", "json", "html", "css"];
-    if (!textable.includes(ext)) return;
+    if (!enabled || !textable.includes(ext)) return;
     fetch(file.file_url.startsWith("http") ? file.file_url : `${API}${file.file_url.startsWith("/") ? "" : "/"}${file.file_url}`)
       .then((r) => r.text())
       .then((t) => setPreview(t.split("\n").slice(0, 4).join("\n")))
       .catch(() => setPreview(null));
-  }, [file.file_url, ext]);
+  }, [enabled, file.file_url, ext]);
 
   return preview;
 }
@@ -182,10 +186,12 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
   const ext = getExt(file.file_name);
   const fmt = getFormatInfo(ext);
   const editorKind = getEditorKind(file);
-  const preview = useFilePreview(file);
+  const [showPreview, setShowPreview] = useState(false);
+  const preview = useFilePreview(file, showPreview);
   const [editLoading, setEditLoading] = useState(false);
   const [showForward, setShowForward] = useState(false);
   const forwardRef = useRef<HTMLDivElement>(null);
+  const previewable = ["apng", "avif", "bmp", "gif", "heic", "heif", "ico", "jfif", "jpe", "jpeg", "jxl", "png", "svg", "tif", "tiff", "webp", "txt", "md", "csv", "js", "ts", "jsx", "tsx", "py", "json", "html", "css"].includes(ext);
 
   /* close popover on outside click */
   useEffect(() => {
@@ -268,6 +274,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
 
   return (
     <div
+      className="received-file-card"
       style={{
         background: "var(--bg-card)",
         border: "1px solid var(--border)",
@@ -353,8 +360,22 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
       </div>
 
       {/* ── PREVIEW ── */}
-      {previewContent && (
+      {previewable && (
+        <div style={{ padding: "0 12px 8px" }}>
+          <button
+            type="button"
+            className="btn-ghost received-file-preview-toggle"
+            onClick={() => setShowPreview((visible) => !visible)}
+            aria-expanded={showPreview}
+            style={{ padding: "5px 8px", fontSize: "11px" }}
+          >
+            {showPreview ? "Hide preview" : "Preview"}
+          </button>
+        </div>
+      )}
+      {showPreview && previewContent && (
         <div
+          className="received-file-preview"
           style={{
             padding: "10px 18px",
             borderTop: "1px solid var(--border)",

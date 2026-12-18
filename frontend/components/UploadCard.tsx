@@ -41,7 +41,7 @@ export default function UploadCard() {
 
   return (
     <div
-      className="glass-card"
+      className="glass-card share-panel-card"
       style={{
         width: "100%",
         maxWidth: "420px",

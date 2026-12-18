@@ -75,6 +75,13 @@ function FileIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+function ArchiveIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <path d="M4 4h16v16H4z" /><path d="M8 4v3h2V4m2 0v3h2V4m2 0v3h2V4M10 12h4m-3 3h2" />
+    </svg>
+  );
+}
 function XIcon({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -338,10 +345,10 @@ export default function FileUpload() {
       {files.length > 0 && (
         <div className="animate-slideUp">
           <p className="section-label" style={{ marginBottom: "8px" }}>{folderNames.length > 0 && <>{folderNames.join(", ")} · </>}{files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total</p>
-          <div className="file-list">
+          <div className="file-list share-uploaded-list" aria-label="Selected files">
             {files.map((file, index) => (
               <div key={`${file.relativePath}-${file.size}-${index}`} className="file-item">
-                <span style={{ color: "var(--primary-teal)", flexShrink: 0 }}><FileIcon /></span>
+                <span style={{ color: /\.zip$/i.test(file.name) ? "var(--orange-highlight)" : "var(--primary-teal)", flexShrink: 0 }}>{/\.zip$/i.test(file.name) ? <ArchiveIcon /> : <FileIcon />}</span>
                 <span title={file.relativePath} style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.relativePath}</span>
                 <span style={{ fontSize: "11px", color: "var(--text-muted)", flexShrink: 0 }}>{formatBytes(file.size)}</span>
                 <button onClick={(e) => { e.stopPropagation(); removeFile(index); }} className="btn-ghost" style={{ padding: "4px", borderRadius: "6px", flexShrink: 0 }} aria-label={`Remove ${file.name}`}><XIcon /></button>

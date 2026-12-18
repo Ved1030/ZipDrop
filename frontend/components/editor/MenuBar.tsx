@@ -2,6 +2,9 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import type { Editor } from "@tiptap/react";
+import {createPortal} from 'react-dom';
+import WordMobileSheet from './WordMobileSheet';
+import MobileWordFormat from './MobileWordFormat';
 import AdvancedLayoutControls from './AdvancedLayoutControls';
 import AdvancedDocumentSettings from './AdvancedDocumentSettings';
 import TableControls from './TableControls';
@@ -45,6 +48,9 @@ export default function MenuBar({
   onViewModeChange,
 }: MenuBarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [mobilePanel,setMobilePanel]=useState<string|null>(null);
+  const closeMobile=useCallback(()=>setMobilePanel(null),[]);
+  useEffect(()=>{const open=(event:Event)=>setMobilePanel((event as CustomEvent<string>).detail);window.addEventListener('zipdrop:mobile-word-menu',open);return()=>window.removeEventListener('zipdrop:mobile-word-menu',open);},[]);
   const [downloadAnchor,setDownloadAnchor]=useState<MenuAnchor|null>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -153,6 +159,7 @@ export default function MenuBar({
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
           if(m.label!=='Download')setOpenMenu(null);
+          if(m.label!=='Download')setMobilePanel(null);
           m.action();
         }}
         style={{
@@ -189,6 +196,10 @@ export default function MenuBar({
         flexShrink: 0,
       }}
     >
+      {mobilePanel&&createPortal(<WordMobileSheet title={mobilePanel} onClose={closeMobile}>
+        {mobilePanel==='Format'?<MobileWordFormat editor={editor}/>:mobilePanel==='Layout'?<AdvancedLayoutControls editor={editor}/>:mobilePanel==='More'?<><button type="button" onClick={()=>{closeMobile();window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-panel',{detail:'pages'}));}}><FileText size={16}/>Page thumbnails</button><button type="button" onClick={()=>{closeMobile();window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-panel',{detail:'info'}));}}><FileText size={16}/>Document information</button>{['Edit','Tools','View','Help'].map(group=><section key={group}><h3>{group}</h3>{renderMenuItems(menus[group]||[])}</section>)}</>:renderMenuItems(menus[mobilePanel]||[])}
+        {mobilePanel==='More'&&<section className="zd-mobile-advanced-format"><h3>Advanced formatting</h3><Type size={16}/><FormatMenu editor={editor}/></section>}
+      </WordMobileSheet>,document.body)}
       <div className="ed-mobile-menu-root" style={{ position: "relative", display: "none", flex: 1, minWidth: 0 }}>
         <button
           type="button"

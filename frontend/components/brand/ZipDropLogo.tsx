@@ -23,7 +23,7 @@ export default function ZipDropLogo({
 
   return (
     <Image
-      src="/zipdrop-logo.png"
+      src="/zipdrop-logo.webp"
       alt="ZipDrop"
       width={width}
       height={height}

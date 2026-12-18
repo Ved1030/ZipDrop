@@ -101,6 +101,8 @@ export default function AddToHomeScreenTip({ onDownload }: { onDownload?: () => 
       </button>
       <button
         onClick={handleDismiss}
+        type="button"
+        aria-label="Dismiss install tip"
         style={{
           flex: "0 0 auto",
           display: "flex",

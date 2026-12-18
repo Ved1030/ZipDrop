@@ -1,0 +1,23 @@
+/* Mobile application chrome; desktop editor layouts retain their own styles. */
+.zd-mobile-fit{display:none!important}
+@media(max-width:1023px){
+ body:has(.zd-editor-shell),body:has([data-pdf-phase]){overflow:hidden!important}
+ body:has(.zd-editor-shell)>footer,body:has(.zd-editor-shell) footer,body:has([data-pdf-phase]) footer{display:none!important}
+ .zd-editor-shell{height:var(--zd-editor-viewport,100dvh)!important;padding-bottom:calc(54px + env(safe-area-inset-bottom));box-sizing:border-box;width:100%;min-width:0}
+ .zd-editor-shell>header,.zd-editor-shell>#menubar,.zd-editor-shell>#toolbar,.zd-editor-shell>#ruler,.zd-editor-shell>.ed-ruler,.zd-editor-shell>.zd-ruler{display:none!important}
+ .zd-editor-shell #editor-canvas{min-width:0!important;padding:12px!important;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}
+ .zd-editor-shell .ed-sidebar:not(.ed-sidebar-open){display:none!important}
+ .zd-editor-shell .zd-word-status{min-height:34px;max-height:38px;gap:6px;padding:3px 8px;flex-wrap:nowrap;font-size:10px;overflow:hidden}
+ .zd-editor-shell .zd-word-status>span:not(:first-child),.zd-editor-shell .zd-status-language,.zd-editor-shell .zd-status-spelling,.zd-editor-shell .zd-view-buttons{display:none!important}
+ .zd-editor-shell .zd-status-actions{margin-left:auto;gap:5px;min-width:0}
+ .zd-editor-shell #statusbar .zd-view-buttons{display:none!important}.zd-editor-shell #statusbar .zd-mobile-fit{display:inline-flex!important}
+ .zd-editor-shell .zd-status-actions button{min-width:28px!important;min-height:28px!important;padding:3px!important;margin:0!important}
+ .zd-word-menu.zd-format-menu,.zd-word-menu.zd-page-layout-menu,.zd-word-menu.zd-download-options{position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:100%!important;max-height:70dvh;overflow:auto;box-sizing:border-box;border-radius:14px 14px 0 0!important;padding:12px 12px calc(16px + env(safe-area-inset-bottom))!important;z-index:2300!important}
+ .zd-editor-dialog-backdrop,.zd-share-overlay{z-index:2400!important;align-items:flex-end!important;padding:0!important}
+ .zd-editor-dialog,.zd-share-card{max-width:100%!important;width:100%!important;max-height:80dvh!important;overflow:auto;border-radius:14px 14px 0 0!important;box-sizing:border-box}
+ [role=dialog] #toolbar{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;max-width:100%;padding:4px!important}
+ [role=dialog] #toolbar .ed-toolbar-primary,[role=dialog] #toolbar .ed-toolbar-secondary{display:flex!important;flex-wrap:wrap!important;max-width:100%;gap:4px}
+ [role=dialog] #toolbar .ed-toolbar-more{display:none!important}
+ [role=dialog] #toolbar button{margin:0!important;min-height:34px!important;padding:5px!important}
+ [role=dialog] #toolbar select{max-width:130px}
+}

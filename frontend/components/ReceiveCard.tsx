@@ -177,7 +177,7 @@ export default function ReceiveCard() {
   const zipBlocked = zipDownloading || zipRetrySeconds > 0;
 
   return (
-    <div className="glass-card" style={{ width: "100%", maxWidth: "420px", padding: "clamp(20px, 2.6vh, 28px)", display: "flex", flexDirection: "column", gap: "clamp(16px, 2.2vh, 20px)", animation: "fadeInUp 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both" }}>
+    <div className="glass-card share-panel-card" style={{ width: "100%", maxWidth: "420px", padding: "clamp(20px, 2.6vh, 28px)", display: "flex", flexDirection: "column", gap: "clamp(16px, 2.2vh, 20px)", animation: "fadeInUp 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--blue-light)", border: "1px solid rgba(22, 141, 187, 0.22)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--secondary-blue)", flexShrink: 0 }}><ReceiveHeaderIcon /></div>
@@ -195,7 +195,7 @@ export default function ReceiveCard() {
           const isFocused = focusedIndex === i; const isFilled = digit !== "";
           return (
             <div key={i} onClick={() => inputRefs.current[i]?.focus()} style={{ position: "relative", width: "68px", height: "76px", borderRadius: "14px", background: isFilled ? "var(--blue-light)" : "var(--bg-card)", border: isFocused ? "1.5px solid var(--secondary-blue)" : isFilled ? "1.5px solid rgba(22, 141, 187, 0.42)" : "1.5px solid var(--border)", boxShadow: isFocused ? "0 0 0 3px rgba(22, 141, 187, 0.10)" : "none", cursor: "text", transition: "all 0.2s ease", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              <input ref={(el) => { inputRefs.current[i] = el; }} id={`receive-digit-${i}`} type="text" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={1} value={digit} onChange={(e) => handleDigitChange(i, e.target.value)} onKeyDown={(e) => handleDigitKeyDown(i, e)} onPaste={handleDigitPaste} onFocus={() => setFocusedIndex(i)} onBlur={() => setFocusedIndex(null)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "text", zIndex: 2, border: "none", outline: "none", background: "transparent" }} />
+              <input ref={(el) => { inputRefs.current[i] = el; }} id={`receive-digit-${i}`} aria-label={`Share code character ${i + 1} of 4`} type="text" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={1} value={digit} onChange={(e) => handleDigitChange(i, e.target.value)} onKeyDown={(e) => handleDigitKeyDown(i, e)} onPaste={handleDigitPaste} onFocus={() => setFocusedIndex(i)} onBlur={() => setFocusedIndex(null)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "text", zIndex: 2, border: "none", outline: "none", background: "transparent" }} />
               <span style={{ fontFamily: "var(--font-mono)", fontSize: "34px", fontWeight: 700, color: isFilled ? "var(--secondary-blue)" : "#B9C7D0", userSelect: "none", pointerEvents: "none", position: "relative", zIndex: 1 }}>{isFilled ? digit : (isFocused ? "|" : "-")}</span>
             </div>
           );
@@ -226,7 +226,7 @@ export default function ReceiveCard() {
           </div>
           {zipRetrySeconds > 0 && <p style={{ margin: 0, fontSize: 12, color: "var(--danger)", textAlign: "center" }}>ZIP downloads are temporarily paused. Try again in {zipRetrySeconds} seconds.</p>}
           {Array.from(new Set(files.map((file) => file.file_name.replace(/\\/g, "/").split("/")[0]).filter((name, index, names) => names.indexOf(name) === index && files.some((file) => file.file_name.replace(/\\/g, "/").startsWith(`${name}/`))))).map((folder) => <button key={folder} className="btn-ghost" onClick={() => downloadFolder(folder)} style={{ width: "100%", padding: "9px 12px", justifyContent: "center" }}><ZipIcon />Download {folder} (ZIP)</button>)}
-          <div>{files.map((file, index) => <ZDReceivedFileCard key={index} file={file} />)}</div>
+          <div className="share-received-list">{files.map((file, index) => <ZDReceivedFileCard key={index} file={file} />)}</div>
           {files.length > 1 && <button id="btn-download-zip-bottom" className="btn-blue" onClick={downloadZip} disabled={zipBlocked} style={{ width: "100%", padding: "13px", fontSize: "14px", fontWeight: 600, opacity: zipBlocked ? 0.55 : 1 }}><span className="shimmer" />{zipDownloading ? "Preparing ZIP…" : <><ZipIcon />Download All (ZIP)</>}</button>}
         </div>
       )}

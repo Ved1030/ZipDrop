@@ -1,13 +1,13 @@
 "use client";
 
 import {useState} from "react";
-import {FileUp} from "lucide-react";
+import {ArrowRight,FileCog,FileType,FileUp,Hash} from "lucide-react";
 import ToolUploadArea from "@/components/tool/ToolUploadArea";
 import {HASH_LIMIT,hashAlgorithms,type HashAlgorithm} from "@/lib/utility/hashing";
 import {METADATA_LIMIT} from "@/lib/utility/metadata";
 import type {UtilityResult} from "@/lib/utility/jobs";
 import {downloadBlob,formatBytes} from "./files";
-import {styles,Toggle,UtilityWorkspace} from "./UtilityWorkspace";
+import {styles,Toggle,UtilitySettingsHeading,UtilityWorkspace} from "./UtilityWorkspace";
 import {useUtilityWorker} from "./useUtilityWorker";
 import extra from "./utility.module.css";
 
@@ -34,7 +34,7 @@ export default function FileWorkspace({id,tip}:{id:FileUtility;tip:string}){
   const [gps,setGps]=useState(false);
   const [metadata,setMetadata]=useState<Extract<UtilityResult,{kind:"metadata"}>["value"]>();
   const job=useUtilityWorker();
-  const action=hash?"Generate hashes":detector?"Detect type":"Read metadata";
+  const action=hash?"Generate Hashes":detector?"Detect type":"Read metadata";
   const select=(candidate?:File)=>{
     job.reset();setMetadata(undefined);setGps(false);setNotice("");setSelectionError("");
     if(!candidate)setSelection(value=>value+1);
@@ -71,12 +71,19 @@ export default function FileWorkspace({id,tip}:{id:FileUtility;tip:string}){
   const hasGps=metadata?.fields.some(field=>field.gps);
   const json=()=>JSON.stringify({format:metadata?.type,fields:Object.fromEntries(fields.map(field=>[field.key,field.value]))},null,2);
   const settings=<>
-    <h2>Options</h2>
+    <UtilitySettingsHeading>{hash?"Hash Options":detector?"Detection Options":"Metadata Options"}</UtilitySettingsHeading>
     {hash?<>
-      {hashAlgorithms.map(algorithm=><Toggle key={algorithm} label={algorithm} checked={algorithms.includes(algorithm)} onChange={checked=>{
-        job.reset();
-        setAlgorithms(current=>checked?hashAlgorithms.filter(value=>value===algorithm||current.includes(value)):current.filter(value=>value!==algorithm));
-      }}/>)}
+      <div className={extra.hashOptionsList} aria-label="Hash algorithms">
+        {hashAlgorithms.map(algorithm=><label key={algorithm} className={extra.hashOption}>
+          <span><Hash size={17} aria-hidden="true"/><strong>{algorithm}</strong></span>
+          <input type="checkbox" role="switch" checked={algorithms.includes(algorithm)} onChange={event=>{
+            job.reset();
+            setAlgorithms(current=>event.target.checked
+              ? hashAlgorithms.filter(value=>value===algorithm||current.includes(value))
+              : current.filter(value=>value!==algorithm));
+          }}/>
+        </label>)}
+      </div>
       <label className={styles.field}>Hexadecimal output<select aria-label="Hexadecimal output" value={uppercase?"upper":"lower"}
         onChange={event=>setUppercase(event.target.value==="upper")}>
         <option value="lower">Lowercase</option><option value="upper">Uppercase</option>
@@ -93,7 +100,7 @@ export default function FileWorkspace({id,tip}:{id:FileUtility;tip:string}){
       <Toggle label="Highlight potentially sensitive fields" checked={highlight} onChange={setHighlight}/>
       <Toggle label="Show raw field names" checked={raw} onChange={setRaw}/>
     </>}
-    <div className={styles.toolbar}><button type="button" className={`btn-cyan ${styles.primary}`}
+    <div className={`${styles.toolbar}${hash?` ${extra.hashToolbar}`:""}`}><button type="button" className={`btn-cyan ${styles.primary}${hash?` ${extra.hashProcessButton}`:""}`}
       disabled={!file||job.busy||(hash&&!algorithms.length)} onClick={process}>{action}</button>
       {job.busy&&<button type="button" className={button} onClick={()=>{job.reset();setNotice("Processing cancelled.");}}>Cancel</button>}
     </div>
@@ -104,63 +111,70 @@ export default function FileWorkspace({id,tip}:{id:FileUtility;tip:string}){
     {(job.error||selectionError)&&<p role="alert" className={styles.error}>{job.error||selectionError}</p>}
   </>;
   const hashText=digestRows?.map(([algorithm,value])=>`${algorithm}: ${value}`).join("\n")??"";
-  return <UtilityWorkspace tip={tip} settings={settings}>
-    <h2>File</h2>
-    <div className={extra.dropZone}>
+  const hashResult=hash&&digestRows ? <div className={extra.hashResultContent}>
+    <div className={extra.hashResultHeader}>
+      <div><h2>Hashes generated</h2><p>{file?.name} · {file?formatBytes(file.size):""}</p></div>
+      <span className={extra.hashResultCount}>{digestRows.length} {digestRows.length===1?"algorithm":"algorithms"}</span>
+    </div>
+    <div className={extra.hashResults}>
+      {digestRows.map(([name,value])=><div className={extra.hashResultRow} key={name}>
+        <div className={extra.hashResultLabel}><Hash size={18} aria-hidden="true"/><strong>{name}</strong></div>
+        <code className={extra.hashResultValue}>{value}</code>
+        <button className={extra.hashResultCopy} type="button" onClick={()=>void copy(value)}>Copy</button>
+      </div>)}
+    </div>
+    <label className={styles.field}>Compare with expected hash
+      <input type="text" maxLength={132} spellCheck={false} value={expected} onChange={event=>setExpected(event.target.value)}/>
+    </label>
+    {expectedValue&&<p role="status">{!matchAlgorithm?"Enter a valid hexadecimal hash with 32, 40, 64, 96, or 128 characters."
+      : !matching?`Generate ${matchAlgorithm} to compare this hash.`
+      : `${matchAlgorithm}: ${matching[1]===expectedValue.toLowerCase()?"Match":"Mismatch"}`}</p>}
+    <div className={styles.toolbar}>
+      <button type="button" className={button} onClick={()=>void copy(hashText)}>Copy all</button>
+      <button type="button" className={button} onClick={()=>downloadBlob(new Blob([hashText],{type:"text/plain;charset=utf-8"}),"hashes.txt")}>Download .txt</button>
+    </div>
+  </div> : undefined;
+  const fileResult=!hash && (type || metadata) ? <div className={extra.hashResultContent}>
+    <div className={extra.hashResultHeader}>
+      <div><h2>{detector ? "File type detected" : "Metadata"}</h2><p>{file?.name} · {file?formatBytes(file.size):""}</p></div>
+    </div>
+    {type&&<>
+      <div className={extra.tableWrap}><table className={styles.frequency}><tbody>
+        {typeRows.map(([name,value])=><tr key={name}><th scope="row">{name}</th><td>{value}</td></tr>)}
+      </tbody></table></div>
+      <div className={styles.toolbar}><button type="button" className={button}
+        onClick={()=>void copy(typeRows.map(pair=>pair.join(": ")).join("\n"))}>Copy result</button></div>
+    </>}
+    {metadata&&<>
+      <p>{metadata.type}</p>
+      {fields.length?<div className={extra.tableWrap}><table className={styles.frequency}><tbody>
+        {fields.map((field,index)=><tr key={`${field.key}-${index}`} className={highlight&&field.sensitive?extra.sensitive:undefined}>
+          <th scope="row">{raw?field.key:field.label}</th><td>{field.value}</td>
+        </tr>)}
+      </tbody></table></div>:<p>No visible metadata fields found.</p>}
+      {hasGps&&<div className={styles.toolbar}><button type="button" className={button} aria-expanded={gps}
+        onClick={()=>setGps(value=>!value)}>{gps?"Hide GPS":"Reveal GPS"}</button></div>}
+      <p>{metadata.note}</p>
+      <div className={styles.toolbar}>
+        <button type="button" className={button} onClick={()=>void copy(json())}>Copy as JSON</button>
+        <button type="button" className={button} onClick={()=>downloadBlob(new Blob([json()],{type:"application/json"}),"metadata.json")}>Download JSON</button>
+        <button type="button" className={button} disabled={!metadata.canClean||job.busy} onClick={()=>{
+          if(file)job.start({kind:"clean",file},result=>{if(result.kind==="clean")downloadBlob(result.value,result.value.name);});
+        }}>Download cleaned copy</button>
+      </div>
+    </>}
+  </div> : undefined;
+  return <UtilityWorkspace tip={tip} settings={settings} result={hashResult ?? fileResult} className={`${extra.fileWorkspace}${hash?` ${extra.hashWorkspace}`:""}`}>
+    <div className={`${extra.dropZone} ${extra.fileDropZone}${hash?` ${extra.hashDropZone}`:""}`}>
       <ToolUploadArea key={selection} label="Drag and drop a file" subLabel={detector?"Only bounded file ranges are read.":"Select a file from your device."}
-        icon={<FileUp size={24}/>} onFileSelect={files=>{if(files?.[0])select(files[0]);}} dragActive={dragging}
+        icon={hash?<span className={extra.hashDropIcon}><FileUp size={20} aria-hidden="true"/><ArrowRight size={15} aria-hidden="true"/><Hash size={20} aria-hidden="true"/></span>:detector?<FileType size={24} aria-hidden="true"/>:<FileCog size={24} aria-hidden="true"/>} onFileSelect={files=>{if(files?.[0])select(files[0]);}} dragActive={dragging}
         setDragActive={setDragging} maxFileSize={limit} formatBytes={formatBytes}>
-        <button type="button" className={button}>Choose file</button>
+        <button type="button" className={hash?`btn-cyan ${extra.hashBrowseButton}`:button}>Choose File</button>
       </ToolUploadArea>
     </div>
     {file&&<div className={extra.fileRow}><span><strong>{file.name}</strong> · {formatBytes(file.size)}
       {job.busy?" · Processing…":job.result||metadata?" · Ready":" · Selected"}</span>
       <button type="button" className={button} onClick={()=>select()}>Clear</button>
     </div>}
-    <section className={styles.result} aria-label="Results">
-      <h2>{hash?"Hashes":detector?"Result":"Metadata"}</h2>
-      {digestRows&&<>
-        <div className={extra.tableWrap}><table className={styles.frequency}><tbody>
-          {digestRows.map(([name,value])=><tr key={name}><th scope="row">{name}</th><td><code>{value}</code></td>
-            <td className={extra.copyCell}><button className={button} type="button" onClick={()=>void copy(value)}>Copy {name}</button></td></tr>)}
-        </tbody></table></div>
-        <label className={styles.field}>Compare with expected hash
-          <input type="text" maxLength={132} spellCheck={false} value={expected} onChange={event=>setExpected(event.target.value)}/>
-        </label>
-        {expectedValue&&<p role="status">{!matchAlgorithm?"Enter a valid hexadecimal hash with 32, 40, 64, 96, or 128 characters."
-          : !matching?`Generate ${matchAlgorithm} to compare this hash.`
-          : `${matchAlgorithm}: ${matching[1]===expectedValue.toLowerCase()?"Match":"Mismatch"}`}</p>}
-        <div className={styles.toolbar}>
-          <button type="button" className={button} onClick={()=>void copy(hashText)}>Copy all</button>
-          <button type="button" className={button} onClick={()=>downloadBlob(new Blob([hashText],{type:"text/plain;charset=utf-8"}),"hashes.txt")}>Download .txt</button>
-        </div>
-      </>}
-      {type&&<>
-        <div className={extra.tableWrap}><table className={styles.frequency}><tbody>
-          {typeRows.map(([name,value])=><tr key={name}><th scope="row">{name}</th><td>{value}</td></tr>)}
-        </tbody></table></div>
-        <div className={styles.toolbar}><button type="button" className={button}
-          onClick={()=>void copy(typeRows.map(pair=>pair.join(": ")).join("\n"))}>Copy result</button></div>
-      </>}
-      {metadata&&<>
-        <p>{metadata.type}</p>
-        {fields.length?<div className={extra.tableWrap}><table className={styles.frequency}><tbody>
-          {fields.map((field,index)=><tr key={`${field.key}-${index}`} className={highlight&&field.sensitive?extra.sensitive:undefined}>
-            <th scope="row">{raw?field.key:field.label}</th><td>{field.value}</td>
-          </tr>)}
-        </tbody></table></div>:<p>No visible metadata fields found.</p>}
-        {hasGps&&<div className={styles.toolbar}><button type="button" className={button} aria-expanded={gps}
-          onClick={()=>setGps(value=>!value)}>{gps?"Hide GPS":"Reveal GPS"}</button></div>}
-        <p>{metadata.note}</p>
-        <div className={styles.toolbar}>
-          <button type="button" className={button} onClick={()=>void copy(json())}>Copy as JSON</button>
-          <button type="button" className={button} onClick={()=>downloadBlob(new Blob([json()],{type:"application/json"}),"metadata.json")}>Download JSON</button>
-          <button type="button" className={button} disabled={!metadata.canClean||job.busy} onClick={()=>{
-            if(file)job.start({kind:"clean",file},result=>{if(result.kind==="clean")downloadBlob(result.value,result.value.name);});
-          }}>Download cleaned copy</button>
-        </div>
-      </>}
-      {!type&&!metadata&&!hashes&&<p>{file?`Select ${action} to process this file.`:"Choose a file to get started."}</p>}
-    </section>
   </UtilityWorkspace>;
 }

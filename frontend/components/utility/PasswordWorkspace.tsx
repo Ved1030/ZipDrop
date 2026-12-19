@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { defaultPasswordOptions, generatePassphrases, generatePasswords } from "@/lib/utility/password";
-import { Modes, styles, Toggle, UtilityWorkspace } from "./UtilityWorkspace";
+import { Modes, styles, Toggle, UtilitySettingsHeading, UtilityWorkspace } from "./UtilityWorkspace";
 import extra from "./utility.module.css";
 
 const modeChoices = [
@@ -56,7 +56,7 @@ export default function PasswordWorkspace({tip}: {tip: string}) {
   const strength = bits < 40 ? "Low" : bits < 60 ? "Moderate" : bits < 90 ? "High" : "Very high";
   return <UtilityWorkspace tip={tip} settings={<>
     <Modes value={mode} choices={modeChoices} onChange={value => change(() => setMode(value))} />
-    <h2>Options</h2>
+    <UtilitySettingsHeading>Password Options</UtilitySettingsHeading>
     {phrase ? <>
       <label className={styles.field}>Word count
         <input type="number" min={3} max={12} value={words || ""} onChange={e => change(() => setWords(Number(e.target.value)))} />
@@ -83,7 +83,7 @@ export default function PasswordWorkspace({tip}: {tip: string}) {
     </label>
     <div className={styles.toolbar}><button className={`btn-cyan ${styles.primary}`} type="button" onClick={() => void generate()}>Generate</button></div>
     {error && <p role="alert" className={styles.error}>{error}</p>}
-  </>}>
+  </>} className={extra.utilityWorkspace}>
     <h2>{phrase ? "Your passphrase" : "Your password"}</h2>
     {result ? <>
       <div className={extra.passwordValue}>{result.values[0]}</div>

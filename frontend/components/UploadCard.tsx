@@ -41,10 +41,9 @@ export default function UploadCard() {
 
   return (
     <div
-      className="glass-card share-panel-card"
+      className="glass-card share-panel-card share-upload-card"
       style={{
         width: "100%",
-        maxWidth: "420px",
         padding: "clamp(20px, 2.6vh, 28px)",
         display: "flex",
         flexDirection: "column",
@@ -52,7 +51,7 @@ export default function UploadCard() {
         animation: "fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div className="share-card-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <div style={{
             width: 36, height: 36, borderRadius: "10px", background: "var(--teal-light)",

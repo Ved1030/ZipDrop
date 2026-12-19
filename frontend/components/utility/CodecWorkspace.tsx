@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FileUp } from "lucide-react";
 import {
   inputLimit, LIVE_LIMIT, PREVIEW_LIMIT, processCodec, readTextFile,
   type CodecId, type CodecJob, type CodecOptions, type CodecResult,
 } from "@/lib/utility/codec";
-import { Modes, Statistics, styles, Toggle, UtilityWorkspace } from "./UtilityWorkspace";
+import { Modes, Statistics, styles, Toggle, UtilitySettingsHeading, UtilityWorkspace } from "./UtilityWorkspace";
+import ToolUploadArea from "@/components/tool/ToolUploadArea";
 import extra from "./utility.module.css";
+import { formatBytes } from "./files";
 
 const choices: Record<CodecId, readonly (readonly [CodecOptions["mode"], string, string])[]> = {
   "base64-encode":[["text","Text","Encode what you type or paste."],["file","File","Encode the original file bytes."]],
@@ -149,7 +152,7 @@ export default function CodecWorkspace({id, tip}: {id: CodecId; tip: string}) {
 
   const settings = <>
     <Modes value={options.mode} choices={choices[id]} onChange={value => update("mode", value)} />
-    <h2>Options</h2>
+    <UtilitySettingsHeading>{enc64 ? "Encoding Options" : encUrl ? "Encoding Options" : "Decoding Options"}</UtilitySettingsHeading>
     {enc64 && <>
       <Toggle label="URL-safe Base64" checked={options.urlSafe} onChange={value => update("urlSafe", value)} />
       <Toggle label="Break lines every 76 characters" checked={options.wrap} onChange={value => update("wrap", value)} />
@@ -180,23 +183,32 @@ export default function CodecWorkspace({id, tip}: {id: CodecId; tip: string}) {
   </>;
   const inputLabel = dec64 ? "Base64 Input" : id === "url-decode" ? "Encoded Input" : "Input Text";
   const output = result?.text ?? "";
-  return <UtilityWorkspace tip={tip} settings={settings}>
+  return <UtilityWorkspace tip={tip} settings={settings} className={extra.utilityWorkspace}>
     <section className={styles.pane}>
-      {useFile ? <h2>Input file</h2> : <label htmlFor="utility-input">{inputLabel}</label>}
-      <div className={styles.toolbar}>
-        {!useFile && <button type="button" className={button} onClick={() => void paste()}>Paste</button>}
-        <label className={button}>{useFile ? "Choose file" : "Upload .txt"}
-          <input type="file" accept={useFile ? undefined : ".txt,text/plain"} aria-label={useFile ? "Choose file" : "Upload text"}
-            onChange={event => {void upload(event.target.files?.[0]); event.target.value = "";}} />
-        </label>
-        {!useFile && <button type="button" className={button} onClick={() => edit(samples[id])}>Sample text</button>}
-        <button type="button" className={button} onClick={() => {
-          if (useFile) { invalidate(); setFile(undefined); setNotice(""); }
-          else edit("");
-        }}>Clear</button>
-      </div>
-      {useFile ? <p>{file ? `${file.name} · ${file.size.toLocaleString()} bytes` : "Choose a file to encode."}</p>
-        : <textarea id="utility-input" value={input} onChange={event => edit(event.target.value)} spellCheck={false} />}
+      {useFile ? <>
+        <div className={`${extra.dropZone} ${extra.fileDropZone}`}>
+          <ToolUploadArea label="Drag and drop a file" subLabel="Encode the original file bytes."
+            icon={<FileUp size={24} aria-hidden="true"/>} onFileSelect={files => {void upload(files?.[0]);}}
+            maxFileSize={limit} formatBytes={formatBytes}>
+            <button type="button" className="btn-cyan">Choose File</button>
+          </ToolUploadArea>
+        </div>
+        {file && <div className={extra.fileRow}><span><strong>{file.name}</strong> · {formatBytes(file.size)}</span>
+          <button type="button" className={button} onClick={() => {invalidate(); setFile(undefined); setNotice("");}}>Clear</button>
+        </div>}
+      </> : <>
+        <label htmlFor="utility-input">{inputLabel}</label>
+        <div className={styles.toolbar}>
+          <button type="button" className={button} onClick={() => void paste()}>Paste</button>
+          <label className={button}>Upload .txt
+            <input type="file" accept=".txt,text/plain" aria-label="Upload text"
+              onChange={event => {void upload(event.target.files?.[0]); event.target.value = "";}} />
+          </label>
+          <button type="button" className={button} onClick={() => edit(samples[id])}>Sample text</button>
+          <button type="button" className={button} onClick={() => edit("")}>Clear</button>
+        </div>
+        <textarea id="utility-input" value={input} onChange={event => edit(event.target.value)} spellCheck={false} />
+      </>}
     </section>
     <section className={`${styles.result} ${styles.editableResult}`} aria-label="Results">
       <h2>Result</h2>

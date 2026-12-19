@@ -1,18 +1,30 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Settings2 } from "lucide-react";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 import styles from "../text/text.module.css";
 
 export { styles };
 
-export function UtilityWorkspace({ tip, settings, children }: { tip: string; settings: ReactNode; children: ReactNode }) {
+export function UtilitySettingsHeading({ children }: { children: ReactNode }) {
+  return <h2 className={styles.settingsHeading}><Settings2 size={18} aria-hidden="true" />{children}</h2>;
+}
+
+export function UtilityWorkspace({ tip, settings, children, result, className }: {
+  tip: string;
+  settings: ReactNode;
+  children: ReactNode;
+  result?: ReactNode;
+  className?: string;
+}) {
   return <>
-  <div className={styles.workspace}>
+  <div className={`${styles.workspace}${className ? ` ${className}` : ""}`}>
     <section className={`zd-tool-card ${styles.workCard}`}>{children}</section>
     <aside className={`zd-tool-card ${styles.settings}`} aria-label="Tool settings">
       {settings}
     </aside>
+    {result ? <section className={`zd-tool-card ${styles.fullResult}`} aria-label="Results">{result}</section> : null}
   </div>
   <section className="zd-tool-info-row" aria-label="Tool information">
     <ToolInfoBlock title="How it works" items={[tip]} variant="notes" />

@@ -727,15 +727,62 @@ body {
   padding-right: 2px;
 }
 
-/* Keep large share batches contained without stretching the homepage cards. */
+/* Share/receive cards grow with their stateful content and stay equal-height
+   within the desktop row. The previous max-height caused upload details to
+   paint outside the card and over the sections below it. */
 .share-receive-layout {
   align-items: stretch;
 }
 .share-panel-card {
   flex: 1 1 420px;
   min-width: min(100%, 360px);
-  max-height: 720px;
-  min-height: 520px;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  height: auto;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.share-card-header {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.share-card-header > :first-child {
+  min-width: 0;
+}
+.share-card-header > :first-child > :last-child {
+  min-width: 0;
+}
+.share-upload-card .animate-fadeIn {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.share-upload-card .share-file-upload {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.share-upload-card .share-file-upload > .drag-zone {
+  flex: 1 1 280px;
+  min-height: 280px;
+}
+.share-upload-card .file-item,
+.share-upload-card .file-item > span {
+  min-width: 0;
+}
+.share-upload-card .file-item > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.receive-code-grid {
+  max-width: 100%;
+}
+.receive-code-digit {
+  flex-shrink: 1;
 }
 .share-uploaded-list,
 .share-received-list {
@@ -1515,7 +1562,18 @@ body {
     min-width: 0;
     min-height: 0;
     max-height: none;
+    max-width: none;
+    width: 100%;
+    height: auto;
     flex-basis: auto;
+  }
+  .share-upload-card .animate-fadeIn,
+  .share-upload-card .share-file-upload {
+    flex: 0 1 auto;
+  }
+  .share-upload-card .share-file-upload > .drag-zone {
+    flex: 0 1 auto;
+    min-height: 230px;
   }
   .share-uploaded-list,
   .share-received-list {
@@ -3038,6 +3096,46 @@ body {
 .zd-tool-settings .neon-textarea {
   padding: 10px 12px;
   font-size: 13px;
+}
+
+/* Compress WEBP keeps its mode, quality and advanced controls as distinct
+   settings groups. Scope these spacing rules to this page so other tools keep
+   their existing control rhythm. */
+.zd-tool-shell--compress-webp .zd-tool-control-card {
+  padding: 24px;
+}
+.zd-tool-shell--compress-webp .zd-tool-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.zd-tool-shell--compress-webp .zd-webp-settings-section {
+  min-width: 0;
+}
+.zd-tool-shell--compress-webp .zd-webp-settings-section .zd-tool-options-title {
+  margin-bottom: 14px;
+}
+.zd-tool-shell--compress-webp .zd-webp-settings-section .zd-tool-options-grid {
+  gap: 12px 16px;
+}
+.zd-tool-shell--compress-webp .zd-webp-radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zd-tool-shell--compress-webp .zd-tool-action {
+  margin-top: 24px;
+}
+
+@media (max-width: 959px) {
+  .zd-tool-shell--compress-webp .zd-tool-settings {
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .zd-tool-shell--compress-webp .zd-tool-control-card {
+    padding: 16px;
+  }
 }
 
 @media (min-width: 640px) {

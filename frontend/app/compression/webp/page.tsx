@@ -190,15 +190,14 @@ export default function CompressWebpPage() {
 
   const controls = (
     <>
-      <div>
+      <div className="zd-webp-settings-section">
         <div className="zd-tool-options-title">
           <Settings size={17} />
           <h2>Compression Mode</h2>
         </div>
         <div className="zd-tool-options-grid">
           <div className="zd-tool-option-full">
-            <span className="zd-tool-option-label">Compression Mode</span>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <div className="zd-webp-radio-list">
               {modeOptions.map((opt) => (
                 <label
                   key={opt.value}
@@ -234,7 +233,7 @@ export default function CompressWebpPage() {
         </div>
       </div>
       {mode === "lossy" && (
-        <div>
+        <div className="zd-webp-settings-section">
           <div className="zd-tool-options-title">
             <Settings size={17} />
             <h2>Quality Settings</h2>
@@ -242,7 +241,7 @@ export default function CompressWebpPage() {
           <div className="zd-tool-options-grid">
             <div className="zd-tool-option-full">
               <span className="zd-tool-option-label">Quality Preset</span>
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              <div className="zd-webp-radio-list">
                 {qualityOptions.map((opt) => (
                   <label
                     key={opt.value}
@@ -301,7 +300,7 @@ export default function CompressWebpPage() {
           </div>
         </div>
       )}
-      <div>
+      <div className="zd-webp-settings-section">
         <div className="zd-tool-options-title">
           <Settings size={17} />
           <h2>Advanced Options</h2>

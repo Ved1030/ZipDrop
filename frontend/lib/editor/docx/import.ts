@@ -179,7 +179,8 @@ export function importDocx(bytes:Uint8Array):NativeImport {
     for(const e of children(el)){check();const name=e.localName,location=origin(e,part);
       if(name==="r"){
         const pr=child(e,"rPr"),runStyle=style(val(pr,"rStyle")||defaultR),props={...inherited,...runStyle.r,...runProps(pr)},marks=[...marksFor(props),...extra,{type:"ooxmlRun",attrs:{originId:location,properties:props}}];
-        output.push(...inlineNodes(e,part,props,marks.filter(m=>m.type!=="ooxmlRun")) .map(n=>n.type==="text"?{...n,marks:[...(n.marks||[]),{type:"ooxmlRun",attrs:{originId:location,properties:props}}]}:n));supported("runs");
+        const runMark={type:"ooxmlRun",attrs:{originId:location,properties:props}};
+        output.push(...inlineNodes(e,part,props,marks.filter(m=>m.type!=="ooxmlRun")) .map(n=>n.type==="text"?textNode(n.text||"",[...(n.marks||[]),runMark]):n));supported("runs");
       }else if(name==="t"||name==="delText"){
         if(name==="delText")continue;
         const text=e.textContent||"";if(text)output.push(textNode(text,extra.length?extra:marksFor(inherited)));

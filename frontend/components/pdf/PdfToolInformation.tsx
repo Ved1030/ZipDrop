@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { FAQAccordion } from "@/components/FAQ";
 import { PDF_TOOL_CONTENT } from "@/data/pdfToolContent";
 import { SITE_URL } from "@/lib/site";
+import ToolSeoSections from "@/components/seo/ToolSeoSections";
 
 export default function PdfToolInformation({ path }: { path: string }) {
  const c = PDF_TOOL_CONTENT[path], slug = path.split("/").pop()!;
@@ -25,27 +25,23 @@ export default function PdfToolInformation({ path }: { path: string }) {
  }];
  return <section className="zd-tool-shell" aria-label={c.h1 + " guide"} data-pdf-guide={slug}>
   <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c") }} />
-  <div className="zd-tool-container" style={{ display: "grid", gap: 24 }}>
-   <section className="glass-card" aria-labelledby={slug + "-how"} style={{ padding: 24 }}>
-    <h2 id={slug + "-how"} style={{ fontSize: 22, margin: "0 0 16px" }}>How to use {c.h1}</h2>
-    <ol style={{ margin: 0, paddingLeft: 22, color: "var(--text-secondary)", lineHeight: 1.8 }}>{c.steps.map(step => <li key={step}>{step}</li>)}</ol>
-    <p style={{ color: "var(--text-secondary)", lineHeight: 1.7, marginBottom: 0 }}><strong>Useful for:</strong> {c.usecase}</p>
-   </section>
-   <section className="glass-card" aria-labelledby={slug + "-formats"} style={{ padding: 24 }}>
-    <h2 id={slug + "-formats"} style={{ fontSize: 22, margin: "0 0 16px" }}>Supported formats and important limitations</h2>
-    <p style={{ color: "var(--text-secondary)", lineHeight: 1.7 }}><strong>Input:</strong> {c.input}. <strong>Output:</strong> {c.output}.</p>
-    <p style={{ color: "var(--text-secondary)", lineHeight: 1.7 }}><strong>Available controls:</strong> {c.settings}</p>
-    <p style={{ color: "var(--text-secondary)", lineHeight: 1.7 }}>{c.limitations}</p>
-    <p style={{ color: "var(--text-secondary)", lineHeight: 1.7 }}>{c.processing} <Link href="/privacy-policy" style={{ color: "var(--primary-teal)" }}>Read about file handling.</Link></p>
-   </section>
-   <section className="glass-card" aria-labelledby={slug + "-faq-heading"} style={{ padding: 24 }}>
-    <h2 id={slug + "-faq-heading"} style={{ fontSize: 22, margin: "0 0 18px" }}>Frequently asked questions</h2>
-    <FAQAccordion idPrefix={slug + "-pdf-faq"} items={c.faqs.map(([question, answer]) => ({ question, answer }))} />
-   </section>
-   <section className="glass-card" aria-labelledby={slug + "-related"} style={{ padding: 24 }}>
-    <h2 id={slug + "-related"} style={{ fontSize: 22, margin: "0 0 18px" }}>Related tools and guides</h2>
-    <nav aria-label={c.h1 + " related resources"} style={{ display: "flex", flexWrap: "wrap", gap: "14px 22px" }}>{c.links.map(([label, href]) => <Link href={href} key={href} style={{ color: "var(--primary-teal)", fontWeight: 600 }}>{label}</Link>)}</nav>
-   </section>
+  <div className="zd-tool-container">
+   <ToolSeoSections
+    slug={slug}
+    howTitle={`How to use ${c.h1}`}
+    steps={c.steps}
+    usecase={c.usecase}
+    detailsTitle="Supported formats and important limitations"
+    input={c.input}
+    output={c.output}
+    settings={c.settings}
+    limitations={c.limitations}
+    processing={<>{c.processing} <Link href="/privacy-policy">Read about file handling.</Link></>}
+    faqs={c.faqs}
+    links={c.links}
+    relatedTitle="Related tools and guides"
+    faqIdPrefix={`${slug}-pdf-faq`}
+   />
   </div>
  </section>;
 }

@@ -58,7 +58,7 @@ export default async function UtilityToolPage({params}: Props) {
     {id !== "qr-generator" && <UnifiedToolHeader backHref={utilityRoot} backLabel="Utility Tools" icon={<Icon size={22} />}
       title={title} description={description} relatedLinks={[...relatedLinks, {href:utilityRoot,label:"All utility tools"}]} />}
     {id === "password-generator" ? <PasswordWorkspace tip={tip} />
-      : id === "qr-generator" ? <QrWorkspace title={title} description={description} relatedLinks={[...relatedLinks, {href:utilityRoot,label:"All utility tools"}]} />
+      : id === "qr-generator" ? <QrWorkspace title={title} description={description} />
       : id === "file-hash" || id === "file-type-detector" || id === "metadata-viewer"
         ? <FileWorkspace id={id==="file-type-detector"?"file-type":id==="metadata-viewer"?"metadata":id} tip={tip} />
         : <CodecWorkspace id={id} tip={tip} />}

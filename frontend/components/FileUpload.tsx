@@ -328,7 +328,7 @@ export default function FileUpload() {
   const directReceiverStateLabel = (state: P2PReceiverSummary["state"]) => ({ queued: "Waiting for capacity", connecting: "Connecting", transferring: "Transferring", completed: "Completed", disconnected: "Disconnected" }[state]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+    <div className="share-file-upload" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       <input ref={inputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFileInputChange} />
       <input {...folderInputAttributes} ref={setFolderInputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFolderInputChange} />
       <div className={`drag-zone ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={openSelectionMenu} style={{ cursor: "pointer", position: "relative" }}>

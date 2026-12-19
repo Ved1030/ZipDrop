@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, BarChart3, ClipboardPaste, Clock3, Copy, Download, Eraser, FileText, FlaskConical, Hash, MessageSquare, Settings2, Type, Upload } from "lucide-react";
 import type { TextTool } from "../../config/textTools";
 import { limits, PREVIEW_LIMIT, REGEX_TIMEOUT_MS } from "../../lib/text/limits";
 import { defaults, type DiffRow, type Options, type Result } from "../../lib/text/types";
@@ -15,6 +16,15 @@ const formatSize = (size: number) => size >= 1_000_000 ? `${size / 1_000_000} MB
 const sample = "The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs.";
 const lineSample = "item10\nbanana\nitem2\napple\nbanana";
 const privateFields = new Set(["search", "replacement", "rules", "prefix", "suffix", "delimiter", "separator", "locale"]);
+
+function metricIcon(name: string) {
+  if (name.toLowerCase().includes("word")) return <Type size={17} aria-hidden="true" />;
+  if (name.toLowerCase().includes("character") || name.toLowerCase().includes("letter")) return <Hash size={17} aria-hidden="true" />;
+  if (name.toLowerCase().includes("sentence")) return <MessageSquare size={17} aria-hidden="true" />;
+  if (name.toLowerCase().includes("reading") || name.toLowerCase().includes("speaking")) return <Clock3 size={17} aria-hidden="true" />;
+  if (name.toLowerCase().includes("paragraph")) return <FileText size={17} aria-hidden="true" />;
+  return <BarChart3 size={17} aria-hidden="true" />;
+}
 
 function inputSummary(value: string) {
   if (value.length > PREVIEW_LIMIT) return "";
@@ -182,14 +192,14 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
   };
   const input = (side: number,label: string) => (
     <section className={styles.pane}>
-      <label htmlFor={`text-input-${side}`}>{label}</label>
+      <label className={styles.inputHeading} htmlFor={`text-input-${side}`}><FileText size={18} aria-hidden="true" />{label}</label>
       <div className={styles.toolbar}>
-        <button type="button" className={button} onClick={()=>void paste(side)}>Paste</button>
-        <label className={button}>Upload .txt<input type="file" accept=".txt,text/plain"
+        <button type="button" className={button} onClick={()=>void paste(side)}><ClipboardPaste size={15} aria-hidden="true" />Paste</button>
+        <label className={button}><Upload size={15} aria-hidden="true" />Upload .txt<input type="file" accept=".txt,text/plain"
           aria-label={`Upload ${label.toLowerCase()} text`} onChange={(e)=>{void read(side,e.target.files?.[0]);e.target.value="";}} /></label>
         <button type="button" className={button} onClick={()=>edit(compare ? side ? "The quick red fox.\nA changed line." : "The quick brown fox.\nAn original line."
-          : counting ? sample : search ? "the cat sat on the cat mat" : lineSample,side)}>Sample text</button>
-        <button type="button" className={button} onClick={()=>edit("",side)}>Clear</button>
+          : counting ? sample : search ? "the cat sat on the cat mat" : lineSample,side)}><FlaskConical size={15} aria-hidden="true" />Sample Text</button>
+        <button type="button" className={button} onClick={()=>edit("",side)}><Eraser size={15} aria-hidden="true" />Clear</button>
       </div>
       <textarea id={`text-input-${side}`} spellCheck={false} value={side ? modified : text}
         onChange={(e)=>edit(e.target.value,side)} placeholder="Enter text here…" />
@@ -235,9 +245,9 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
     </pre>{text.length>PREVIEW_LIMIT && <p>Preview shows the first 24,000 UTF-16 units.</p>}</section>;
   };
   const outputTools = result && <div className={styles.toolbar}>
-    {(!counting || size.large) && <button type="button" className={button} onClick={()=>void copy()}>Copy {compare ? "unified diff" : "result"}</button>}
-    <button type="button" className={button} onClick={download}>Download {compare ? ".diff" : ".txt"}</button>
-    {!compare && !counting && <button type="button" className={button} onClick={()=>edit(result.output,0)}>Use result as input</button>}
+    {(!counting || size.large) && <button type="button" className={button} onClick={()=>void copy()}><Copy size={15} aria-hidden="true" />Copy {compare ? "unified diff" : "result"}</button>}
+    <button type="button" className={button} onClick={download}><Download size={15} aria-hidden="true" />Download {compare ? ".diff" : ".txt"}</button>
+    {!compare && !counting && <button type="button" className={button} onClick={()=>edit(result.output,0)}><ArrowLeftRight size={15} aria-hidden="true" />Use result as input</button>}
   </div>;
   const stats = Object.entries(result?.stats ?? {});
   const primaryStats = tool.id === "character-counter"
@@ -247,42 +257,43 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
     : stats.slice(0,3);
   const secondaryStats = stats.filter(([name]) => !primaryStats.some(([primary]) => primary === name));
   const statCards = (entries: typeof stats) => <div className={styles.stats}>{entries.map(([name,value]) =>
-    <div key={name}><strong>{value}</strong><span>{name}</span></div>)}</div>;
+    <div key={name}><span className={styles.statIcon}>{metricIcon(name)}</span><strong>{value}</strong><span>{name}</span></div>)}</div>;
+  const resultContent = <>
+    <h2 className={styles.resultHeading}><BarChart3 size={18} aria-hidden="true" />{compare ? "Differences" : "Result"}</h2>
+    {!counting && !compare && <><textarea aria-label="Output" readOnly value={result?.output.slice(0,PREVIEW_LIMIT) ?? ""} />
+      {(result?.output.length ?? 0)>PREVIEW_LIMIT && <p>Preview shows the first 24,000 UTF-16 units. Copy or download the full result.</p>}</>}
+    {result && (counting ? <>{statCards(primaryStats)}
+      {secondaryStats.length > 0 && <details className={styles.secondaryStats}><summary>More statistics</summary>{statCards(secondaryStats)}</details>}
+    </> : <dl className={styles.inlineStats}>{stats.map(([name,value]) =>
+      <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>)}
+    {tool.id==="word-counter" && options.goal>0 && <progress aria-label="Word goal" max={options.goal} value={Number(result?.stats.Words ?? 0)} />}
+    {search && searchPreview()}
+    {compare && result && <><div className={styles.toolbar}>
+      <button className={button} type="button" onClick={()=>navigate(-1)} disabled={!differences.length}>Previous difference</button>
+      <button className={button} type="button" onClick={()=>navigate(1)} disabled={!differences.length}>Next difference</button>
+      <span>{differences.length ? `${difference+1} of ${differences.length}` : "No differences"}</span>
+    </div>{view.slice(page*100,page*100+100).map(({row,index})=><DiffLine key={index} row={row}
+      side={layout==="side"} granularity={options.granularity} current={differences[difference]===index} />)}
+    {view.length>100 && <div className={styles.toolbar}>
+      <button type="button" className={button} disabled={!page} onClick={()=>setPage(page-1)}>Previous page</button>
+      <span>Page {page+1} / {Math.ceil(view.length/100)}</span>
+      <button type="button" className={button} disabled={(page+1)*100>=view.length} onClick={()=>setPage(page+1)}>Next page</button>
+    </div>}</>}
+    {result?.detail?.map((line,index)=><p key={index}><mark>{line}</mark></p>)}
+    {!!result?.frequencies?.length && <table className={styles.frequency}><caption>Up to 50 most frequent items</caption><thead><tr><th>Item</th><th>Count</th><th>Density</th></tr></thead>
+      <tbody>{result.frequencies.map(({value,count,density})=><tr key={value}><td>{value.trim()?value:JSON.stringify(value)}</td><td>{count}</td><td>{density}%</td></tr>)}</tbody></table>}
+    {result?.warning && <p role="status">{result.warning}</p>}
+    {outputTools}
+  </>;
   return <>
-  <div className={styles.workspace}>
+  <div className={`${styles.workspace} ${styles.textWorkspace}`}>
     <section className={`zd-tool-card ${styles.workCard}`}>
       <div className={compare ? styles.compareInputs : styles.single}>{input(0,compare ? "Original" : "Input Text")}{compare && input(1,"Changed")}</div>
       {compare && <div className={styles.toolbar}>
-        <button type="button" className={button} onClick={()=>{edit(modified,0);edit(text,1);}}>Swap inputs</button>
-        <button type="button" className={button} onClick={()=>{edit("",0);edit("",1);}}>Clear both</button>
+        <button type="button" className={button} onClick={()=>{edit(modified,0);edit(text,1);}}><ArrowLeftRight size={15} aria-hidden="true" />Swap inputs</button>
+        <button type="button" className={button} onClick={()=>{edit("",0);edit("",1);}}><Eraser size={15} aria-hidden="true" />Clear both</button>
       </div>}
-      <section className={`${styles.result}${!counting && !compare ? ` ${styles.editableResult}` : ""}`} aria-label="Results">
-        <h2>{compare ? "Differences" : "Result"}</h2>
-        {!counting && !compare && <><textarea aria-label="Output" readOnly value={result?.output.slice(0,PREVIEW_LIMIT) ?? ""} />
-          {(result?.output.length ?? 0)>PREVIEW_LIMIT && <p>Preview shows the first 24,000 UTF-16 units. Copy or download the full result.</p>}</>}
-        {result && (counting ? <>{statCards(primaryStats)}
-          {secondaryStats.length > 0 && <details className={styles.secondaryStats}><summary>More statistics</summary>{statCards(secondaryStats)}</details>}
-        </> : <dl className={styles.inlineStats}>{stats.map(([name,value]) =>
-          <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>)}
-        {tool.id==="word-counter" && options.goal>0 && <progress aria-label="Word goal" max={options.goal} value={Number(result?.stats.Words ?? 0)} />}
-        {search && searchPreview()}
-        {compare && result && <><div className={styles.toolbar}>
-          <button className={button} type="button" onClick={()=>navigate(-1)} disabled={!differences.length}>Previous difference</button>
-          <button className={button} type="button" onClick={()=>navigate(1)} disabled={!differences.length}>Next difference</button>
-          <span>{differences.length ? `${difference+1} of ${differences.length}` : "No differences"}</span>
-        </div>{view.slice(page*100,page*100+100).map(({row,index})=><DiffLine key={index} row={row}
-          side={layout==="side"} granularity={options.granularity} current={differences[difference]===index} />)}
-        {view.length>100 && <div className={styles.toolbar}>
-          <button type="button" className={button} disabled={!page} onClick={()=>setPage(page-1)}>Previous page</button>
-          <span>Page {page+1} / {Math.ceil(view.length/100)}</span>
-          <button type="button" className={button} disabled={(page+1)*100>=view.length} onClick={()=>setPage(page+1)}>Next page</button>
-        </div>}</>}
-        {result?.detail?.map((line,index)=><p key={index}><mark>{line}</mark></p>)}
-        {!!result?.frequencies?.length && <table className={styles.frequency}><caption>Up to 50 most frequent items</caption><thead><tr><th>Item</th><th>Count</th><th>Density</th></tr></thead>
-          <tbody>{result.frequencies.map(({value,count,density})=><tr key={value}><td>{value.trim()?value:JSON.stringify(value)}</td><td>{count}</td><td>{density}%</td></tr>)}</tbody></table>}
-        {result?.warning && <p role="status">{result.warning}</p>}
-        {outputTools}
-      </section>
+      {!counting && <section className={`${styles.result}${!compare ? ` ${styles.editableResult}` : ""}`} aria-label="Results">{resultContent}</section>}
     </section>
     <aside className={`zd-tool-card ${styles.settings}`} aria-label="Tool settings">
       {mode && <fieldset className={styles.modeGroup}>
@@ -295,7 +306,7 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
       </fieldset>}
       {visibleModes && fields[tool.id].filter(([key])=>key === mode?.key).map(([key,label,values])=>
         setting([key, tool.id === "case-converter" ? "More cases" : label, values]))}
-      <h2>{search ? "Find and replace" : "Options"}</h2>
+      <h2 className={styles.settingsHeading}><Settings2 size={18} aria-hidden="true" />{search ? "Find and replace" : "Options"}</h2>
       {tool.id==="character-counter" && <label className={styles.field}>Limit preset
         <select value={[280,160,60].includes(options.limit) ? String(options.limit) : ""}
           onChange={(event)=>update("limit",Number(event.target.value))}>
@@ -320,7 +331,7 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
           && (key !== mode?.key || (!visibleModes && (choices?.length ?? 0) > mode.cards.length)))
           .map((field)=>setting(field[0] === mode?.key ? [field[0],"All modes",field[2]] : field))}
         {!compare && !search && !counting && setting(["eol","Output line endings",["LF","CRLF"]])}
-        <button className={button} type="button" onClick={()=>{setOptions({...baseOptions.current});setLayout("side");}}>Reset settings</button>
+        <button className={button} type="button" onClick={()=>{setOptions({...baseOptions.current});setLayout("side");}}><Eraser size={15} aria-hidden="true" />Reset settings</button>
       </details>
       <p>Up to {formatSize(limit.bytes)}{compare ? " per side" : ""}. {size.large ? "Large input. Select Run to process." : "Updates as you type."}</p>
       <div className={styles.toolbar}>
@@ -348,6 +359,7 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
       {error && <p role="alert" className={styles.error}>{error}</p>}
     </aside>
   </div>
+  {counting && <section className={`zd-tool-card ${styles.countResults}`} aria-label="Live statistics">{resultContent}</section>}
   <section className="zd-tool-info-row" aria-label="Tool information">
     <ToolInfoBlock title="How it works" items={[tool.tip]} variant="notes" />
     <ToolInfoBlock title="Privacy & Security" items={["Text is processed locally in your browser.", "Your text is never uploaded to ZipDrop servers.", "No server-side text storage is required."]} variant="privacy" />

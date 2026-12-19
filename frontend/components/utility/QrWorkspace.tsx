@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import {AppWindow, AudioLines, CalendarDays, Check, Contact, Copy, Download, Eye, Facebook, File as FileIcon, FileText, Globe, ImageIcon, Instagram, Link2, Mail, MessageCircle, QrCode, RotateCcw, Search, SlidersHorizontal, Smartphone, Star, Type, Upload, Video, Wifi} from "lucide-react";
 import {defaultQrSettings,generateQr,QR_LIMIT,type QrInput,type QrSettings,type UrlMode} from "@/lib/utility/qr";
 import {MAX_SHARE_BYTES} from "@/lib/sharePolicy";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
+import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import {downloadBlob} from "./files";
 import {styles,Toggle} from "./UtilityWorkspace";
 import ui from "./qrWorkspace.module.css";
@@ -106,7 +106,7 @@ function StyleSample({shape,corner=false}:{shape:Design["pattern"]|"dot";corner?
   </svg>;
 }
 
-export default function QrWorkspace({title,description,relatedLinks}:{title:string;description:string;relatedLinks:Array<{href:string;label:string}>}){
+export default function QrWorkspace({title,description}:{title:string;description:string}){
 
   const [mode,setMode]=useState<Mode>("website");
   const [query,setQuery]=useState("");
@@ -300,10 +300,7 @@ export default function QrWorkspace({title,description,relatedLinks}:{title:stri
   const contentFields=fields[mode] ?? [["url","URL","url"]];
   const primaryPatterns=["square","rounded","dots","extra-rounded"] as const;
   return <>
-    <nav className={ui.links} aria-label="Related tools">
-      <span aria-current="page">{title}</span>
-      {relatedLinks.map(link=><Link key={link.href} href={link.href}>{link.label}</Link>)}
-    </nav>
+    <UnifiedToolHeader backHref="/utility-tools" backLabel="Utility Tools" icon={<QrCode size={22} aria-hidden="true"/>} title={title} description={description}/>
     <div className={ui.workspace}>
       <section className={`zd-tool-card ${ui.panel}`} aria-labelledby="qr-workspace">
         <header className={ui.identity}>
@@ -361,7 +358,7 @@ export default function QrWorkspace({title,description,relatedLinks}:{title:stri
 
       </section>
       <aside className={`zd-tool-card ${ui.panel}`} aria-labelledby="qr-design">
-        <h2 id="qr-design" className={ui.panelTitle}>Customize &amp; Generate</h2>
+        <h2 id="qr-design" className={ui.panelTitle}><SlidersHorizontal size={18} aria-hidden="true" />Customize &amp; Generate</h2>
         <div className={ui.switcher} role="group" aria-label="QR workspace view">
           <button type="button" aria-pressed={view==="customize"} onClick={()=>selectView("customize")}><SlidersHorizontal size={15} aria-hidden="true"/> Customize</button>
           <button type="button" aria-pressed={view==="preview"} onClick={()=>selectView("preview")}><Eye size={15} aria-hidden="true"/> Preview</button>

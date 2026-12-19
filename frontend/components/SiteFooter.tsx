@@ -45,8 +45,6 @@ export default function SiteFooter({ showOnEditorLanding = false }: { showOnEdit
 
   return (
     <footer className="zd-site-footer">
-      <span className="zd-footer-decoration zd-footer-decoration--teal" aria-hidden="true" />
-      <span className="zd-footer-decoration zd-footer-decoration--blue" aria-hidden="true" />
       <div className="zd-footer-inner">
         <div className="zd-footer-grid">
           <section className="zd-footer-brand" aria-label="ZipDrop information">
@@ -113,38 +111,13 @@ export default function SiteFooter({ showOnEditorLanding = false }: { showOnEdit
       <style jsx global>{`
         .zd-site-footer {
           position: relative;
-          isolation: isolate;
-          overflow: hidden;
           margin-top: auto;
           border-top: 1px solid rgba(7, 140, 145, 0.14);
-          background: linear-gradient(135deg, #f8fcfc 0%, #eef9f8 100%);
+          background: transparent;
           color: var(--text-primary);
-        }
-        .zd-footer-decoration {
-          position: absolute;
-          z-index: 0;
-          pointer-events: none;
-          border-radius: 999px;
-          filter: blur(52px);
-          opacity: .52;
-        }
-        .zd-footer-decoration--teal {
-          width: 360px;
-          height: 210px;
-          top: -110px;
-          left: 8%;
-          background: rgba(115, 221, 214, .48);
-        }
-        .zd-footer-decoration--blue {
-          width: 430px;
-          height: 230px;
-          right: 4%;
-          bottom: -150px;
-          background: rgba(168, 213, 239, .42);
         }
         .zd-footer-inner {
           position: relative;
-          z-index: 10;
           width: min(1280px, calc(100% - 48px));
           margin: 0 auto;
           padding: 56px 0 28px;

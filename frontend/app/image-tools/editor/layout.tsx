@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
-import { toolMetadata } from "@/lib/seo";
+import { mediaToolMetadata } from "@/lib/mediaToolMetadata";
+import MediaToolInformation from "@/components/seo/MediaToolInformation";
 
-export const metadata: Metadata = toolMetadata({
-  title: "Image Editor Online – Crop, Resize & Annotate",
-  description: "Edit PNG, JPEG and WEBP images in your browser. Crop, resize, adjust, filter and annotate images without installing software or an account.",
-  path: "/image-tools/editor",
-  keywords: ["online image editor", "free image editor", "crop resize image online", "photo editor browser"],
-});
+export const metadata = mediaToolMetadata("/image-tools/editor");
 
-export default function ImageEditorLayout({ children }: { children: React.ReactNode }) { return children; }
+export default function Layout({ children }: { children: React.ReactNode }) {
+ return <>{children}<MediaToolInformation path="/image-tools/editor" /></>;
+}

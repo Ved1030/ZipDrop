@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Image, Download, Check, X, Loader2, AlertCircle, FileText, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -19,7 +21,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "PNG to PDF";
-const TOOL_DESCRIPTION = "Convert PNG images to PDF documents";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".png";
 const FILE_TYPE_LABEL = "PNG image";
@@ -154,8 +156,8 @@ export default function PngToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["png-to-pdf"].h1}
+      description={CONVERSION_WORKSPACE_COPY["png-to-pdf"].intro}
     />
   );
 
@@ -278,17 +280,7 @@ export default function PngToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "Preserves PNG transparency in PDF",
-        "Image is fitted to page with selected margins",
-        "For multiple images, use <strong>Images to PDF</strong> tool",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["png-to-pdf"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -334,7 +326,7 @@ export default function PngToPdfPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["png-to-pdf"].privacy} variant="privacy" />}
       />
     </>
   );

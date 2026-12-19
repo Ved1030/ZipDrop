@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import EditorPageClient from "./EditorPageClient";
 import { SITE_URL } from "@/lib/site";
 import EditorLanding from '@/components/editor/EditorLanding';
+import { EDITOR_DIRECTORY } from '@/data/editorContent';
+import { editorLandingMetadata } from '@/lib/editorLandingMetadata';
 
 type EditorSearchParams = {
   type?: string | string[];
@@ -21,9 +23,10 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<EditorSearchParams>;
 }): Promise<Metadata> {
-  if (isPrivateShareView(await searchParams)) {
+  const params = await searchParams;
+  if (isPrivateShareView(params) || params.type || params.filename) {
     return {
-      title: "Open Shared Document",
+      title: { absolute: "ZipDrop Document Editor" },
       robots: {
         index: false,
         follow: false,
@@ -41,7 +44,7 @@ export async function generateMetadata({
     };
   }
 
-  return {};
+  return editorLandingMetadata(EDITOR_DIRECTORY.title, EDITOR_DIRECTORY.description, "/editor");
 }
 
 export default async function EditorPage({searchParams}:{searchParams:Promise<EditorSearchParams>}) {

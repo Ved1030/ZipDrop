@@ -4,12 +4,13 @@ import { Wrench } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
-import ToolSeoContent from "@/components/seo/ToolSeoContent";
+import TextUtilityToolInformation from "@/components/seo/TextUtilityToolInformation";
 import CodecWorkspace from "@/components/utility/CodecWorkspace";
 import PasswordWorkspace from "@/components/utility/PasswordWorkspace";
 import { getRegisteredTool } from "@/config/toolRegistry";
 import { utilityRecommendations, utilityRoot, utilityTools } from "@/config/utilityTools";
 import { toolMetadata } from "@/lib/seo";
+import { getTextUtilityContent } from "@/data/textUtilityToolContent";
 const FileWorkspace = dynamic(() => import("@/components/utility/FileWorkspace"));
 const QrWorkspace = dynamic(() => import("@/components/utility/QrWorkspace"));
 
@@ -28,6 +29,8 @@ function getUtility(slug: string) {
 export async function generateMetadata({params}: Props) {
   const { slug } = await params;
   const tool = getUtility(slug);
+  const content = getTextUtilityContent(tool.href);
+  if (content) return toolMetadata({title: content.title, description: content.description, path: content.path});
   const metadata: Record<string, {title: string; description: string}> = {
     "qr-generator": {title:"Free QR Code Generator with Logo – No Sign-up", description:"Create QR codes for websites, text, Wi-Fi, contacts and events. Add a logo, customize the design, and download PNG or SVG files free."},
     "password-generator": {title:"Strong Password Generator – Free Online", description:"Generate strong random passwords or passphrases online. Choose length and character types, then copy the result without creating an account."},
@@ -51,17 +54,6 @@ export default async function UtilityToolPage({params}: Props) {
     const related = getRegisteredTool(relatedId);
     return related ? [{href:related.href,label:related.name}] : [];
   });
-  const seoIntro = `${description} Use the controls on this page to complete the task and review the result before downloading it.`;
-  const howTo = [
-    id.startsWith("file-") || id === "metadata-viewer" ? "Choose a file and review the available options." : "Enter text, a URL or the values required by the selected tool.",
-    "Run the tool and review the generated result.",
-    "Copy or download the result when it is ready.",
-  ];
-  const faqs = [
-    {question:`What does ${title} do?`, answer:description},
-    {question:"Do I need an account?", answer:"No account is required to use this tool."},
-    {question:"Can I review the result before downloading it?", answer:"Yes. Review the result shown by the tool before copying or downloading it."},
-  ];
   return <><Navbar /><main className="zd-tool-shell"><div className="zd-tool-container">
     {id !== "qr-generator" && <UnifiedToolHeader backHref={utilityRoot} backLabel="Utility Tools" icon={<Icon size={22} />}
       title={title} description={description} relatedLinks={[...relatedLinks, {href:utilityRoot,label:"All utility tools"}]} />}
@@ -71,7 +63,6 @@ export default async function UtilityToolPage({params}: Props) {
         ? <FileWorkspace id={id==="file-type-detector"?"file-type":id==="metadata-viewer"?"metadata":id} tip={tip} />
         : <CodecWorkspace id={id} tip={tip} />}
     <RecommendedTools toolId={id} limit={8} />
-    <ToolSeoContent content={{name:title,path:utilityTools.find(tool=>tool.id===id)!.href,intro:seoIntro,applicationCategory:"UtilitiesApplication",
-      category:"Utility Tools",features:[description],howTo,faqs,privacy:"Review the result before downloading it.",links:relatedLinks}} />
+    <TextUtilityToolInformation path={utilityTools.find(tool=>tool.id===id)!.href} />
   </div></main></>;
 }

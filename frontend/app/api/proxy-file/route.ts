@@ -52,7 +52,9 @@ export async function GET(req: NextRequest) {
     headers.set("Content-Type", contentType);
     headers.set("Content-Disposition", `inline; filename="${filename}"`);
     if (contentLength) headers.set("Content-Length", contentLength);
-    headers.set("Cache-Control", "private, max-age=3600");
+    // Proxy responses can contain user-selected files. Avoid shared or
+    // browser caching of a private file response.
+    headers.set("Cache-Control", "private, no-store");
     headers.set("Access-Control-Allow-Origin", "*");
 
     return new NextResponse(arrayBuffer, { headers });
@@ -83,6 +85,7 @@ export async function HEAD(req: NextRequest) {
     const headers = new Headers();
     headers.set("Content-Type", response.headers.get("content-type") || "application/octet-stream");
     headers.set("Content-Length", response.headers.get("content-length") || "0");
+    headers.set("Cache-Control", "private, no-store");
     headers.set("Access-Control-Allow-Origin", "*");
 
     return new NextResponse(null, { headers });

@@ -17,6 +17,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/terms",
     "/blog",
     "/editor",
+    "/pdf-editor",
+    "/word-editor",
     "/pdf-tools",
     "/document-tools",
     "/image-tools",

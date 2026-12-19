@@ -19,7 +19,7 @@ import { type CompressionResult, compressPng } from "../../../utils/api";
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 const TOOL_NAME = "Compress PNG";
-const TOOL_DESCRIPTION = "Reduce PNG file size with lossless or optimized compression";
+const TOOL_DESCRIPTION = "Optimize a PNG using the available lossless path or an optimized mode that can reduce its colour palette.";
 const CATEGORY = "COMPRESSION TOOLS";
 const ACCEPT = ".png";
 const FILE_TYPE_LABEL = "PNG image";
@@ -123,7 +123,7 @@ export default function CompressPngPage() {
   };
 
   const modeOptions = [
-    { value: "lossless", label: "Lossless", description: "Preserves pixel data exactly — guaranteed identical output (uses oxipng when available)" },
+    { value: "lossless", label: "Lossless", description: "Encoding optimization intended to preserve image samples (uses oxipng when available)" },
     { value: "optimized", label: "Optimized", description: "Allows palette optimization — may reduce colors but smaller files" },
   ];
 
@@ -256,47 +256,15 @@ export default function CompressPngPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Notes"
-        items={[
-          "Transparency and alpha channel are always preserved",
-          "Lossless mode guarantees pixel-perfect output",
-          "Optimized mode may reduce color palette (256 colors max) for smaller files",
-          "oxipng provides better lossless compression when available on server",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Compression Modes"
-        items={[
-          "Lossless: Preserves exact pixel data — identical output",
-          "Optimized: May reduce colors for smaller files",
-          "oxipng: Provides better lossless compression when available",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Compression Notes"
-        items={[
-          "Transparency and alpha channel are always preserved",
-          "Lossless mode guarantees pixel-perfect output",
-          "Optimized mode may reduce color palette (256 colors max) for smaller files",
-          "oxipng provides better lossless compression when available on server",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = <ToolInfoBlock title="How it works" items={["Upload one PNG within the 50 MB limit.","Choose Lossless or Optimized compression.","Optionally request oxipng in lossless mode and start compression.","Compare transparent edges, colours and output size before downloading."]} variant="notes" />;
 
   const privacy = (
     <ToolInfoBlock
       title="Privacy & Security"
       items={[
-        "Files are processed securely and deleted after compression",
-        "No permanent storage of your images",
-        "Files are not shared with third parties",
+        "The selected image is uploaded to the backend for compression",
+        "Keep the original until you have reviewed the downloaded result",
+        "Read the Privacy Policy for processing and file-handling details",
       ]}
       variant="privacy"
     />

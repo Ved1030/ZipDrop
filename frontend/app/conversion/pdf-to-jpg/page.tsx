@@ -9,6 +9,7 @@ import {
   Settings,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -38,7 +39,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "PDF to JPG";
-const TOOL_DESCRIPTION = "Rasterize PDF pages to high-quality JPG images";
+
 const ACCEPT = ".pdf";
 
 const breadcrumbItems = [
@@ -52,18 +53,9 @@ const relatedLinks = [
   { href: "/conversion", label: "All conversion tools" },
 ];
 
-const conversionNotes = [
-  "Each PDF page becomes a separate JPG image",
-  "Multiple pages are delivered as a ZIP file",
-  "Higher DPI = larger files but better quality",
-  "Grayscale reduces file size",
-];
 
-const privacyNotes = [
-  "Files are processed securely and deleted after conversion",
-  "No permanent storage of your documents",
-  "Files are not shared with third parties",
-];
+
+
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -198,8 +190,8 @@ export default function PdfToJpgPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={`${TOOL_DESCRIPTION}.`}
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-jpg"].h1}
+      description={CONVERSION_WORKSPACE_COPY["pdf-to-jpg"].intro}
       relatedLinks={relatedLinks}
     />
   );
@@ -327,13 +319,9 @@ export default function PdfToJpgPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock title="Conversion Notes" items={conversionNotes} variant="notes" />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-jpg"].notes} variant="notes" />);
 
-  const privacy = (
-    <ToolInfoBlock title="Privacy & Security" items={privacyNotes} variant="privacy" />
-  );
+  const privacy = (<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-jpg"].privacy} variant="privacy" />);
 
   const resultPanel = resultState && (
     <ToolResultPanel

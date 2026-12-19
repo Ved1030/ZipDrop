@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Globe, Download, Check, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -148,7 +150,7 @@ export default function WordToHtmlPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Globe size={26} strokeWidth={2} />}
-      title="Word to HTML"
+      title={CONVERSION_WORKSPACE_COPY["word-to-html"].h1} description={CONVERSION_WORKSPACE_COPY["word-to-html"].intro}
     />
   );
 
@@ -238,33 +240,7 @@ export default function WordToHtmlPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Features"
-        items={[
-          "Semantic HTML5 with clean CSS styling",
-          "Heading hierarchy (h1-h6), paragraphs, lists preserved",
-          "Tables with borders, cell alignment, merged cells",
-          "Text formatting: bold, italic, underline, colors, fonts",
-          "Image handling: embedded (base64) or extracted to assets/",
-          "Hyperlinks and document structure maintained",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations"
-        items={[
-          "Complex page layout (columns, text boxes) may not render identically",
-          "Some advanced Word features (fields, macros, form controls) not supported",
-          "Font availability depends on user's system; fallback fonts used",
-          "DOC (legacy) format support limited; DOCX recommended",
-          "Password-protected documents cannot be converted",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["word-to-html"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -310,7 +286,7 @@ export default function WordToHtmlPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["word-to-html"].privacy} variant="privacy" />}
       />
     </>
   );

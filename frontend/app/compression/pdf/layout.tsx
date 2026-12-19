@@ -1,29 +1,8 @@
-import type { Metadata } from "next";
-import { toolMetadata } from "@/lib/seo";
+import { mediaToolMetadata } from "@/lib/mediaToolMetadata";
+import MediaToolInformation from "@/components/seo/MediaToolInformation";
 
-const PAGE_PATH = "/compression/pdf";
-const TITLE = "Compress PDF Online Free – Set Any Target Size";
-const DESCRIPTION =
-  "Compress PDF files online with a custom target size or Low, Recommended and High settings. Choose 100 KB, 200 KB, 500 KB or another target.";
+export const metadata = mediaToolMetadata("/compression/pdf");
 
-export const metadata: Metadata = toolMetadata({
-  title: TITLE,
-  description: DESCRIPTION,
-  path: PAGE_PATH,
-  keywords: [
-    "compress pdf online free",
-    "compress pdf under 100kb",
-    "compress pdf to 200kb",
-    "compress pdf to 500kb",
-    "reduce pdf size no watermark",
-    "pdf compressor zipdrop",
-  ],
-});
-
-export default function CompressPdfLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <>{children}</>;
+export default function Layout({ children }: { children: React.ReactNode }) {
+ return <>{children}<MediaToolInformation path="/compression/pdf" /></>;
 }

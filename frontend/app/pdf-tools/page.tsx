@@ -1,2 +1,5 @@
 import CategoryPage from "@/components/category/CategoryPage";
-export default function PdfToolsPage() { return <CategoryPage categoryId="pdf-tools" />; }
+import CategoryInformation from "@/components/category/CategoryInformation";
+import { categoryMetadata } from "@/lib/categoryMetadata";
+export const metadata = categoryMetadata("pdf-tools");
+export default function Page() { return <CategoryPage categoryId="pdf-tools"><CategoryInformation categoryId="pdf-tools" /></CategoryPage>; }

@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from "react";
 import { Image, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -20,7 +21,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "JPG to PNG Converter";
-const TOOL_DESCRIPTION = "Convert JPG to lossless PNG with transparency support";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".jpg,.jpeg";
 const FILE_TYPE_LABEL = "JPG image";
@@ -157,8 +158,8 @@ export default function JpgToPngPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["jpg-to-png"].h1}
+      description={CONVERSION_WORKSPACE_COPY["jpg-to-png"].intro}
       relatedLinks={relatedLinks}
     />
   );
@@ -218,29 +219,9 @@ export default function JpgToPngPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Conversion Notes"
-      items={[
-        "Lossless conversion — no quality loss",
-        "PNG preserves transparency (unlike JPG)",
-        "EXIF orientation is corrected automatically",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["jpg-to-png"].notes} variant="notes" />);
 
-  const privacy = (
-    <ToolInfoBlock
-      title="Privacy & Security"
-      items={[
-        "Files are processed securely and deleted after conversion",
-        "No permanent storage of your documents",
-        "Files are not shared with third parties",
-      ]}
-      variant="privacy"
-    />
-  );
+  const privacy = (<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["jpg-to-png"].privacy} variant="privacy" />);
 
   const resultPanel = result && (
     <ToolResultPanel

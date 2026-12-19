@@ -94,7 +94,7 @@ export default function HowToGuides() {
             marginBottom: "12px",
           }}
         >
-          Make Everyday File Tasks Easier
+          Guides for Everyday File Tasks
         </h2>
         <p
           style={{

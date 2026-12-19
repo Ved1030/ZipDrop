@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
 
 import { useState, useCallback, useRef } from "react";
@@ -168,7 +170,7 @@ export default function PdfToPdfaPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileCheck size={26} strokeWidth={2} />}
-      title="PDF to PDF/A"
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-pdfa"].h1} description={CONVERSION_WORKSPACE_COPY["pdf-to-pdfa"].intro}
     />
   );
 
@@ -275,33 +277,7 @@ export default function PdfToPdfaPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="What is PDF/A?"
-        items={[
-          "PDF/A is an ISO-standardized version of PDF for long-term archiving",
-          "All fonts are embedded, ensuring consistent rendering forever",
-          "Color profiles are standardized (sRGB for PDF/A-2b/3b)",
-          "No encryption, no JavaScript, no external references",
-          "Metadata requirements ensure document self-description",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations & Notes"
-        items={[
-          "Conversion uses Ghostscript - requires Ghostscript installed on server",
-          "Password-protected or encrypted PDFs cannot be converted",
-          "Some advanced PDF features (3D, multimedia) may be stripped",
-          "PDF/A-2b is recommended for most use cases (best feature support)",
-          "Output validation is basic - for legal compliance, verify with veraPDF",
-          "File size may increase due to font embedding",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-pdfa"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -347,7 +323,7 @@ export default function PdfToPdfaPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-pdfa"].privacy} variant="privacy" />}
       />
     </>
   );

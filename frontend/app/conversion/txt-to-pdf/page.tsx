@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { FileText, Download, Check, X, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -160,7 +162,7 @@ export default function TextToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileText size={26} strokeWidth={2} />}
-      title="Text to PDF"
+      title={CONVERSION_WORKSPACE_COPY["txt-to-pdf"].h1} description={CONVERSION_WORKSPACE_COPY["txt-to-pdf"].intro}
     />
   );
 
@@ -315,32 +317,7 @@ export default function TextToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Features"
-        items={[
-          "Preserves all text content, paragraphs, and line breaks",
-          "Unicode font support (DejaVu fonts) for Indian languages",
-          "Configurable page size, orientation, margins, and fonts",
-          "Automatic text wrapping and page breaks",
-          "Optional page numbers",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations"
-        items={[
-          "Plain text only - no formatting (bold, italic, colors) preserved",
-          "Font availability depends on system fonts (DejaVu recommended for Unicode)",
-          "Very long lines are wrapped automatically",
-          "Images and non-text content cannot be included",
-          "Maximum file size: 10 MB",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["txt-to-pdf"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -386,7 +363,7 @@ export default function TextToPdfPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["txt-to-pdf"].privacy} variant="privacy" />}
       />
     </>
   );

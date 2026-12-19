@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Image, Download, Check, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -20,7 +22,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "SVG to PNG Converter";
-const TOOL_DESCRIPTION = "Rasterize vector SVG to high-quality PNG with transparency";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".svg";
 const FILE_TYPE_LABEL = "SVG vector";
@@ -153,8 +155,8 @@ export default function SvgToPngPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["svg-to-png"].h1}
+      description={CONVERSION_WORKSPACE_COPY["svg-to-png"].intro}
     />
   );
 
@@ -273,19 +275,7 @@ export default function SvgToPngPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "SVG is rasterized at high quality (300 DPI default)",
-        "Transparency is preserved unless a background color is specified",
-        "ViewBox and aspect ratio are respected",
-        "External references and scripts are blocked for security",
-        "Maximum output dimensions limited to 8192×8192 pixels",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["svg-to-png"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -339,7 +329,7 @@ export default function SvgToPngPage() {
         instructions={instructions}
         result={resultPanel}
         footer={footer}
-        showFooterMessage={false}
+        showFooterMessage={false} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["svg-to-png"].privacy} variant="privacy" />}
       />
     </>
   );

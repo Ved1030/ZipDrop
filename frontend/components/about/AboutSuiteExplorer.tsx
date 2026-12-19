@@ -15,7 +15,7 @@ const suites: Suite[] = [
   { name: "Conversion Tools", description: "Convert between popular document, spreadsheet and image formats.", Icon: RefreshCw, color: "#078C91", href: "/conversion", tools: ["PDF conversions", "Document conversions", "Image conversions"], badges: ["Many formats", "Simple output"] },
   { name: "Text Tools", description: "Count, format, compare, sort and transform text.", Icon: Type, color: "#368BD2", href: "/text-tools", tools: ["Word and character counters", "Text comparison", "Formatting utilities"], badges: ["Fast", "No sign-up"] },
   { name: "Utility Tools", description: "Generate QR codes, passwords, file hashes and use encoding utilities.", Icon: Wrench, color: "#8054C8", href: "/utility-tools", tools: ["QR and password generators", "File hash generator", "Base64 and URL utilities"], badges: ["Practical", "Free to use"] },
-  { name: "Online Editor", description: "Create and edit supported documents directly in your browser for free.", Icon: PenTool, color: "#22A765", href: "/editor", tools: ["Word document editing", "PDF editing workflows", "Export supported files"], badges: ["Free editor", "No installation"] },
+  { name: "Online Editor", description: "Create and edit Word documents or edit supported PDF content directly, without PDF-to-Word conversion.", Icon: PenTool, color: "#22A765", href: "/editor", tools: ["Word document editing", "Native PDF editing and annotations", "Export supported files"], badges: ["Free editor", "No installation"] },
 ];
 
 export default function AboutSuiteExplorer() {

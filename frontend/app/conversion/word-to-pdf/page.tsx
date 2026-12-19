@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { FileText, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -172,8 +173,8 @@ export default function WordToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileText size={28} strokeWidth={2} />}
-      title="Word to PDF"
-      description="Convert Word documents (DOCX, DOC) to PDF with high fidelity. Preserves fonts, formatting, and layout."
+      title={CONVERSION_WORKSPACE_COPY["word-to-pdf"].h1}
+      description={CONVERSION_WORKSPACE_COPY["word-to-pdf"].intro}
       relatedLinks={[{ href: "/editor", label: "Online Word Editor" }, { href: "/conversion/pdf-to-word", label: "PDF to Word" }]}
     />
   );
@@ -235,30 +236,9 @@ export default function WordToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Conversion Quality"
-      items={[
-        "Preserves fonts, formatting, and layout",
-        "Maintains headers, footers, and page numbers",
-        "Keeps tables, images, and charts intact",
-        "Uses LibreOffice for maximum fidelity",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["word-to-pdf"].notes} variant="notes" />);
 
-  const privacy = (
-    <ToolInfoBlock
-      title="Privacy & Security"
-      items={[
-        "Files are processed securely and deleted after conversion",
-        "No permanent storage of your documents",
-        "Files are not shared with third parties",
-      ]}
-      variant="privacy"
-    />
-  );
+  const privacy = (<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["word-to-pdf"].privacy} variant="privacy" />);
 
   const resultPanel = result && (
     <ToolResultPanel

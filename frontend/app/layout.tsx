@@ -12,7 +12,6 @@ import {
   AUTHORS,
   BRAND_DESCRIPTION,
   CONTACT_EMAIL,
-  GITHUB_URL,
   OG_IMAGE,
   SITE_NAME,
   SITE_DESCRIPTION,
@@ -149,10 +148,9 @@ export default function RootLayout({
     logo: {
       "@type": "ImageObject",
       url: `${SITE_URL}/zipdrop-logo.webp`,
-      width: 2172,
-      height: 724,
+      width: 400,
+      height: 134,
     },
-    sameAs: [GITHUB_URL],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",

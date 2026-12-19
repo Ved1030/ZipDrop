@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from "react";
 import { Table, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -142,8 +143,8 @@ export default function PdfToExcelPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Table size={26} strokeWidth={2} />}
-      title="PDF to Excel"
-      description="Convert PDF tables to Excel spreadsheets (XLSX). Extract structured data from PDF documents."
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-excel"].h1}
+      description={CONVERSION_WORKSPACE_COPY["pdf-to-excel"].intro}
     />
   );
 
@@ -196,30 +197,9 @@ export default function PdfToExcelPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Limitations"
-      items={[
-        "Only structured tables with clear row/column boundaries are extracted",
-        "Complex nested tables may not be perfectly reconstructed",
-        "Scanned PDFs (images) cannot be processed without OCR",
-        "If no tables are found, an informative XLSX is returned instead of an error",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-excel"].notes} variant="notes" />);
 
-  const privacy = (
-    <ToolInfoBlock
-      title="Privacy & Security"
-      items={[
-        "Files are processed securely and deleted after conversion",
-        "No permanent storage of your documents",
-        "Files are not shared with third parties",
-      ]}
-      variant="privacy"
-    />
-  );
+  const privacy = (<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-excel"].privacy} variant="privacy" />);
 
   const resultPanel = result && (
     <ToolResultPanel

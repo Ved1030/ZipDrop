@@ -1,0 +1,8 @@
+import { pdfToolMetadata } from "@/lib/pdfToolMetadata";
+import PdfToolInformation from "@/components/pdf/PdfToolInformation";
+
+export const metadata = pdfToolMetadata("/pdf/unlock");
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+ return <>{children}<PdfToolInformation path="/pdf/unlock" /></>;
+}

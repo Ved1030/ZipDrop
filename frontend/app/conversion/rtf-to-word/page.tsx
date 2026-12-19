@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { FileText, Download, Check, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -138,7 +140,7 @@ export default function RtfToWordPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileText size={26} strokeWidth={2} />}
-      title="RTF to Word"
+      title={CONVERSION_WORKSPACE_COPY["rtf-to-word"].h1} description={CONVERSION_WORKSPACE_COPY["rtf-to-word"].intro}
     />
   );
 
@@ -198,36 +200,7 @@ export default function RtfToWordPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Features"
-        items={[
-          "High-fidelity conversion using LibreOffice",
-          "Preserves text formatting: bold, italic, underline, fonts",
-          "Preserves paragraph alignment, indentation, spacing",
-          "Preserves lists (numbered and bulleted)",
-          "Preserves tables with borders and cell formatting",
-          "Preserves images and their positioning",
-          "Preserves headers, footers, and page layout",
-          "Unicode and international text support",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations"
-        items={[
-          "Requires LibreOffice installed on server",
-          "Very complex RTF features (advanced fields, macros) may not convert perfectly",
-          "Some RTF-specific formatting may not have exact DOCX equivalent",
-          "Password-protected RTF files cannot be converted",
-          "Maximum file size: 50 MB",
-          "Conversion time varies with document complexity",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["rtf-to-word"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -272,7 +245,7 @@ export default function RtfToWordPage() {
         upload={upload}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["rtf-to-word"].privacy} variant="privacy" />}
       />
     </>
   );

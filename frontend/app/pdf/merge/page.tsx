@@ -30,7 +30,7 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB (existing PDF limit)
 const MAX_FILE_COUNT = 10;
 
 const breadcrumbItems = [
-  { name: "PDF Tools", href: "/conversion" },
+  { name: "PDF Tools", href: "/pdf-tools" },
   { name: "Merge PDF", href: "/pdf/merge" },
 ];
 
@@ -217,26 +217,6 @@ export default function MergePdfPage() {
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Merge PDF",
-    url: "https://www.getzipdrop.com/pdf/merge",
-    applicationCategory: "FileConverter",
-    operatingSystem: "Web",
-    description: "Free online PDF merger. Combine multiple PDF files into one document, reorder before merging, and download. No account required.",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-    },
-    creator: {
-      "@type": "Organization",
-      name: "ZipDrop",
-      url: "https://www.getzipdrop.com",
-    },
-  };
 
   const header = (
     <UnifiedToolHeader
@@ -244,6 +224,7 @@ export default function MergePdfPage() {
       backHref="/"
       icon={<FileText size={26} strokeWidth={2} />}
       title="Merge PDF"
+      description="Combine two or more PDFs into a single document, keeping the files in the sequence you choose."
     />
   );
 
@@ -481,10 +462,6 @@ export default function MergePdfPage() {
   return (
     <>
       <Navbar />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
       <UnifiedToolPage
         toolId="merge-pdf"
         header={header}

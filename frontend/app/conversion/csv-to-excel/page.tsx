@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Table, Download, Check, X, Loader2, AlertCircle, FileText, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -193,7 +195,7 @@ export default function CsvToExcelPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Table size={26} strokeWidth={2} />}
-      title="CSV to Excel"
+      title={CONVERSION_WORKSPACE_COPY["csv-to-excel"].h1} description={CONVERSION_WORKSPACE_COPY["csv-to-excel"].intro}
     />
   );
 
@@ -350,33 +352,7 @@ export default function CsvToExcelPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Features"
-        items={[
-          "Auto-detects encoding (UTF-8, UTF-16, Windows-1252, etc.)",
-          "Auto-detects delimiter (comma, semicolon, tab, pipe)",
-          "Formula injection protection (prefixes =, +, -, @ with quote)",
-          "Preserves leading zeros and large numeric identifiers as text",
-          "Handles quoted fields, escaped quotes, and multiline cells",
-          "Auto-adjusts column widths, freezes header row",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations"
-        items={[
-          "CSV formulas (=, +, -, @) are prefixed with quote for safety",
-          "No formatting, charts, or macros - CSV is data only",
-          "Encoding auto-detection may not be 100% accurate for all files",
-          "Very large files may take longer to process",
-          "Maximum file size: 50 MB",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["csv-to-excel"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -422,7 +398,7 @@ export default function CsvToExcelPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["csv-to-excel"].privacy} variant="privacy" />}
       />
     </>
   );

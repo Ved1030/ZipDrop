@@ -1,4 +1,5 @@
 import type { BlogMeta } from "@/components/BlogArticleShared";
+import { BLOG_POSTS } from "@/data/blogPosts";
 
 export type GuideArticle = BlogMeta & {
   intro: string;
@@ -323,6 +324,88 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   },
 ];
 
+const legacyIcon = (category: string): NonNullable<GuideArticle["icon"]> =>
+  category === "PDF Tools" ? "pdf" : category === "Image Tools" ? "image" : category === "Compression" ? "compress" : category === "File Conversion" || category === "Document Tools" ? "convert" : "share";
+
+function legacyDetails(slug: string, title: string, category: string) {
+  const name = title.replace(/\s*\|\s*ZipDrop\s*$/i, "");
+  if (slug.includes("clipboard")) return {
+    intro: `${name} is about moving short text between devices without turning a note into an email thread. Compare the browser workflow with the limits of a system clipboard and choose the method that fits the content.`,
+    sections: ["Choose text sharing or a clipboard workflow", "Send the text", "Check what the receiver can copy", "What to do if the text does not arrive"],
+    cta: { href: "/#share-receive", label: "Share text with ZipDrop" },
+    related: [{ href: "/blog/share-text-files-between-devices", label: "Share Text Between Devices" }, { href: "/text-tools/formatter", label: "Format Text" }],
+  };
+  if (slug.includes("airdrop")) return {
+    intro: `${name} compares device-transfer choices when AirDrop is unavailable or the devices do not share the same ecosystem. Match the method to the operating systems, network and file size instead of assuming one workflow fits every transfer.`,
+    sections: ["Check the devices involved", "Choose a browser or local-network method", "Send and receive the file", "What to do if devices cannot connect"],
+    cta: { href: "/#share-receive", label: "Open ZipDrop sharing" },
+    related: [{ href: "/blog/transfer-files-between-any-device", label: "Transfer Files Between Any Device" }, { href: "/blog/web-file-transfer", label: "Share Files Without Installing an App" }],
+  };
+  if (slug.includes("android") || slug.includes("iphone") || slug.includes("phone") || slug.includes("mobile")) return {
+    intro: `${name} explains a practical phone-to-computer transfer workflow. Start with the browser or connection already available, keep the sender and receiver identifiable, and verify the downloaded file before deleting the source.`,
+    sections: ["Prepare the phone and computer", "Choose a transfer method", "Receive the download", "What to do if the transfer stalls"],
+    cta: { href: "/#share-receive", label: "Transfer a file with ZipDrop" },
+    related: [{ href: "/blog/transfer-files-between-any-device", label: "Transfer Files Between Any Device" }, { href: "/blog/share-files-without-email", label: "Share Files Without Email" }],
+  };
+  if (slug.includes("large") || slug.includes("send-files") || slug.includes("upload")) return {
+    intro: `${name} focuses on selecting a transfer method for larger files. Check the combined size, the receiver's available space and whether the sender must remain connected before you start.`,
+    sections: ["Check size and connection requirements", "Start the share", "Keep the right device available", "What to do if the transfer is too large"],
+    cta: { href: "/#share-receive", label: "Share files with ZipDrop" },
+    related: [{ href: "/blog/transfer-files-between-any-device", label: "Transfer Files Between Any Device" }, { href: "/blog/send-files-via-link", label: "Send Files via Link vs a 4-Character Code" }],
+  };
+  if (category === "PDF Tools") return {
+    intro: `${name} explains a focused PDF workflow. Keep the original, use the dedicated PDF tool for the page or editing task, and inspect the downloaded document before sharing or submitting it.`,
+    sections: ["Choose the right PDF workflow", "Process a copy", "Check pages and text", "What to do if the PDF changes"],
+    cta: { href: "/pdf-tools", label: "Explore PDF tools" },
+    related: [{ href: "/pdf-tools", label: "Browse PDF Tools" }, { href: "/pdf-editor", label: "Open the Native PDF Editor" }],
+  };
+  if (category === "Compression") return {
+    intro: `${name} explains how to reduce or package files while keeping the original available. Choose a setting that matches the destination and inspect the generated file rather than relying on a promised percentage reduction.`,
+    sections: ["Choose a compression or archive workflow", "Process the source copy", "Inspect size and quality", "What to do if the result is not suitable"],
+    cta: { href: "/compression", label: "Explore compression tools" },
+    related: [{ href: "/compression", label: "Browse Compression Tools" }, { href: "/blog/compress-pdf-without-losing-quality", label: "Compress a PDF Without Losing Quality" }],
+  };
+  if (category === "Image Tools") return {
+    intro: `${name} covers an image task that is easiest to verify with a preview. Keep the source image, choose the output format for its use case and check dimensions, transparency and edges before downloading.`,
+    sections: ["Choose the image tool", "Adjust the image", "Preview the export", "What to do if the result needs correction"],
+    cta: { href: "/image-tools", label: "Explore image tools" },
+    related: [{ href: "/image-tools/editor", label: "Open Image Editor" }, { href: "/image-tools/resize", label: "Resize an Image" }],
+  };
+  if (category === "File Conversion" || category === "Document Tools") return {
+    intro: `${name} explains how to choose a source and output format, review the converted result and keep the original when layout or feature fidelity matters.`,
+    sections: ["Choose the source and output", "Upload the original", "Review the converted file", "What to do if formatting changes"],
+    cta: { href: "/conversion", label: "Explore conversion tools" },
+    related: [{ href: "/conversion", label: "Browse Conversion Tools" }, { href: "/editor", label: "Open the Word Editor" }],
+  };
+  return {
+    intro: `${name} provides practical guidance for completing this file task with ZipDrop. Start with the matching tool, review the output and keep the source until the result is accepted.`,
+    sections: ["Choose the right tool", "Complete the task", "Review the result", "What to do if something is missing"],
+    cta: { href: "/", label: "Open ZipDrop" }, related: [{ href: "/", label: "Explore ZipDrop" }],
+  };
+}
+
+const existingGuideSlugs = new Set(GUIDE_ARTICLES.map((article) => article.slug));
+const LEGACY_GUIDE_ARTICLES: GuideArticle[] = BLOG_POSTS.filter((post) => !existingGuideSlugs.has(post.slug)).map((post) => {
+  const detail = legacyDetails(post.slug, post.title, post.category);
+  const title = post.title.replace(/\s*\|\s*ZipDrop\s*$/i, "");
+  const published = post.published;
+  const modified = post.modified;
+  return {
+    slug: post.slug, title, description: post.description, published, modified, category: post.category,
+    icon: legacyIcon(post.category), readingTime: post.readingTime, keywords: [post.title.toLowerCase()],
+    cta: detail.cta, intro: detail.intro, sections: detail.sections,
+    faqs: [
+      { q: `What is the main point of ${title}?`, a: detail.intro },
+      { q: "Which ZipDrop workflow is relevant?", a: `Start with the ${post.category.toLowerCase()} workflow described in this guide, then review the tool's current controls before processing a file.` },
+      { q: "Should I keep the original file?", a: "Yes. Keep the source until you have opened the result and confirmed that its content, layout and format meet your needs." },
+      { q: "What if the result is different?", a: "Review the tool's limitations, try the source again with a suitable option and use the linked related workflow when the task needs another format or editor." },
+    ],
+    related: detail.related,
+  };
+});
+
+export const ALL_GUIDE_ARTICLES: GuideArticle[] = [...GUIDE_ARTICLES, ...LEGACY_GUIDE_ARTICLES];
+
 export function getGuideArticle(slug: string) {
-  return GUIDE_ARTICLES.find((article) => article.slug === slug);
+  return ALL_GUIDE_ARTICLES.find((article) => article.slug === slug);
 }

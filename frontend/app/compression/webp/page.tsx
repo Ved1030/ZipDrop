@@ -19,7 +19,7 @@ import { type CompressionResult, compressWebp } from "../../../utils/api";
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 const TOOL_NAME = "Compress WEBP";
-const TOOL_DESCRIPTION = "Reduce WEBP file size with lossy or lossless compression";
+const TOOL_DESCRIPTION = "Compress a static WebP with adjustable lossy quality or lossless optimization, keeping animation limitations explicit.";
 const CATEGORY = "COMPRESSION TOOLS";
 const ACCEPT = ".webp";
 const FILE_TYPE_LABEL = "WEBP image";
@@ -133,7 +133,7 @@ export default function CompressWebpPage() {
   };
 
   const modeOptions = [
-    { value: "lossless", label: "Lossless", description: "Preserves exact pixel data — no quality loss" },
+    { value: "lossless", label: "Lossless", description: "Requests lossless encoding of the still image" },
     { value: "lossy", label: "Lossy", description: "Smaller files with adjustable quality — some quality loss" },
   ];
 
@@ -323,7 +323,7 @@ export default function CompressWebpPage() {
               <span>
                 <span style={{ display: "block", fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>Allow animated WEBP</span>
                 <span style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", marginTop: "2px" }}>
-                  Process animated WEBP files (uses first frame only). Unchecked = reject animated files.
+                  Outputs are still images, not animations. The unchecked option does not reliably reject animated input.
                 </span>
               </span>
             </label>
@@ -346,48 +346,15 @@ export default function CompressWebpPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Notes"
-        items={[
-          "Transparency is preserved in both lossy and lossless modes",
-          "Animated WEBP files use first frame only (when enabled)",
-          "Lossless mode preserves exact pixel data",
-          "Lossy mode provides smaller files with adjustable quality",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Compression Modes"
-        items={[
-          "Lossless: Preserves exact pixel data — no quality loss",
-          "Lossy: Smaller files with adjustable quality (1-95)",
-          "Quality presets: High (90), Balanced (80), Smaller (65), Custom",
-          "Animated WEBP: Process animated files using first frame only",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Compression Notes"
-        items={[
-          "Transparency is preserved in both lossy and lossless modes",
-          "Animated WEBP files use first frame only (when enabled)",
-          "Lossless mode preserves exact pixel data",
-          "Lossy mode provides smaller files with adjustable quality",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = <ToolInfoBlock title="How it works" items={["Upload one WebP within the 50 MB limit, preferably a static image.","Choose Lossy or Lossless; set a quality preset or custom lossy quality.","Review the animated-input warning and start compression.","Download and inspect the still image, transparency and actual size."]} variant="notes" />;
 
   const privacy = (
     <ToolInfoBlock
       title="Privacy & Security"
       items={[
-        "Files are processed securely and deleted after compression",
-        "No permanent storage of your images",
-        "Files are not shared with third parties",
+        "The selected image is uploaded to the backend for compression",
+        "Keep the original until you have reviewed the downloaded result",
+        "Read the Privacy Policy for processing and file-handling details",
       ]}
       variant="privacy"
     />

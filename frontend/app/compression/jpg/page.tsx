@@ -19,7 +19,7 @@ import { type CompressionResult, compressJpg } from "../../../utils/api";
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 const TOOL_NAME = "Compress JPG";
-const TOOL_DESCRIPTION = "Reduce JPG file size with adjustable quality settings";
+const TOOL_DESCRIPTION = "Re-encode a JPG or JPEG with an adjustable quality setting and optional progressive JPEG output.";
 const CATEGORY = "COMPRESSION TOOLS";
 const ACCEPT = ".jpg,.jpeg";
 const FILE_TYPE_LABEL = "JPG image";
@@ -284,49 +284,15 @@ export default function CompressJpgPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Notes"
-        items={[
-          "EXIF orientation is automatically corrected",
-          "ICC color profiles are preserved when possible",
-          "Transparency is not supported in JPG — transparent areas become white",
-          "Progressive JPEG loads gradually in browsers",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Quality Settings"
-        items={[
-          "High Quality (90): Minimal visible loss, larger file",
-          "Balanced (80): Good balance of size and quality",
-          "Smaller File (65): Noticeable size reduction",
-          "Custom (1-95): Set your own quality level",
-          "Progressive JPEG: Loads gradually in browsers",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Compression Notes"
-        items={[
-          "EXIF orientation is automatically corrected",
-          "ICC color profiles are preserved when possible",
-          "Transparency is not supported in JPG — transparent areas become white",
-          "Progressive JPEG loads gradually in browsers",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = <ToolInfoBlock title="How it works" items={["Upload one JPG or JPEG within the 50 MB limit.","Choose High Quality, Balanced, Smaller File or Custom Quality.","Set the progressive JPEG option and start compression.","Review size and appearance, then download the JPG."]} variant="notes" />;
 
   const privacy = (
     <ToolInfoBlock
       title="Privacy & Security"
       items={[
-        "Files are processed securely and deleted after compression",
-        "No permanent storage of your images",
-        "Files are not shared with third parties",
+        "The selected image is uploaded to the backend for compression",
+        "Keep the original until you have reviewed the downloaded result",
+        "Read the Privacy Policy for processing and file-handling details",
       ]}
       variant="privacy"
     />

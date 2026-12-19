@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Globe, Download, Check, X, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -158,7 +160,7 @@ export default function HtmlToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Globe size={26} strokeWidth={2} />}
-      title="HTML to PDF"
+      title={CONVERSION_WORKSPACE_COPY["html-to-pdf"].h1} description={CONVERSION_WORKSPACE_COPY["html-to-pdf"].intro}
     />
   );
 
@@ -295,34 +297,7 @@ export default function HtmlToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Features"
-        items={[
-          "Full CSS support including Flexbox, Grid, and media queries",
-          "Embedded images and base64 data URIs supported",
-          "Relative asset paths resolved automatically",
-          "JavaScript disabled for security",
-          "Print-specific CSS (@page, @media print) respected",
-          "Page breaks and margins configurable",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations & Security"
-        items={[
-          "External resources (fonts, images, CSS) not loaded for security",
-          "JavaScript execution disabled - no dynamic content rendering",
-          "Forms, inputs, and interactive elements not functional",
-          "Local file access and network requests blocked",
-          "Very large or complex HTML may timeout (3 min limit)",
-          "Maximum file size: 25 MB",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["html-to-pdf"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -368,7 +343,7 @@ export default function HtmlToPdfPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["html-to-pdf"].privacy} variant="privacy" />}
       />
     </>
   );

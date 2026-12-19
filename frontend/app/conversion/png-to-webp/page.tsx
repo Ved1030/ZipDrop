@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Image, Download, Check, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -20,7 +22,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "PNG to WEBP";
-const TOOL_DESCRIPTION = "Convert PNG to WEBP with transparency support";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".png";
 const FILE_TYPE_LABEL = "PNG image";
@@ -148,8 +150,8 @@ export default function PngToWebpPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["png-to-webp"].h1}
+      description={CONVERSION_WORKSPACE_COPY["png-to-webp"].intro}
     />
   );
 
@@ -251,18 +253,7 @@ export default function PngToWebpPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "WEBP supports transparency — lossless mode preserves it perfectly",
-        "Lossless WEBP is typically smaller than PNG with identical quality",
-        "Lossy WEBP at 85% quality provides excellent visual fidelity",
-        "WEBP is supported in all modern browsers",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["png-to-webp"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -316,7 +307,7 @@ export default function PngToWebpPage() {
         instructions={instructions}
         result={resultPanel}
         footer={footer}
-        showFooterMessage={false}
+        showFooterMessage={false} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["png-to-webp"].privacy} variant="privacy" />}
       />
     </>
   );

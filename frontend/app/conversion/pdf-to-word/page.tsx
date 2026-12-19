@@ -5,6 +5,7 @@ import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { AlertCircle, ArrowRight, FileCheck2, FileText, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -56,7 +57,7 @@ const modeOptions = [
   {
     value: "visual-fidelity",
     label: "Visual Fidelity",
-    description: "Preserves exact page appearance using positioned elements. Best for complex layouts where visual accuracy matters most.",
+    description: "Aims to retain page appearance using positioned elements. Best for complex layouts where visual accuracy matters most.",
     icon: <FileCheck2 size={21} aria-hidden="true" />,
   },
 ];
@@ -199,8 +200,8 @@ export default function PdfToWordPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileText size={26} strokeWidth={2} />}
-      title="PDF to Word"
-      description="Use the ZipDrop PDF to Word tool to convert PDFs into editable DOCX files. Choose Editable mode to revise text and tables, or Visual Fidelity mode to keep the original layout. Maximum file size: 50 MB."
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-word"].h1}
+      description={CONVERSION_WORKSPACE_COPY["pdf-to-word"].intro}
       relatedLinks={relatedLinks}
     />
   );
@@ -281,30 +282,9 @@ export default function PdfToWordPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Tips for best results"
-      items={[
-        "Text-based PDFs convert best in <strong>Editable</strong> mode",
-        "Scanned/image PDFs work better with <strong>Visual Fidelity</strong> mode",
-        "Complex layouts (multi-column, tables) may need Visual Fidelity",
-        "Password-protected PDFs cannot be converted",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-word"].notes} variant="notes" />);
 
-  const privacy = (
-    <ToolInfoBlock
-      title="Privacy & Security"
-      items={[
-        "Files are processed securely and deleted after conversion",
-        "No permanent storage of your documents",
-        "Files are not shared with third parties",
-      ]}
-      variant="privacy"
-    />
-  );
+  const privacy = (<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-word"].privacy} variant="privacy" />);
 
   const resultPanel = result && (
     <ToolResultPanel

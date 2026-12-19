@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import BlogArticle from "@/components/BlogArticle";
 import GuideArticleBody from "@/components/GuideArticleBody";
 import { blogMetadata } from "@/components/BlogArticleShared";
-import { GUIDE_ARTICLES, getGuideArticle } from "@/data/guideArticles";
+import { ALL_GUIDE_ARTICLES, getGuideArticle } from "@/data/guideArticles";
 
 export function generateStaticParams() {
-  return GUIDE_ARTICLES.map((article) => ({ slug: article.slug }));
+  return ALL_GUIDE_ARTICLES.map((article) => ({ slug: article.slug }));
 }
 
 export async function generateMetadata({

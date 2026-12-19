@@ -10,144 +10,262 @@ export interface HomeFaqItem {
 
 export const HOME_FAQS: HomeFaqItem[] = [
   {
-    id: "what-is-zipdrop",
-    question: "What is ZipDrop?",
-    answer: [
-      { type: "text", text: "ZipDrop is a free browser-based " },
-      { type: "link", text: "online file converter", href: "/conversion" },
+    "id": "what-is-zipdrop",
+    "question": "What is ZipDrop?",
+    "answer": [
       {
-        type: "text",
-        text: " and file-sharing tool at www.getzipdrop.com. Use it to transfer files from phone to laptop with a four-character code, convert PDFs and office documents, compress files, remove image backgrounds and edit documents — without an app or sign-up.",
-      },
-    ],
+        "type": "text",
+        "text": "ZipDrop is a free browser-based platform for sharing files and text, editing PDF and Word documents, converting formats, compressing files and editing images. It also includes text tools and everyday utilities, without requiring an account."
+      }
+    ]
   },
   {
-    id: "is-zipdrop-free",
-    question: "Is ZipDrop free to use?",
-    answer: [
+    "id": "is-zipdrop-free",
+    "question": "Is ZipDrop free to use?",
+    "answer": [
       {
-        type: "text",
-        text: "Yes. All ZipDrop tools are free to use without payment or an account. You can convert, compress, merge, split and share files without signing up.",
-      },
-    ],
+        "type": "text",
+        "text": "Yes. ZipDrop's available tools are free to use without payment or an account. Individual tools have file, format and processing limits, and results depend on the document or image."
+      }
+    ]
   },
   {
-    id: "account-or-app",
-    question: "Do I need to create an account?",
-    answer: [
+    "id": "account-or-app",
+    "question": "Do I need an account or an app?",
+    "answer": [
       {
-        type: "text",
-        text: "No. ZipDrop requires no account, login or app installation. Open the site in a modern browser on a supported phone, tablet or computer, and the available ",
-      },
-      { type: "link", text: "free online file tools", href: "/#share-receive" },
-      { type: "text", text: " work directly from the page." },
-    ],
+        "type": "text",
+        "text": "No. Open ZipDrop in a supported browser on your phone, tablet or computer. You can use the available tools without signing up or installing an app."
+      }
+    ]
   },
   {
-    id: "transfer-phone-to-laptop",
-    question: "How does four-character code file sharing work?",
-    answer: [
+    "id": "transfer-phone-to-laptop",
+    "question": "How do I transfer files from my phone to my laptop?",
+    "answer": [
       {
-        type: "text",
-        text: "Open ZipDrop on the sending device, add any number of files or folders, and share the four-character code. Selections up to 1 GB combined use temporary server storage, so the sender can close the site after upload and the recipient has 15 minutes to retrieve them. Larger selections use direct browser-to-browser WebRTC transfer, so the sender keeps the sharing tab open until the receiver finishes. There is no fixed file-count or overall file-size limit beyond browser, device and network capabilities.",
-      },
-    ],
+        "type": "text",
+        "text": "Open ZipDrop on both devices. On your phone, select files or a folder and start sharing. Enter the resulting 4-character code on your laptop, select Receive and download the files. For direct transfers above 1 GB combined, keep both devices connected until completion."
+      }
+    ]
   },
   {
-    id: "can-i-transfer-files-between-phone-and-laptop",
-    question: "Can I transfer files between my phone and laptop?",
-    answer: [
+    "id": "share-with-code",
+    "question": "How do I share files using a 4-character code?",
+    "answer": [
       {
-        type: "text",
-        text: "Yes. Open ZipDrop on your phone, upload the files and note the 4-character code. On your laptop, open the same site, choose Receive, enter the code and download the files. Works across mobile data and different Wi-Fi networks.",
+        "type": "text",
+        "text": "Add files or folders in the "
       },
-    ],
+      {
+        "type": "link",
+        "text": "Share card",
+        "href": "/#share-receive"
+      },
+      {
+        "type": "text",
+        "text": ", start sharing and send the displayed 4-character code to your recipient. They open ZipDrop, enter the code and select Receive. A selection up to 1 GB combined uses temporary server storage; larger selections use direct transfer."
+      }
+    ]
   },
   {
-    id: "pdf-to-word",
-    question: "Can I convert PDF to Word using ZipDrop?",
-    answer: [
-      { type: "text", text: "Yes. Open the " },
-      { type: "link", text: "PDF to Word converter", href: "/conversion/pdf-to-word" },
+    "id": "share-text",
+    "question": "Can I share text between devices?",
+    "answer": [
       {
-        type: "text",
-        text: ", upload a PDF, choose Editable or Visual Fidelity mode, then download the DOCX. Editable mode reconstructs text and tables for editing; Visual Fidelity mode keeps the page appearance closer to the original.",
-      },
-    ],
+        "type": "text",
+        "text": "Yes. Choose Share Text, type or paste your message or link, and start sharing. Enter the generated 4-character code on the receiving device to retrieve and copy the text. The text-sharing field accepts up to 50,000 characters."
+      }
+    ]
   },
   {
-    id: "compress-pdf-target-size",
-    question: "Can I compress PDF files under 100 KB or 200 KB?",
-    answer: [
-      { type: "text", text: "Yes. Use the " },
-      { type: "link", text: "Compress PDF tool", href: "/compression/pdf" },
-      { type: "text", text: " or the " },
-      { type: "link", text: "Compress PDF Under 100KB page", href: "/compress-pdf-under-100kb" },
+    "id": "files-larger-than-1gb",
+    "question": "Can I send files larger than 1 GB?",
+    "answer": [
       {
-        type: "text",
-        text: ". Choose a 100 KB, 200 KB or 500 KB preset, upload your PDF, and ZipDrop will aim for a size at or near the target. The final size depends on the document, so a preset is not a guarantee for every file.",
-      },
-    ],
+        "type": "text",
+        "text": "Yes. Selections larger than 1 GB combined use direct browser-to-browser WebRTC transfer rather than uploading file contents to server storage. Keep the sending tab open and both devices connected until completion. Browser, device and network constraints can affect whether a transfer completes."
+      }
+    ]
   },
   {
-    id: "image-compression",
-    question: "Can I compress JPG, PNG, and WEBP images?",
-    answer: [
-      { type: "text", text: "Yes. Use ZipDrop's online file compression for JPG, PNG and WEBP images. Open the " },
-      { type: "link", text: "JPG compressor", href: "/compression/jpg" },
-      { type: "text", text: ", " },
-      { type: "link", text: "PNG compressor", href: "/compression/png" },
-      { type: "text", text: " or " },
-      { type: "link", text: "WEBP compressor", href: "/compression/webp" },
-      { type: "text", text: ", adjust the quality setting, and download the smaller image." },
-    ],
+    "id": "code-expiry",
+    "question": "How long does my sharing code remain active?",
+    "answer": [
+      {
+        "type": "text",
+        "text": "Server-stored file and text shares expire 15 minutes after creation; use the displayed countdown to check the remaining time. Direct-transfer shares depend on the sender staying connected. Code expiry ends retrieval access and is separate from the scheduled cleanup of stored files."
+      }
+    ]
   },
   {
-    id: "background-remover",
-    question: "Can I remove an image background online?",
-    answer: [
-      { type: "text", text: "Yes. Upload a JPG, PNG or WEBP image to the " },
-      { type: "link", text: "background remover", href: "/image-tools/background-remover" },
+    "id": "share-access",
+    "question": "Who can access my shared files?",
+    "answer": [
       {
-        type: "text",
-        text: " and download the result as a transparent PNG. It is useful for product photos, profile pictures and design work.",
-      },
-    ],
+        "type": "text",
+        "text": "Anyone possessing an active sharing code can retrieve the share through ZipDrop. No recipient account is required, so share the code only with your intended recipients and avoid posting it publicly."
+      }
+    ]
   },
   {
-    id: "online-editors",
-    question: "Can I edit PDF and Word documents online?",
-    answer: [
-      { type: "text", text: "Yes. Use the " },
-      { type: "link", text: "Online Editor", href: "/editor" },
+    "id": "end-to-end-encryption",
+    "question": "Is ZipDrop end-to-end encrypted?",
+    "answer": [
       {
-        type: "text",
-        text: " to edit supported Word (DOCX), PDF, TXT, Markdown and HTML documents in your browser with full formatting, images, tables, and track changes. No account required.",
-      },
-    ],
+        "type": "text",
+        "text": "No. Standard server-stored file and text shares are not end-to-end encrypted. ZipDrop manages their storage encryption keys, and its server can decrypt the content for retrieval. Direct transfers use WebRTC transport encryption, which is a different sharing path."
+      }
+    ]
   },
   {
-    id: "mobile-devices",
-    question: "Does ZipDrop work on mobile devices?",
-    answer: [
+    "id": "native-pdf-editor",
+    "question": "Can I edit a PDF without converting it to Word?",
+    "answer": [
       {
-        type: "text",
-        text: "Yes. ZipDrop works in any modern mobile browser on Android and iOS. You can upload, convert, compress, share files, and edit documents directly from your phone.",
+        "type": "text",
+        "text": "Yes. The "
       },
-    ],
+      {
+        "type": "link",
+        "text": "native PDF Editor",
+        "href": "/editor?type=pdf"
+      },
+      {
+        "type": "text",
+        "text": " edits supported existing text and adds text, images and annotations directly to PDFs. It is separate from PDF-to-Word conversion. Some font and content structures cannot be edited, and scanned text requires OCR that this editor does not provide."
+      }
+    ]
   },
   {
-    id: "file-handling-and-retention",
-    question: "How does ZipDrop handle uploaded files?",
-    answer: [
+    "id": "word-editor",
+    "question": "Can I create and edit Word documents online?",
+    "answer": [
       {
-        type: "text",
-        text: "Server-stored shares expire 15 minutes after creation. Access ends at expiry, and scheduled cleanup deletes the stored files and their share records. Larger direct transfers do not upload file contents to server storage and remain active while the sender is connected. Uploads and downloads use HTTPS. Retained shares use server-managed AES-256-GCM encryption at rest, and ZipDrop holds the keys. Some tools run locally in your browser. For tools that upload files for processing, temporary server working files are cleaned up after the job. For removal requests, ",
+        "type": "text",
+        "text": "Yes. Open the "
       },
-      { type: "link", text: "contact us", href: "/contact" },
-      { type: "text", text: "." },
-    ],
+      {
+        "type": "link",
+        "text": "Word Editor",
+        "href": "/editor?type=word"
+      },
+      {
+        "type": "text",
+        "text": " to create a document or open a supported Word file. You can format text, add images and tables, and download a DOCX. Complex Word layouts and unsupported elements may not appear exactly as they do in desktop Word."
+      }
+    ]
   },
+  {
+    "id": "compression-targets",
+    "question": "Can I compress PDFs and images to a specific size?",
+    "answer": [
+      {
+        "type": "text",
+        "text": "Yes. "
+      },
+      {
+        "type": "link",
+        "text": "PDF compression",
+        "href": "/compression/pdf"
+      },
+      {
+        "type": "text",
+        "text": " and "
+      },
+      {
+        "type": "link",
+        "text": "image compression",
+        "href": "/compression/compress-image"
+      },
+      {
+        "type": "text",
+        "text": " offer target-size options, but an exact size is not guaranteed. Results depend on the source content and quality settings. Check the actual downloaded size before uploading elsewhere. Further PDF target-priority compression requires consent and can reduce readability or selectable text."
+      }
+    ]
+  },
+  {
+    "id": "image-tools",
+    "question": "Can I crop, resize and edit images online?",
+    "answer": [
+      {
+        "type": "text",
+        "text": "Yes. Use the "
+      },
+      {
+        "type": "link",
+        "text": "image tools",
+        "href": "/image-tools"
+      },
+      {
+        "type": "text",
+        "text": " to crop, resize, adjust and annotate supported images. Background removal is available as a separate tool and uploads the image for server processing; it is not entirely browser-local."
+      }
+    ]
+  },
+  {
+    "id": "file-conversion",
+    "question": "Does ZipDrop support file conversion?",
+    "answer": [
+      {
+        "type": "text",
+        "text": "Yes. The "
+      },
+      {
+        "type": "link",
+        "text": "conversion tools",
+        "href": "/conversion"
+      },
+      {
+        "type": "text",
+        "text": " support PDF, Word, spreadsheet, presentation and image conversions. Choose the matching converter and check its supported input formats. Some conversions use server processing, and complex formatting may change in the result."
+      }
+    ]
+  },
+  {
+    "id": "text-and-utility-tools",
+    "question": "What text and utility tools are available?",
+    "answer": [
+      {
+        "type": "link",
+        "text": "Text tools",
+        "href": "/text-tools"
+      },
+      {
+        "type": "text",
+        "text": " count words and characters, change case, format and sort text, remove duplicate lines, compare drafts and find or replace text. "
+      },
+      {
+        "type": "link",
+        "text": "Utility tools",
+        "href": "/utility-tools"
+      },
+      {
+        "type": "text",
+        "text": " include QR codes, password generation, file checksums, file-type detection, metadata inspection and Base64 or URL encoding and decoding."
+      }
+    ]
+  },
+  {
+    "id": "file-handling-and-retention",
+    "question": "How does ZipDrop handle uploaded files?",
+    "answer": [
+      {
+        "type": "text",
+        "text": "It depends on the feature. Server-stored shares retain uploaded content for retrieval until the code expires; scheduled cleanup handles expired records and stored files, so expiry is not a promise of immediate physical deletion. Direct transfers do not upload file contents to server storage. Some tools process files in your browser, while background removal and some conversions upload them for server processing."
+      }
+    ]
+  },
+  {
+    "id": "mobile-devices",
+    "question": "Does ZipDrop work on mobile devices?",
+    "answer": [
+      {
+        "type": "text",
+        "text": "Yes. ZipDrop has responsive sharing, editing and tool interfaces for supported mobile browsers. You can select files, share text and use available tools on a phone or tablet. Large documents and direct transfers depend on your device's memory, browser support and network connection."
+      }
+    ]
+  }
 ];
 
 export function faqAnswerText(segments: FaqSegment[]): string {

@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Image, Download, Check, X, Loader2, AlertCircle, FileText, Plus, Trash2, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -32,7 +34,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "Images to PDF";
-const TOOL_DESCRIPTION = "Combine multiple images into a single PDF document";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 
 const formatBytes = (bytes: number) => {
@@ -212,8 +214,8 @@ export default function ImagesToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["images-to-pdf"].h1}
+      description={CONVERSION_WORKSPACE_COPY["images-to-pdf"].intro}
     />
   );
 
@@ -396,18 +398,7 @@ export default function ImagesToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "Images are added as pages in the order shown (drag to reorder)",
-        "Supports JPG, PNG, WEBP, and SVG formats",
-        "SVG images are rasterized at high quality",
-        "Each image becomes one PDF page with selected margins",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["images-to-pdf"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -453,7 +444,7 @@ export default function ImagesToPdfPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["images-to-pdf"].privacy} variant="privacy" />}
       />
     </>
   );

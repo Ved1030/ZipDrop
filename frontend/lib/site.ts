@@ -7,7 +7,7 @@ export const SITE_DESCRIPTION =
 export const BRAND_DESCRIPTION =
   "ZipDrop is a free browser-based file-sharing and file utility platform. Share any number of files or folders with a four-character code: selections up to 1 GB use temporary server storage for 15 minutes, while larger selections use direct browser-to-browser WebRTC while the sender stays connected. ZipDrop also edits documents and images, provides PDF and document tools, converts and compresses files, removes image backgrounds, and includes text, QR, password and other utility tools.";
 export const FOOTER_DESCRIPTION =
-  "ZipDrop is a free, browser-based all-in-one file utility platform. Share files using a four-character code, edit documents and images, use PDF and conversion tools, compress files, remove image backgrounds, and access text, QR, password and utility tools directly in your browser.";
+  "ZipDrop brings file sharing, PDF and Word editing, image tools, conversion, compression, text tools and everyday utilities together in your browser. Free, with no sign-up required.";
 export const OG_IMAGE = "/og-image.png";
 export const CONTACT_EMAIL = "getzipdrop@gmail.com";
 export const GITHUB_URL = "https://github.com/Ved1030";

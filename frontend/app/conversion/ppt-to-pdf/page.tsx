@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Presentation, Download, Check, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -142,7 +144,7 @@ export default function PowerPointToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Presentation size={26} strokeWidth={2} />}
-      title="PowerPoint to PDF"
+      title={CONVERSION_WORKSPACE_COPY["ppt-to-pdf"].h1} description={CONVERSION_WORKSPACE_COPY["ppt-to-pdf"].intro}
     />
   );
 
@@ -202,20 +204,7 @@ export default function PowerPointToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Conversion quality"
-      items={[
-        "Each slide becomes one PDF page",
-        "Preserves slide order, dimensions, and aspect ratio",
-        "Maintains text, fonts, images, shapes, and tables",
-        "Keeps charts and background colors where supported",
-        "Uses LibreOffice Impress for maximum fidelity",
-        "Hidden slides are excluded unless export settings require them",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["ppt-to-pdf"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -260,7 +249,7 @@ export default function PowerPointToPdfPage() {
         upload={upload}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["ppt-to-pdf"].privacy} variant="privacy" />}
       />
     </>
   );

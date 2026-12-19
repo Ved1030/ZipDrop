@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Globe, Download, Check, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -146,7 +148,7 @@ export default function PdfToHtmlPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Globe size={26} strokeWidth={2} />}
-      title="PDF to HTML"
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-html"].h1} description={CONVERSION_WORKSPACE_COPY["pdf-to-html"].intro}
     />
   );
 
@@ -232,33 +234,7 @@ export default function PdfToHtmlPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Features"
-        items={[
-          "Preserves text positioning, fonts, sizes, and colors using CSS absolute positioning",
-          "Images extracted and positioned at original locations",
-          "Page dimensions and margins maintained",
-          "Responsive design - scales on mobile while preserving desktop layout",
-          "Print-friendly with page-break-after on each page",
-          "Security: HTML sanitized, no scripts, no external resources",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations"
-        items={[
-          "Complex vector graphics may not render perfectly in HTML/CSS",
-          "Font licensing may prevent embedding some fonts (fallback to system fonts)",
-          "Scanned PDFs produce image-only pages (text not selectable)",
-          "Forms, annotations, and interactive elements are not preserved",
-          "Very large PDFs may produce very large HTML/ZIP files",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-html"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -304,7 +280,7 @@ export default function PdfToHtmlPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-html"].privacy} variant="privacy" />}
       />
     </>
   );

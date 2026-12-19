@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Image, Download, Check, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -20,7 +22,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "WEBP to JPG Converter";
-const TOOL_DESCRIPTION = "Convert WEBP to widely compatible JPG format";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".webp";
 const FILE_TYPE_LABEL = "WEBP image";
@@ -146,8 +148,8 @@ export default function WebpToJpgPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["webp-to-jpg"].h1}
+      description={CONVERSION_WORKSPACE_COPY["webp-to-jpg"].intro}
     />
   );
 
@@ -236,17 +238,7 @@ export default function WebpToJpgPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "Animated WEBP: only the first frame is converted",
-        "Transparent pixels are composited onto a white background",
-        "JPG is universally supported across all platforms and browsers",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["webp-to-jpg"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -300,7 +292,7 @@ export default function WebpToJpgPage() {
         instructions={instructions}
         result={resultPanel}
         footer={footer}
-        showFooterMessage={false}
+        showFooterMessage={false} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["webp-to-jpg"].privacy} variant="privacy" />}
       />
     </>
   );

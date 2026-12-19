@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Table, Download, Check, X, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -152,7 +154,7 @@ export default function ExcelToCsvPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Table size={26} strokeWidth={2} />}
-      title="Excel to CSV"
+      title={CONVERSION_WORKSPACE_COPY["excel-to-csv"].h1} description={CONVERSION_WORKSPACE_COPY["excel-to-csv"].intro}
     />
   );
 
@@ -221,20 +223,7 @@ export default function ExcelToCsvPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Limitations"
-      items={[
-        "CSV cannot preserve formulas — only cached values are exported",
-        "Formatting (colors, borders, fonts, conditional formatting) is lost",
-        "Charts, images, pivot tables, and macros are not included",
-        "Merged cells: only top-left value retained; others become empty",
-        "XLS (legacy) format support limited; XLSX recommended",
-        "Password-protected workbooks cannot be converted",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["excel-to-csv"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -279,7 +268,7 @@ export default function ExcelToCsvPage() {
         upload={upload}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["excel-to-csv"].privacy} variant="privacy" />}
       />
     </>
   );

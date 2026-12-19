@@ -6,8 +6,8 @@ import { Send, RefreshCw, Archive, Eye } from "lucide-react";
 const WHAT_YOU_CAN_DO = [
   {
     id: "file-sharing",
-    title: "File Sharing",
-    description: "Transfer files between devices using a four-character code.",
+    title: "Share Across Devices",
+    description: "Transfer files, folders or text using a simple 4-character code.",
     href: "/#share-receive",
     icon: Send,
     iconColor: "var(--primary-teal)",
@@ -15,27 +15,27 @@ const WHAT_YOU_CAN_DO = [
   },
   {
     id: "document-conversion",
-    title: "Document Conversion",
-    description: "Convert supported PDF and Office documents.",
-    href: "/conversion",
+    title: "Edit Documents",
+    description: "Create and edit Word documents, annotate PDFs and organize pages.",
+    href: "/editor",
     icon: RefreshCw,
     iconColor: "var(--secondary-blue)",
     iconBg: "var(--blue-light)",
   },
   {
     id: "file-compression",
-    title: "File Compression",
-    description: "Reduce the size of supported PDFs and images.",
-    href: "/compression",
+    title: "Convert and Compress Files",
+    description: "Convert file formats and reduce PDF and image sizes for easier sharing and uploading.",
+    href: "/#tool-categories",
     icon: Archive,
     iconColor: "var(--orange-highlight)",
     iconBg: "var(--orange-light)",
   },
   {
     id: "background-removal",
-    title: "Image Background Removal",
-    description: "Remove image backgrounds and create transparent images.",
-    href: "/image-tools/background-remover",
+    title: "Edit Images",
+    description: "Crop, resize, enhance images and remove backgrounds online.",
+    href: "/image-tools",
     icon: Eye,
     iconColor: "var(--purple-highlight)",
     iconBg: "var(--purple-light)",
@@ -70,7 +70,7 @@ export default function WhatCanYouDo() {
             marginBottom: "12px",
           }}
         >
-          Everything You Need to Work with Files
+          What You Can Do with ZipDrop
         </h2>
         <p
           style={{

@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { FileText, Download, Check, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -136,7 +138,7 @@ export default function PdfToTextPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileText size={26} strokeWidth={2} />}
-      title="PDF to Text"
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-txt"].h1} description={CONVERSION_WORKSPACE_COPY["pdf-to-txt"].intro}
     />
   );
 
@@ -196,31 +198,7 @@ export default function PdfToTextPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="Features"
-        items={[
-          "Extracts text from all pages with reading order preserved",
-          "Page separators included (e.g., \"--- Page 1 ---\")",
-          "Paragraph breaks and basic structure maintained",
-          "Full Unicode support (Indian languages, CJK, etc.)",
-          "Scanned pages are detected and marked in output",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations"
-        items={[
-          "Scanned/image-based PDFs cannot be processed without OCR (pages marked as scanned)",
-          "Complex multi-column layouts may not preserve exact reading order",
-          "Font-specific characters or ligatures may not render identically",
-          "Form fields and annotations are not extracted",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-txt"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -265,7 +243,7 @@ export default function PdfToTextPage() {
         upload={upload}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-txt"].privacy} variant="privacy" />}
       />
     </>
   );

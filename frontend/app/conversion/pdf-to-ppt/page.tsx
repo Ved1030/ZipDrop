@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
 
 import { useState, useCallback, useRef } from "react";
@@ -154,7 +156,7 @@ export default function PdfToPowerPointPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Presentation size={26} strokeWidth={2} />}
-      title="PDF to PowerPoint"
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-ppt"].h1} description={CONVERSION_WORKSPACE_COPY["pdf-to-ppt"].intro}
     />
   );
 
@@ -284,18 +286,7 @@ export default function PdfToPowerPointPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Mode comparison"
-      items={[
-        "<strong>Editable:</strong> Text, images, and shapes extracted as PPTX objects. You can edit text, move elements, but complex layouts may not reconstruct perfectly.",
-        "<strong>Visual Fidelity:</strong> Each page rendered as high-res image. Pixel-perfect appearance preserved, but content is not selectable or editable.",
-        "Every PDF page becomes exactly one PowerPoint slide.",
-        "Password-protected PDFs cannot be converted.",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-ppt"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -341,7 +332,7 @@ export default function PdfToPowerPointPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-ppt"].privacy} variant="privacy" />}
       />
     </>
   );

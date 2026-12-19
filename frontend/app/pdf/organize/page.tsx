@@ -37,7 +37,7 @@ const THUMBNAIL_CONCURRENCY = 3;
 const THUMBNAIL_CANCELLED = "THUMBNAIL_CANCELLED";
 
 const breadcrumbItems = [
-  { name: "PDF Tools", href: "/conversion" },
+  { name: "PDF Tools", href: "/pdf-tools" },
   { name: "Organize PDF Pages", href: "/pdf/organize" },
 ];
 
@@ -632,27 +632,6 @@ export default function OrganizePdfPage() {
   const canDownload =
     !!file && !!pdf && pages.length > 0 && !busy;
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Organize PDF Pages",
-    url: "https://www.getzipdrop.com/pdf/organize",
-    applicationCategory: "FileConverter",
-    operatingSystem: "Web",
-    description:
-      "Free online PDF organizer. Reorder, rotate and delete PDF pages visually, then download the organized PDF. No account required.",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-    },
-    creator: {
-      "@type": "Organization",
-      name: "ZipDrop",
-      url: "https://www.getzipdrop.com",
-    },
-  };
 
   const header = (
     <UnifiedToolHeader
@@ -1265,10 +1244,6 @@ export default function OrganizePdfPage() {
   return (
     <>
       <Navbar />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
       <UnifiedToolPage
         toolId="organize-pdf"
         header={header}

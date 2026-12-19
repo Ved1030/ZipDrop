@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Image as ImageIcon, Settings } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import type { MediaWorkspaceCopy } from "@/data/mediaToolContent";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -56,9 +57,11 @@ function imageFormat(name: string): "jpg" | "png" | "webp" {
 }
 
 export default function CompressImageTool({
+  workspaceCopy,
   defaultTargetKb = null,
   toolId = "compress-image",
 }: {
+  workspaceCopy?: MediaWorkspaceCopy;
   defaultTargetKb?: number | null;
   toolId?: string;
 }) {
@@ -158,7 +161,7 @@ export default function CompressImageTool({
       backHref="/compression"
       icon={<ImageIcon size={28} strokeWidth={2} />}
       title="Compress Image"
-      description="Pick a target size or quality level, upload your image and download the result. No login, no watermark."
+      description={workspaceCopy?.intro ?? "Pick a target size or quality level, upload your image and download the result. No login, no watermark."}
     />
   );
 
@@ -321,7 +324,7 @@ export default function CompressImageTool({
     </ToolActionButton>
   );
 
-  const instructions = (
+  const instructions = workspaceCopy ? <ToolInfoBlock title="How it works" items={workspaceCopy.notes} variant="notes" /> : (
     <>
       <ToolInfoBlock
         title="Compression Options"
@@ -350,7 +353,7 @@ export default function CompressImageTool({
   const privacy = (
     <ToolInfoBlock
       title="Privacy & Security"
-      items={[
+      items={workspaceCopy?.privacy ?? [
         "Images are processed securely and returned to your browser",
         "No permanent storage",
         "Files are not shared with third parties",

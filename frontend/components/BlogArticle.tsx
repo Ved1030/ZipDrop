@@ -236,10 +236,10 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
               By {BLOG_AUTHOR.name} and {BLOG_AUTHOR.secondAuthor}
             </span>
             <span aria-hidden="true"> · </span>
-            <time dateTime={meta.published} className={styles.metaItem}>
+            {meta.published && <time dateTime={meta.published} className={styles.metaItem}>
               Published {formatDate(meta.published)}
-            </time>
-            {meta.modified !== meta.published && (
+            </time>}
+            {meta.modified && meta.modified !== meta.published && (
               <>
                 <span aria-hidden="true"> · </span>
                 <time dateTime={meta.modified} className={styles.metaItem}>

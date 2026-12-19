@@ -21,9 +21,9 @@ import {
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy – File Sharing & Tools",
+  title: { absolute: "Privacy Policy | ZipDrop" },
   description:
-    "Learn how ZipDrop handles 15-minute shares, scheduled deletion, encryption at rest and temporary tool files.",
+    "This page explains what information ZipDrop handles when you share files or use a tool, when files are sent to our servers and how access to shared files expires.",
   alternates: {
     canonical: `${SITE_URL}/privacy-policy`,
   },
@@ -32,8 +32,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "Privacy Policy – ZipDrop File Sharing & Tools",
-    description: "How ZipDrop handles 15-minute shares, scheduled deletion and temporary processing files.",
+    title: "Privacy Policy | ZipDrop",
+    description: "This page explains what information ZipDrop handles when you share files or use a tool, when files are sent to our servers and how access to shared files expires.",
     url: `${SITE_URL}/privacy-policy`,
     siteName: "ZipDrop",
     type: "website",
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Privacy Policy – ZipDrop",
-    description: "How ZipDrop handles your files and data. Transparent privacy policy.",
+    title: "Privacy Policy | ZipDrop",
+    description: "This page explains what information ZipDrop handles when you share files or use a tool, when files are sent to our servers and how access to shared files expires.",
     images: ["/og-image.png"],
   },
 };
@@ -51,7 +51,7 @@ const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: "Privacy Policy",
-  description: "How ZipDrop handles your files and data: storage, third-party services, logging, and retention.",
+  description: "This page explains what information ZipDrop handles when you share files or use a tool, when files are sent to our servers and how access to shared files expires.",
   url: `${SITE_URL}/privacy-policy`,
   publisher: {
     "@type": "Organization",
@@ -85,10 +85,9 @@ export default function PrivacyPage() {
               <p className="privacy-eyebrow">Privacy &amp; Security</p>
               <h1 id="privacy-title">Privacy Policy</h1>
               <p>
-                ZipDrop is a free file and text sharing service operated by Ved Mehta and
-                Virti Panchamia. This page explains, in plain language, what data ZipDrop
-                handles, where it is stored, and what you should know before uploading a
-                file.
+                This page explains what information ZipDrop handles when you share files
+                or use a tool, when files are sent to our servers and how access to shared
+                files expires.
               </p>
             </div>
             <div className="privacy-hero-art" aria-hidden="true">
@@ -104,13 +103,14 @@ export default function PrivacyPage() {
 
           <section className="privacy-highlights" aria-label="Privacy highlights">
             <div className="privacy-highlight"><ShieldCheck size={22} aria-hidden="true" /><div><strong>Zero Accounts</strong><span>No Name or Email Needed</span><p>File sharing does not require an account, name or email address.</p></div></div>
-            <div className="privacy-highlight"><Clock3 size={22} aria-hidden="true" /><div><strong>Auto-Deletion</strong><span>15-Minute Expiry</span><p>Shares expire after 15 minutes and scheduled cleanup removes files and records.</p></div></div>
+            <div className="privacy-highlight"><Clock3 size={22} aria-hidden="true" /><div><strong>Code Expiry</strong><span>15-Minute Default Access</span><p>Server-share access expires separately from physical deletion by scheduled cleanup.</p></div></div>
             <div className="privacy-highlight"><LockKeyhole size={22} aria-hidden="true" /><div><strong>Honest Security</strong><span>HTTPS &amp; Encrypted at Rest</span><p>HTTPS protects transfers; retained shares use server-managed AES-256-GCM encryption.</p></div></div>
             <div className="privacy-highlight"><Ban size={22} aria-hidden="true" /><div><strong>Strict Boundaries</strong><span>No Data Sales or AI Training</span><p>We do not sell your data or use your files to train machine-learning models.</p></div></div>
           </section>
 
           <section className="privacy-sections" aria-label="Privacy policy sections">
             <PrivacyCard number="01" title="What we collect" icon={FileText}>
+              <p>ZipDrop is operated by Ved Mehta and Virti Panchamia. Information handled depends on the sharing method or tool you choose.</p>
               <ul>
                 <li><strong>Content you upload:</strong> the files and text you choose to share, along with file names and sizes.</li>
                 <li><strong>Transfer details:</strong> the four-character code generated for a transfer, the upload time, and an expiry timestamp.</li>
@@ -122,18 +122,21 @@ export default function PrivacyPage() {
 
             <PrivacyCard number="02" title="Where your data is processed" icon={Globe2}>
               <ul>
-                <li><strong>Vercel</strong> hosts the website, runs the server functions, and provides Vercel Analytics and Speed Insights.</li>
+                <li><strong>Website hosting and server processing:</strong> The frontend supports Cloudflare/OpenNext deployment and also includes Vercel deployment integrations. ZipDrop&apos;s backend handles server-stored sharing and tools that upload files for processing.</li>
                 <li><strong>Google Analytics</strong> collects usage statistics through the gtag.js script. Google Analytics sets cookies in your browser.</li>
-                <li><strong>Google Fonts</strong> serves the fonts used on the site; your browser connects to Google&rsquo;s servers to load them.</li>
+                <li><strong>Fonts:</strong> The interface font is served with the website through Next.js, and editor font assets are self-hosted. Loading these fonts does not require a browser request to the Google Fonts CDN.</li>
                 <li><strong>Private server storage</strong> holds files shared via a code. Files are stored on our own server infrastructure, not in a public bucket.</li>
                 <li><strong>Feedback and contact processing</strong> sends the information you submit on those forms to Google Apps Script for support and feedback handling. It is not used to grant access to shared files.</li>
               </ul>
               <p>Each provider processes data under its own terms and privacy policy. These providers may store data outside your country, including in the United States.</p>
+              <p>Browser-local tools, such as text editing and supported image adjustments, process the selected content on your device. Background removal and some file conversions upload content to ZipDrop&apos;s backend. Word and native PDF editing are separate from server-based document conversion; choosing a server conversion or explicitly sharing an edited document can send it to the backend.</p>
+              <p>Direct transfers use a signaling server to connect browsers and WebRTC to move file contents without creating server-stored share files. Connection setup uses a configured STUN service and may use a configured TURN relay, so direct transfer does not mean that no third-party networking service is involved.</p>
             </PrivacyCard>
 
             <PrivacyCard number="03" title="How file sharing storage works" icon={Share2}>
-              <p>Selections up to 1 GB combined that use the server-backed sharing path are uploaded to ZipDrop&apos;s private server storage and expire after 15 minutes. The sender can close the site after upload. Larger selections use direct browser-to-browser WebRTC transfer while the sender remains connected and do not create server file objects. There is no fixed file-count or overall file-size limit; practical limits depend on the browser, device and network. Both methods use a four-character code, and no account is required.</p>
-              <p>While the code is the access control, it can still be guessed. Do not use ZipDrop for confidential, financial, medical, identity, or otherwise sensitive material.</p>
+              <p>Selections up to 1 GB combined use temporary server storage with a default 15-minute access window. The sender can close the site after upload. Larger selections use direct browser-to-browser WebRTC transfer while the sender remains connected and do not create server file objects. Transfers remain subject to browser, device and network constraints. Both methods use a four-character code, and no account is required.</p>
+              <p>Anyone possessing an active code can retrieve the share; the code can also be guessed. Do not use ZipDrop for confidential, financial, medical, identity, or otherwise sensitive material.</p>
+              <p>For a file-based QR code, the QR generator uploads the selected file only when you request generation and encodes a sharing download URL. Anyone with that QR code or download URL can retrieve the file while its share is active. After code expiry, the QR no longer provides access through that URL. Text and URL QR generation does not itself upload a file.</p>
             </PrivacyCard>
 
             <PrivacyCard number="04" title="Encryption" icon={LockKeyhole}>
@@ -147,14 +150,16 @@ export default function PrivacyPage() {
             </PrivacyCard>
 
             <PrivacyCard number="05" title="Retention and deletion" icon={Clock3}>
-              <p>File and text shares expire 15 minutes after creation. ZipDrop blocks access at expiry. Scheduled cleanup deletes the stored files and their associated share records. If storage deletion fails, cleanup retries and the share stays inaccessible. Copies may persist in provider backups for a limited period.</p>
+              <p>Server-stored file and text shares expire 15 minutes after creation by default. ZipDrop blocks access at expiry. Scheduled cleanup deletes the stored files and their associated share records. If storage deletion fails, cleanup retries and the share stays inaccessible. Access expiry does not promise immediate physical deletion. Copies may persist in provider backups for a limited period.</p>
               <p>If you want a file or transfer removed, email <a href={`mailto:${CONTACT_EMAIL}?subject=ZipDrop%20deletion%20request`}>{CONTACT_EMAIL}</a> with the 4-character code or the file URL and enough detail for us to identify it. We will remove it as soon as we reasonably can.</p>
+              <p>Editor recovery uses local browser storage, including IndexedDB and local or session storage. Draft content, original document bytes, formatting and metadata may remain on that browser for recovery, separately from server-share expiry. Use available editor discard controls or your browser&apos;s site-data settings to remove local drafts; clearing site data can remove unsaved work. Local recovery is not a guarantee that data will be available or erased after a fixed period.</p>
             </PrivacyCard>
 
             <PrivacyCard number="06" title="Cookies and analytics" icon={Cookie}>
               <ul>
                 <li>Google Analytics uses cookies to distinguish visits and measure usage.</li>
                 <li>On Vercel deployments, Vercel Analytics and Speed Insights collect aggregated usage and performance data.</li>
+                <li>On builds configured for Cloudflare, the Vercel Analytics and Speed Insights components are disabled. Google AdSense can load when configured; its third-party scripts may use cookies and process usage information under Google&apos;s policies.</li>
                 <li>You can block or delete cookies in your browser settings. Blocking them does not prevent you from uploading or downloading files.</li>
               </ul>
             </PrivacyCard>
@@ -182,7 +187,7 @@ export default function PrivacyPage() {
             </PrivacyCard>
 
             <PrivacyCard number="11" title="Changes to this policy" icon={RefreshCw}>
-              <p>We will update this page when the service changes, including changes to retention, scheduled cleanup or processing. The date at the top shows when it was last revised.</p>
+              <p>We will update this page when the service changes, including changes to retention, scheduled cleanup or processing. The date shown below indicates when it was last revised.</p>
             </PrivacyCard>
 
             <PrivacyCard number="12" title="Contact" icon={Mail}>
@@ -193,7 +198,7 @@ export default function PrivacyPage() {
           <section className="privacy-contact" aria-label="Privacy contact">
             <div className="privacy-contact-icon"><Mail size={22} aria-hidden="true" /></div>
             <div><h2>Questions about privacy?</h2><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></div>
-            <div className="privacy-updated"><CalendarDays size={19} aria-hidden="true" /><span>Last updated: 2 November 2026</span></div>
+            <div className="privacy-updated"><CalendarDays size={19} aria-hidden="true" /><span>Last updated: 19 December 2026</span></div>
           </section>
         </div>
       </main>

@@ -1,5 +1,5 @@
 import ImageEditor from "@/components/image/ImageEditor";
 
-export default function ImageResizerPage() {
-  return <ImageEditor recommendationToolId="resize-image" pageTitle="Image Resizer" pageDescription="Resize images to custom dimensions while preserving their proportions." backHref="/conversion?category=image-tools" backLabel="Back to image tools" />;
+export default function Page() {
+ return <ImageEditor recommendationToolId="resize-image" pageTitle="Image Resizer" pageDescription="Set an image's pixel width and height or use a dimension preset, then download the resized still image." backHref="/image-tools" backLabel="Back to image tools" />;
 }

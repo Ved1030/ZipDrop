@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Note, Table } from "./BlogArticleShared";
+import { getGuideArticle } from "@/data/guideArticles";
 
 export default function GuideArticleBody({ slug }: { slug: string }) {
   switch (slug) {
@@ -334,6 +335,38 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
         </>
       );
     default:
-      return null;
+      {
+        const article = getGuideArticle(slug);
+        if (!article) return null;
+        const category = article.category ?? "ZipDrop";
+        const toolHref = article.category === "PDF Tools" ? "/pdf-tools"
+          : article.category === "Image Tools" ? "/image-tools"
+          : article.category === "Compression" ? "/compression"
+          : article.category === "File Conversion" ? "/conversion"
+          : article.category === "Document Tools" ? "/editor"
+          : "/#share-receive";
+        return (
+          <>
+            <h2>{article.sections[0]}</h2>
+            <p>{article.intro} Open <Link className="zd-blog-link" href={toolHref}>{category === "File Sharing" ? "ZipDrop sharing" : `ZipDrop ${category.toLowerCase()}`}</Link> and follow the controls shown for the current task.</p>
+            <h2>{article.sections[1]}</h2>
+            <ol>
+              <li>Keep the source file or text available and choose the matching ZipDrop workflow.</li>
+              <li>Review the input, available settings and any displayed limits before processing.</li>
+              <li>Run the task, then inspect the generated result rather than relying only on the status message.</li>
+              <li>Download or copy the result only after checking the content and format you need.</li>
+            </ol>
+            <h2>{article.sections[2]}</h2>
+            <p>Open the output in a suitable viewer and compare important content with the source. Check page count, dimensions, text, images, links, archive entries or transfer completion as appropriate for this guide.</p>
+            <h2>{article.sections[3]}</h2>
+            <ul>
+              <li>If the input is rejected, confirm its format and use the linked category page for a compatible workflow.</li>
+              <li>If the output is incomplete or changes layout, keep the original and try a less aggressive setting or another supported format.</li>
+              <li>If a transfer or download stops, keep the sender available where the workflow requires it and retry from the original.</li>
+              <li>If the task is not supported, do not rename the file to bypass validation; choose a tool that explicitly supports the format.</li>
+            </ul>
+          </>
+        );
+      }
   }
 }

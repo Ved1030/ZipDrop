@@ -32,7 +32,7 @@ const LEVELS: Array<{ value: ZipCompressionLevel; label: string; description: st
   { value: "store", label: "Store", description: "Fastest; no compression" },
   { value: "fast", label: "Fast", description: "Quick compression" },
   { value: "balanced", label: "Balanced", description: "Good size and speed" },
-  { value: "maximum", label: "Maximum", description: "Smallest archive" },
+  { value: "maximum", label: "Maximum", description: "Stronger compression" },
 ];
 
 function filePath(file: File): string {

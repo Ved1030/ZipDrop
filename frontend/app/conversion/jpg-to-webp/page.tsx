@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Image, Download, Check, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -20,7 +22,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "JPG to WEBP Converter";
-const TOOL_DESCRIPTION = "Convert JPG to modern WEBP format for smaller file sizes";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".jpg,.jpeg";
 const FILE_TYPE_LABEL = "JPG image";
@@ -148,8 +150,8 @@ export default function JpgToWebpPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["jpg-to-webp"].h1}
+      description={CONVERSION_WORKSPACE_COPY["jpg-to-webp"].intro}
     />
   );
 
@@ -251,18 +253,7 @@ export default function JpgToWebpPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "WEBP provides better compression than JPG at equivalent quality",
-        "Lossless mode preserves exact pixel data (larger files)",
-        "EXIF orientation is corrected automatically",
-        "WEBP is supported in all modern browsers",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["jpg-to-webp"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -316,7 +307,7 @@ export default function JpgToWebpPage() {
         instructions={instructions}
         result={resultPanel}
         footer={footer}
-        showFooterMessage={false}
+        showFooterMessage={false} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["jpg-to-webp"].privacy} variant="privacy" />}
       />
     </>
   );

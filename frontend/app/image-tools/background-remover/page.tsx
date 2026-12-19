@@ -37,7 +37,7 @@ const BACKGROUND_OPTIONS = [
 ];
 
 const breadcrumbItems = [
-  { name: "Image Tools", href: "/conversion?category=image-tools" },
+  { name: "Image Tools", href: "/image-tools" },
   { name: "Background Remover", href: "/image-tools/background-remover" },
 ];
 
@@ -195,49 +195,15 @@ export default function BackgroundRemoverPage() {
     <ToolActionButton onClick={processImage} disabled={processing} loading={processing} loadingText="Removing background..." icon={<Image size={20} />} loadingIcon={<Loader2 size={20} style={{ animation: "spin 1s linear infinite" }} />}>Remove Background</ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="How it works"
-        items={[
-          "Upload a JPG, PNG, or WEBP image (max 20 MB)",
-          "AI automatically detects photo or graphic type",
-          "Best removal method applied automatically",
-          "Download transparent PNG with preserved dimensions",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Image Requirements"
-        items={[
-          "Supported formats: JPG, PNG, WEBP",
-          "Maximum file size: 20 MB",
-          "Output is always transparent PNG",
-          "Original dimensions preserved",
-        ]}
-        variant="notes"
-      />
-      {result && (
-        <ToolInfoBlock
-          title="Preview Options"
-          items={[
-            "Toggle comparison slider to see before/after",
-            "Choose background: transparent, colors, or gradients",
-            "Zoom images for detailed inspection",
-          ]}
-          variant="notes"
-        />
-      )}
-    </>
-  );
+  const instructions = <ToolInfoBlock title="How it works" items={["Upload a JPG, PNG or WebP image within the 20 MB limit.","Choose Remove Background and wait for server processing.","Inspect the before/after slider, zoom and optional background preview colours.","Download the PNG and check edges against its intended background."]} variant="notes" />;
 
   const privacy = (
     <ToolInfoBlock
       title="Privacy & Security"
       items={[
-        "Files are processed securely and deleted after processing",
-        "No permanent storage of your images",
-        "Files are not shared with third parties",
+        "The selected image is uploaded to the backend for background removal",
+        "Preview backgrounds do not change the returned PNG download",
+        "Keep the original and inspect fine edges before using the result",
       ]}
       variant="privacy"
     />

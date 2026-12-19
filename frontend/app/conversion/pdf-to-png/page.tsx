@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Image, Download, Check, Loader2, AlertCircle, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -24,7 +26,7 @@ interface ConversionResult {
 const OUTPUT_FORMAT = "png";
 const OUTPUT_MIME = "image/png";
 const TOOL_NAME = "PDF to PNG";
-const TOOL_DESCRIPTION = "Rasterize PDF pages to PNG with transparency support";
+
 const CATEGORY = "PDF CONVERSIONS";
 const ACCEPT = ".pdf";
 const FILE_TYPE_LABEL = "PDF document";
@@ -160,8 +162,8 @@ export default function PdfToPngPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={`${TOOL_DESCRIPTION}.`}
+      title={CONVERSION_WORKSPACE_COPY["pdf-to-png"].h1}
+      description={CONVERSION_WORKSPACE_COPY["pdf-to-png"].intro}
     />
   );
 
@@ -277,18 +279,7 @@ export default function PdfToPngPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "Each PDF page becomes a separate PNG image",
-        "Multiple pages are delivered as a ZIP file",
-        "PNG preserves transparency (unlike JPG)",
-        "Lossless compression — no quality loss",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["pdf-to-png"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -336,7 +327,7 @@ export default function PdfToPngPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["pdf-to-png"].privacy} variant="privacy" />}
       />
     </>
   );

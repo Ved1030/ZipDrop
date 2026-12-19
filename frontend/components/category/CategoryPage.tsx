@@ -4,11 +4,12 @@ import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
-import { getCategoryById } from "@/data/toolCategories";
+import { getCategoryDirectory } from "@/data/categoryDirectory";
+import { CATEGORY_CONTENT } from "@/data/categoryContent";
 import styles from "./category-page.module.css";
 
-export default function CategoryPage({ categoryId }: { categoryId: string }) {
-  const category = getCategoryById(categoryId);
+export default function CategoryPage({ categoryId, children }: { categoryId: string; children?: React.ReactNode }) {
+  const category = getCategoryDirectory(categoryId);
   const [openGroups, setOpenGroups] = useState<string[]>(category?.groups.map((group) => group.title) ?? []);
 
   if (!category) return null;
@@ -24,7 +25,7 @@ export default function CategoryPage({ categoryId }: { categoryId: string }) {
         <header className={styles.hero}>
           <div className={styles.icon} style={{ color: category.iconColor, background: category.iconBg }}><category.icon size={30} aria-hidden="true" /></div>
           <div className="badge"><span className="badge-dot" />ZipDrop · {available.length} tools · No sign-up</div>
-          <h1>{category.name}</h1>
+          <h1>{CATEGORY_CONTENT[categoryId]?.h1 ?? category.name}</h1>
           <p>{category.description}</p>
           <div className={styles.count}>{available.length} available tools across {category.groups.length} categories</div>
         </header>
@@ -49,6 +50,7 @@ export default function CategoryPage({ categoryId }: { categoryId: string }) {
             </section>;
           })}
         </div>
+        {children}
       </div>
     </main>
   </>;

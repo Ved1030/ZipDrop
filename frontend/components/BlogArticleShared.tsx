@@ -8,8 +8,8 @@ export type BlogMeta = {
   slug: string;
   title: string;
   description: string;
-  published: string;
-  modified: string;
+  published?: string;
+  modified?: string;
   /** Article category shown in the header and used in structured data. */
   category?: string;
   /** Optional pastel icon used by the guide header. */
@@ -76,6 +76,10 @@ export function blogMetadata(meta: BlogMeta) {
   const url = `${SITE_URL}/blog/${meta.slug}`;
   const pageTitle = meta.title.replace(/\s*\|\s*ZipDrop\s*$/i, "").trim();
   const image = { url: "/og-image.png", width: 1200, height: 630, alt: pageTitle };
+  const publicationDates = meta.published ? {
+    publishedTime: new Date(`${meta.published}T00:00:00.000Z`).toISOString(),
+    ...(meta.modified ? { modifiedTime: new Date(`${meta.modified}T00:00:00.000Z`).toISOString() } : {}),
+  } : {};
   return {
     title: pageTitle,
     description: meta.description,
@@ -87,8 +91,7 @@ export function blogMetadata(meta: BlogMeta) {
       url,
       siteName: "ZipDrop",
       type: "article" as const,
-      publishedTime: new Date(`${meta.published}T00:00:00.000Z`).toISOString(),
-      modifiedTime: new Date(`${meta.modified}T00:00:00.000Z`).toISOString(),
+      ...publicationDates,
       authors: [BLOG_AUTHOR.name, BLOG_AUTHOR.secondAuthor],
       section: meta.category,
       images: [image],

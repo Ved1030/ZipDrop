@@ -5,6 +5,7 @@ import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
 import { useState, useEffect, useRef } from "react";
 import { FileText, Loader2, Settings } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import type { MediaWorkspaceCopy } from "@/data/mediaToolContent";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
@@ -54,9 +55,11 @@ function formatBytes(bytes: number) {
 }
 
 export default function CompressPdfTool({
+  workspaceCopy,
   defaultTargetKb = null,
   toolId = "compress-pdf",
 }: {
+  workspaceCopy?: MediaWorkspaceCopy;
   defaultTargetKb?: number | null;
   toolId?: string;
 }) {
@@ -250,7 +253,7 @@ export default function CompressPdfTool({
       backHref="/compression"
       icon={<FileText size={28} strokeWidth={2} />}
       title={defaultTargetKb === 100 ? "Compress PDF to 100KB" : "Compress PDF"}
-      description="Compress PDF to 100 KB, 200 KB or 500 KB for exam and college uploads, or choose Low, Recommended and High compression. No login and no watermark."
+      description={workspaceCopy?.intro ?? "Compress PDF to 100 KB, 200 KB or 500 KB for exam and college uploads, or choose Low, Recommended and High compression. No login and no watermark."}
     />
   );
 
@@ -545,7 +548,7 @@ export default function CompressPdfTool({
     </>
   );
 
-  const instructions = (
+  const instructions = workspaceCopy ? <ToolInfoBlock title="How it works" items={workspaceCopy.notes} variant="notes" /> : (
     <ToolInfoBlock
       title="How it works"
       items={[
@@ -562,7 +565,7 @@ export default function CompressPdfTool({
   const privacy = (
     <ToolInfoBlock
       title="Privacy & Security"
-      items={[
+      items={workspaceCopy?.privacy ?? [
         "Files are processed securely and deleted after compression",
         "No permanent storage of your documents",
         "Files are not shared with third parties",

@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { FileSpreadsheet, Download, Check, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -142,7 +144,7 @@ export default function ExcelToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileSpreadsheet size={26} strokeWidth={2} />}
-      title="Excel to PDF"
+      title={CONVERSION_WORKSPACE_COPY["excel-to-pdf"].h1} description={CONVERSION_WORKSPACE_COPY["excel-to-pdf"].intro}
     />
   );
 
@@ -202,20 +204,7 @@ export default function ExcelToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Conversion quality"
-      items={[
-        "Preserves multiple worksheets and their data",
-        "Maintains cell formatting, borders, and merged cells",
-        "Respects print areas and page orientation settings",
-        "Keeps charts, images, and tables where supported",
-        "Uses LibreOffice Calc for maximum fidelity",
-        <><strong>Note:</strong> Final PDF pagination depends on the workbook&apos;s print settings</>,
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["excel-to-pdf"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -260,7 +249,7 @@ export default function ExcelToPdfPage() {
         upload={upload}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["excel-to-pdf"].privacy} variant="privacy" />}
       />
     </>
   );

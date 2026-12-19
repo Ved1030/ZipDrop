@@ -11,7 +11,6 @@ export default function robots(): MetadataRoute.Robots {
     "/share/",
     "/r/",
     "/temp/",
-    "/editor?",
     "/receive",
     "/download",
   ];

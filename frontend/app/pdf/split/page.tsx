@@ -67,7 +67,7 @@ interface SplitResult {
 }
 
 const breadcrumbItems = [
-  { name: "PDF Tools", href: "/conversion" },
+  { name: "PDF Tools", href: "/pdf-tools" },
   { name: "Split PDF", href: "/pdf/split" },
 ];
 
@@ -597,26 +597,6 @@ const getErrorMessage = (err: unknown): string => {
     </div>
   );
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Split PDF",
-    url: "https://www.getzipdrop.com/pdf/split",
-    applicationCategory: "FileConverter",
-    operatingSystem: "Web",
-    description: "Free online PDF splitter. Split a PDF into multiple documents by page ranges, every N pages, or one PDF per page. No account required.",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-    },
-    creator: {
-      "@type": "Organization",
-      name: "ZipDrop",
-      url: "https://www.getzipdrop.com",
-    },
-  };
 
   const uploadDisabled = splitting;
   const controlsDisabled = splitting || !file;
@@ -1125,10 +1105,6 @@ const getErrorMessage = (err: unknown): string => {
   return (
     <>
       <Navbar />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
       <UnifiedToolPage
         toolId="split-pdf"
         header={header}

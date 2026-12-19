@@ -11,9 +11,9 @@
 2. **Text Sharing**: Share text snippets between devices with the same 4-character code.
 3. **File Conversion**: 27+ conversion tools including PDF to Word, Word to PDF, Excel to PDF, PowerPoint to PDF, image format conversions (JPG, PNG, WEBP, SVG), and document format conversions.
 4. **PDF Tools**: Merge PDF, Split PDF, Organize PDF pages, Compress PDF with target size presets (100KB, 200KB, 500KB).
-5. **Image Tools**: Background remover (AI-powered, transparent PNG output), image format conversions.
+5. **Image Tools**: Background remover with server-side processing and transparent PNG output, plus image format conversions.
 6. **Compression Tools**: PDF compression, JPG/PNG/WEBP image compression with target KB size presets and quality levels.
-7. **Online Editor**: Edit DOCX, PDF, TXT, Markdown, and HTML documents in the browser with full formatting, images, tables.
+7. **Online Editor**: Edit supported DOCX, PDF, TXT, Markdown, and HTML documents in the browser. Formatting, images, tables and complex layouts vary by document and workflow.
 
 ## Key Pages
 - **Homepage**: https://www.getzipdrop.com/ - Main entry point with file sharing interface and tool directory

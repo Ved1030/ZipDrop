@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { FileText, Download, Check, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -138,7 +140,7 @@ export default function WordToTextPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<FileText size={26} strokeWidth={2} />}
-      title="Word to Text"
+      title={CONVERSION_WORKSPACE_COPY["word-to-txt"].h1} description={CONVERSION_WORKSPACE_COPY["word-to-txt"].intro}
     />
   );
 
@@ -198,32 +200,7 @@ export default function WordToTextPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <>
-      <ToolInfoBlock
-        title="What gets extracted"
-        items={[
-          "Paragraphs and headings with structure preserved",
-          "Numbered and bulleted lists",
-          "Table content (tab-separated rows)",
-          "Headers and footers",
-          "Unicode text including Indian languages",
-        ]}
-        variant="notes"
-      />
-      <ToolInfoBlock
-        title="Limitations"
-        items={[
-          "Images, charts, and shapes are not included in text output",
-          "Font styling (bold, italic, colors) is not preserved in plain text",
-          "Page layout and exact positioning are not maintained",
-          "DOC (legacy) format support is limited; DOCX recommended",
-          "Password-protected documents cannot be converted",
-        ]}
-        variant="notes"
-      />
-    </>
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["word-to-txt"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -268,7 +245,7 @@ export default function WordToTextPage() {
         upload={upload}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["word-to-txt"].privacy} variant="privacy" />}
       />
     </>
   );

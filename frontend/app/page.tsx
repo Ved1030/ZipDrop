@@ -1,8 +1,7 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowRight, Archive, Check, ChevronRight, CloudUpload, Code2, Download, FileImage, FileText, FileType, LayoutGrid, Lock, PenLine, RefreshCw, Timer, Upload } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import type { Metadata } from "next";
+import HowItWorks from "@/components/home/HowItWorks";
 import UploadCard from "../components/UploadCard";
 import ReceiveCard from "../components/ReceiveCard";
 import Navbar from "../components/Navbar";
@@ -14,8 +13,26 @@ import HowToGuides from "../components/HowToGuides";
 import FAQ from "../components/FAQ";
 import AddToHomeScreenTip from "../components/AddToHomeScreenTip";
 import HeroToolOrbit from "../components/HeroToolOrbit";
-import { BRAND_DESCRIPTION, OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { TOOL_CATEGORIES as SHARED_TOOL_CATEGORIES } from "@/data/toolCategories";
+
+const HOMEPAGE_TITLE = "Free File Sharing, PDF & Word Editors, Image Tools | ZipDrop";
+const HOMEPAGE_DESCRIPTION = "Share files with a 4-character code. Edit PDFs and Word documents, compress files, crop images, convert formats and use free text tools without signing up.";
+
+export const metadata: Metadata = {
+  title: { absolute: HOMEPAGE_TITLE },
+  description: HOMEPAGE_DESCRIPTION,
+  alternates: { canonical: `${SITE_URL}/` },
+  openGraph: {
+    title: HOMEPAGE_TITLE, description: HOMEPAGE_DESCRIPTION,
+    url: `${SITE_URL}/`, siteName: SITE_NAME, type: "website",
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME }],
+  },
+  twitter: {
+    card: "summary_large_image", title: HOMEPAGE_TITLE,
+    description: HOMEPAGE_DESCRIPTION, images: [OG_IMAGE],
+  },
+};
 
 /* ─── Background Waves ───────────────────── */
 
@@ -56,7 +73,7 @@ function Hero() {
       {/* Top badge */}
       <div className="badge hero-badge" style={{ fontSize: "11px", padding: "5px 14px" }}>
         <span className="badge-dot" />
-        Free · No sign-up · No watermark
+        Free · No Sign-Up · No Installation
       </div>
 
       {/* Main brand logo */}
@@ -74,7 +91,7 @@ function Hero() {
           maxWidth: "640px",
         }}
       >
-        Free Online File Sharing, PDF, Image & Document Tools
+        Free File Sharing and Online Tools
       </h1>
 
       {/* Description */}
@@ -88,7 +105,7 @@ function Hero() {
           fontWeight: 400,
         }}
       >
-        Share files with a 4-character code, convert documents, compress PDFs and images, remove image backgrounds, and edit files online with ZipDrop. No sign-up required.
+        Send files between devices with a 4-character code. You can also edit PDFs and Word documents, compress files, crop photos or convert formats right here.
       </p>
 
       {/* Supporting text */}
@@ -102,7 +119,7 @@ function Hero() {
           margin: 0,
         }}
       >
-        Transfer files from phone to computer, or between any supported devices, using just a browser.
+        Sending a file from your phone to your laptop? Open ZipDrop on both devices.
       </p>
 
       {/* Quick internal links to the highest-value tools */}
@@ -170,148 +187,26 @@ function ShareReceivePanels() {
 
 /* ─── HOW IT WORKS ──────────────────────── */
 
-function HowItWorks() {
-  const [demoCode, setDemoCode] = useState("6XJA");
-  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setSecondsLeft((seconds) => {
-        if (seconds <= 1) {
-          const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-          const nextCode = Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
-          setDemoCode(nextCode);
-          return 15 * 60;
-        }
-        return seconds - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const seconds = String(secondsLeft % 60).padStart(2, "0");
-  const demoCharacters = Array.from(demoCode);
-
-  return (
-    <section
-      id="how-it-works"
-      className="hiw"
-      style={{ animation: "fadeInUp 0.8s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both" }}
-    >
-      <div style={{ textAlign: "center", maxWidth: "720px", width: "100%" }}>
-        <h2
-          style={{
-            fontSize: "clamp(30px, 3.5vw, 34px)",
-            fontWeight: 650,
-            lineHeight: 1.2,
-            letterSpacing: "-0.02em",
-            color: "var(--text-primary)",
-            marginBottom: "12px",
-          }}
-        >
-          How ZipDrop Works
-        </h2>
-        <p
-          style={{
-            fontSize: "clamp(15px, 1.6vw, 16px)",
-            color: "var(--text-secondary)",
-            lineHeight: 1.7,
-            margin: 0,
-          }}
-        >
-          Share files across devices in four simple steps, then convert, compress, edit or manage them with ZipDrop’s online tools.
-        </p>
-      </div>
-
-      <div className="hiw-grid">
-        <article className="hiw-card hiw-card-upload">
-          <div className="hiw-card-header">
-            <div className="hiw-card-leading">
-              <div className="hiw-card-icon"><Upload size={25} strokeWidth={2.2} aria-hidden="true" /></div>
-              <div className="hiw-card-title-wrap"><span className="hiw-step-number">01</span><h3><span className="hiw-heading-line">Upload</span>{" "}<span className="hiw-heading-line">Your Files</span></h3></div>
-            </div>
-          </div>
-          <p className="hiw-card-description">Add any number of files or folders. Up to 1 GB uses temporary server storage, so you can close after uploading. Larger transfers use direct browser-to-browser WebRTC while you stay connected.</p>
-          <div className="hiw-upload-illustration" aria-hidden="true">
-            <CloudUpload className="hiw-cloud" size={42} strokeWidth={1.8} />
-            <strong>Drag &amp; drop files here</strong>
-            <div className="hiw-file-icons"><span className="hiw-file-image"><FileImage size={24} /></span><span className="hiw-file-pdf"><FileText size={24} /></span><span className="hiw-file-word"><FileType size={24} /></span><span className="hiw-file-image hiw-file-image-alt"><FileImage size={24} /></span></div>
-          </div>
-        </article>
-
-        <article className="hiw-card hiw-card-code">
-          <div className="hiw-card-header">
-            <div className="hiw-card-leading">
-              <div className="hiw-card-icon"><Code2 size={25} strokeWidth={2.2} aria-hidden="true" /></div>
-              <div className="hiw-card-title-wrap"><span className="hiw-step-number">02</span><h3><span className="hiw-heading-line">Get a 4-</span><span className="hiw-heading-line">Character Code</span></h3></div>
-            </div>
-          </div>
-          <p className="hiw-card-description">Get a 4-character code to share with the receiver.</p>
-          <div className="hiw-code-illustration" aria-live="polite">
-            <div className="hiw-code-row"><strong>{demoCode}</strong><span className="hiw-code-divider" /><span className="hiw-countdown"><Timer size={25} /> {minutes}:{seconds}</span></div>
-            <div className="hiw-secure-note"><Lock size={20} /> <strong>Secure &amp; Encrypted Transfer</strong></div>
-          </div>
-        </article>
-
-        <article className="hiw-card hiw-card-receive">
-          <div className="hiw-card-header">
-            <div className="hiw-card-leading">
-              <div className="hiw-card-icon"><Download size={25} strokeWidth={2.2} aria-hidden="true" /></div>
-              <div className="hiw-card-title-wrap"><span className="hiw-step-number">03</span><h3><span className="hiw-heading-line">Enter</span>{" "}<span className="hiw-heading-line">Code to Receive</span></h3></div>
-            </div>
-          </div>
-          <p className="hiw-card-description">Open ZipDrop on another device and enter the 4-character code.</p>
-          <div className="hiw-devices-illustration" aria-hidden="true">
-            <div className="hiw-device-backdrop" />
-            <div className="hiw-laptop">
-              <div className="hiw-browser-bar"><span className="hiw-browser-dot hiw-browser-dot-red" /><span className="hiw-browser-dot hiw-browser-dot-yellow" /><span className="hiw-browser-dot hiw-browser-dot-green" /></div>
-              <div className="hiw-screen"><strong>Enter Code</strong><span className="hiw-code-boxes">{demoCharacters.map((character, index) => <span key={`laptop-${character}-${index}`}>{character}</span>)}</span></div>
-              <div className="hiw-laptop-base"><span /><span /><span /></div>
-            </div>
-            <div className="hiw-phone">
-              <div className="hiw-phone-speaker" />
-              <div className="hiw-phone-screen"><strong>Enter Code</strong><span className="hiw-code-boxes">{demoCharacters.map((character, index) => <span key={`phone-${character}-${index}`}>{character}</span>)}</span></div>
-              <span className="hiw-device-check"><Check size={18} /></span>
-            </div>
-          </div>
-        </article>
-
-        <article className="hiw-card hiw-card-tools">
-          <div className="hiw-card-header">
-            <div className="hiw-card-leading">
-              <div className="hiw-card-icon"><LayoutGrid size={25} strokeWidth={2.2} aria-hidden="true" /></div>
-              <div className="hiw-card-title-wrap"><span className="hiw-step-number">04</span><h3><span className="hiw-heading-line">Receive</span>{" "}<span className="hiw-heading-line">&amp; Do More</span></h3></div>
-            </div>
-          </div>
-          <p className="hiw-card-description">Receive your files, then compress, convert, edit or manage them.</p>
-          <div className="hiw-folder-illustration" aria-hidden="true"><div className="hiw-folder-back" /><div className="hiw-folder-tab" /><div className="hiw-folder-front"><Check size={30} /></div></div>
-          <div className="hiw-tool-links">
-            <Link href="/compression" aria-label="Compress files"><span className="hiw-tool-icon hiw-tool-compress"><Archive size={22} /></span><small>Compress</small></Link>
-            <Link href="/conversion" aria-label="Convert files"><span className="hiw-tool-icon hiw-tool-convert"><RefreshCw size={22} /></span><small>Convert</small></Link>
-            <Link href="/image-tools/editor" aria-label="Edit files"><span className="hiw-tool-icon hiw-tool-edit"><PenLine size={22} /></span><small>Edit</small></Link>
-            <Link href="/utility-tools" aria-label="More Utility Tools"><span className="hiw-tool-icon hiw-tool-more"><LayoutGrid size={22} /></span><small>More Utility Tools</small></Link>
-          </div>
-        </article>
-
-        <span className="hiw-arrow hiw-arrow-1" aria-hidden="true"><ArrowRight size={23} /></span>
-        <span className="hiw-arrow hiw-arrow-2" aria-hidden="true"><ArrowRight size={23} /></span>
-        <span className="hiw-arrow hiw-arrow-3" aria-hidden="true"><ArrowRight size={23} /></span>
-      </div>
-    </section>
-  );
-}
 
 /* ─── TOOL CATEGORIES ───────────────────── */
 
 // Keep the homepage category cards synchronized with the shared registry.
 // This prevents a category from disappearing when its dedicated page is added.
+const HOMEPAGE_CATEGORY_DESCRIPTIONS: Record<string, string> = {
+  "conversion-tools": "Convert PDFs, Word documents, spreadsheets, presentations and images into the format you need.",
+  "pdf-tools": "Edit, merge, split, rotate and compress PDFs. Add page numbers, watermarks or password protection.",
+  "document-tools": "Edit Word files, convert spreadsheets to CSV and turn Office documents into PDFs.",
+  "image-tools": "Crop, resize, edit, convert and compress photos, or remove a background.",
+  "compression-tools": "Reduce PDF and image sizes, create ZIP archives or extract their contents.",
+  "text-tools": "Count words and characters, change case, clean up lists and compare drafts.",
+  "utility-tools": "Generate QR codes and passwords, inspect file details, calculate checksums or encode text.",
+  "online-editor": "Edit a PDF directly or create and format a Word document."
+};
+
 const TOOL_CATEGORIES = SHARED_TOOL_CATEGORIES.map((category) => ({
   id: category.id,
   title: category.name,
-  desc: category.id === "utility-tools"
-    ? "Generate QR codes, calculate hashes and access useful everyday utilities."
-    : category.description,
+  desc: HOMEPAGE_CATEGORY_DESCRIPTIONS[category.id] ?? category.description,
   icon: category.icon,
   color: category.iconColor,
   bg: category.iconBg,
@@ -347,7 +242,7 @@ function ToolCategories() {
             marginBottom: "12px",
           }}
         >
-          Explore ZipDrop Tools
+          Explore All Free Online Tools
         </h2>
         <p
           style={{
@@ -404,7 +299,7 @@ export default function Home() {
     operatingSystem: "Web",
     inLanguage: "en",
     isAccessibleForFree: true,
-    description: BRAND_DESCRIPTION,
+    description: HOMEPAGE_DESCRIPTION,
     creator: { "@id": `${SITE_URL}/#organization` },
     publisher: { "@id": `${SITE_URL}/#organization` },
     offers: {
@@ -446,8 +341,8 @@ export default function Home() {
     "@type": "WebPage",
     "@id": `${SITE_URL}/#webpage`,
     url: `${SITE_URL}/`,
-    name: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    name: HOMEPAGE_TITLE,
+    description: HOMEPAGE_DESCRIPTION,
     isPartOf: { "@id": `${SITE_URL}/#website` },
     about: { "@id": `${SITE_URL}/#software` },
     primaryImageOfPage: {

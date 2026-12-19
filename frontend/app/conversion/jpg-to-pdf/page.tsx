@@ -1,5 +1,7 @@
 "use client";
 
+import { CONVERSION_WORKSPACE_COPY } from "@/data/conversionWorkspaceCopy";
+
 import { useState, useCallback, useRef } from "react";
 import { Image, Download, Check, X, Loader2, AlertCircle, FileText, Settings } from "lucide-react";
 import Navbar from "../../../components/Navbar";
@@ -19,7 +21,7 @@ interface ConversionResult {
 }
 
 const TOOL_NAME = "JPG to PDF";
-const TOOL_DESCRIPTION = "Convert JPG images to PDF documents";
+
 const CATEGORY = "IMAGE CONVERSIONS";
 const ACCEPT = ".jpg,.jpeg";
 const FILE_TYPE_LABEL = "JPG image";
@@ -154,8 +156,8 @@ export default function JpgToPdfPage() {
       backHref="/conversion"
       backLabel="Back to conversion tools"
       icon={<Image size={26} strokeWidth={2} />}
-      title={TOOL_NAME}
-      description={TOOL_DESCRIPTION}
+      title={CONVERSION_WORKSPACE_COPY["jpg-to-pdf"].h1}
+      description={CONVERSION_WORKSPACE_COPY["jpg-to-pdf"].intro}
     />
   );
 
@@ -278,17 +280,7 @@ export default function JpgToPdfPage() {
     </ToolActionButton>
   );
 
-  const instructions = (
-    <ToolInfoBlock
-      title="Notes"
-      items={[
-        "Uses lossless JPEG embedding where possible",
-        "Image is fitted to page with selected margins",
-        "For multiple images, use <strong>Images to PDF</strong> tool",
-      ]}
-      variant="notes"
-    />
-  );
+  const instructions = (<ToolInfoBlock title="Conversion notes" items={CONVERSION_WORKSPACE_COPY["jpg-to-pdf"].notes} variant="notes" />);
 
   const resultPanel = result && (
     <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
@@ -334,7 +326,7 @@ export default function JpgToPdfPage() {
         controls={controls}
         action={action}
         instructions={instructions}
-        result={resultPanel}
+        result={resultPanel} privacy={<ToolInfoBlock title="Processing and file handling" items={CONVERSION_WORKSPACE_COPY["jpg-to-pdf"].privacy} variant="privacy" />}
       />
     </>
   );

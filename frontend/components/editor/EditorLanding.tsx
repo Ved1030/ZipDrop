@@ -3,18 +3,20 @@ import {ArrowRight,BookOpen,Check,CheckCircle2,Download,FileText,PenLine,WandSpa
 import Navbar from '@/components/Navbar';
 import styles from './EditorLanding.module.css';
 import RecommendedTools from '@/components/recommendations/RecommendedTools';
-import { FAQAccordion, type AccordionFaqItem } from '@/components/FAQ';
+import { FAQAccordion } from '@/components/FAQ';
 import SiteFooter from '@/components/SiteFooter';
+import { EDITOR_DIRECTORY, EDITOR_DIRECTORY_FAQS } from '@/data/editorContent';
+import { SITE_URL } from '@/lib/site';
 
 const STEPS = [
   {
     title: 'Open Your Document',
-    body: 'Choose Open Word Editor and select a supported document.',
+    body: 'Choose the PDF or Word Editor, then open a supported document or start a Word draft.',
     icon: BookOpen,
   },
   {
     title: 'Edit & Format',
-    body: 'Edit text, formatting, tables and supported inserted elements in the workspace.',
+    body: "Use the selected editor's text, image, annotation or document-formatting controls.",
     icon: WandSparkles,
   },
   {
@@ -24,34 +26,29 @@ const STEPS = [
   },
   {
     title: 'Export & Download',
-    body: 'Download a DOCX, PDF, TXT or HTML copy when that format is available for the document.',
+    body: "Download the PDF or use the Word Editor's available document export formats.",
     icon: Download,
   },
 ] as const;
 
-const FAQS: readonly AccordionFaqItem[] = [
-  {
-    question: 'Can I edit a Word file online without an account?',
-    answer: 'Yes. The editor opens supported Word files in the browser without a login.',
-  },
-  {
-    question: 'What can I export after editing?',
-    answer: 'The editor supports DOCX export and can provide PDF, TXT or HTML copies for supported document workflows.',
-  },
-  {
-    question: 'Can I edit a PDF directly?',
-    answer: 'PDF files are converted to an editable DOCX first, then opened in the Word Editor for changes.',
-  },
-];
-
+const FAQS = EDITOR_DIRECTORY_FAQS;
 const FAQ_JSON_LD = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: FAQS.map((faq) => ({
-    '@type': 'Question',
-    name: faq.question,
-    acceptedAnswer: { '@type': 'Answer', text: String(faq.answer) },
-  })),
+  "@context": "https://schema.org",
+  "@graph": [{
+    "@type": "SoftwareApplication", name: "ZipDrop PDF and Word Editors", url: SITE_URL + "/editor",
+    description: EDITOR_DIRECTORY.description, applicationCategory: "DocumentEditor", operatingSystem: "Web",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    featureList: ["Native editing of supported PDF text", "PDF annotations and page organization", "Word document editing", "Supported images and tables", "Document download and export"],
+  }, {
+    "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL + "/" },
+      { "@type": "ListItem", position: 2, name: "Online Editors", item: SITE_URL + "/editor" },
+    ],
+  }, {
+    "@type": "FAQPage", mainEntity: FAQS.map(faq => ({
+      "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
+  }],
 };
 
 const RECOMMENDED_TOOL_IDS = [
@@ -68,31 +65,33 @@ const RECOMMENDED_TOOL_IDS = [
 export default function EditorLanding(){
  return <div className={styles.page}><Navbar/><main className={styles.main}>
   <div className={styles.badge}><PenLine size={22} aria-hidden="true"/>ZipDrop Editor</div>
-  <h1>Free Online Word &amp; PDF Editor</h1>
-  <p className={styles.intro}>Edit Word documents in your browser with no login. Open a DOCX, make changes and export the result online.<br className={styles.desktopBreak}/> You can also open a PDF workflow from the PDF editor.</p>
+  <h1>{EDITOR_DIRECTORY.h1}</h1>
+  <p className={styles.intro}>{EDITOR_DIRECTORY.description}</p>
   <div className={styles.cards}>
    <section className={`${styles.card} ${styles.word}`} aria-labelledby="word-editor-title">
     <div className={styles.fileIcon} aria-hidden="true"><FileText size={100} strokeWidth={1.3}/><span>W</span></div>
     <h2 id="word-editor-title">Word Editor</h2>
-    <p>Create, edit and format Word documents<br className={styles.desktopBreak}/> (.docx, .doc, .txt) easily.</p>
-    <Link href="/editor?type=word" className={styles.button}>Open Word Editor<ArrowRight size={20}/></Link>
+    <p>Create and format Word documents<br className={styles.desktopBreak}/> with supported text, images and tables.</p>
+    <Link href="/editor?type=word" prefetch={false} className={styles.button}>Open Word Editor<ArrowRight size={20}/></Link>
     <ul className={styles.features}>{['Edit & Format','Insert Elements','Export & Share'].map(text=><li key={text}><Check size={18} aria-hidden="true"/>{text}</li>)}</ul>
+    <Link href="/word-editor" style={{ color: 'var(--primary-teal)', fontSize: 13, marginTop: 12 }}>Word Editor features and limitations</Link>
    </section>
    <section className={`${styles.card} ${styles.pdf}`} aria-labelledby="pdf-editor-title">
     <div className={styles.fileIcon} aria-hidden="true"><FileText size={100} strokeWidth={1.3}/><span>PDF</span></div>
     <h2 id="pdf-editor-title">PDF Editor</h2>
-    <p>View, edit and manage PDF files<br className={styles.desktopBreak}/> (annotate, highlight, add text and images).</p>
-    <Link href="/editor?type=pdf" className={styles.button}>Open PDF Editor<ArrowRight size={20}/></Link>
+    <p>Edit supported PDF text directly,<br className={styles.desktopBreak}/> add images, highlight and annotate.</p>
+    <Link href="/editor?type=pdf" prefetch={false} className={styles.button}>Open PDF Editor<ArrowRight size={20}/></Link>
     <ul className={styles.features}>{['Edit PDF','Annotate','Export & Share'].map(text=><li key={text}><Check size={18} aria-hidden="true"/>{text}</li>)}</ul>
+    <Link href="/pdf-editor" style={{ color: 'var(--primary-teal)', fontSize: 13, marginTop: 12 }}>PDF Editor features and limitations</Link>
    </section>
   </div>
   <section className={styles.infoSection} aria-labelledby="editor-about-heading">
    <div className={styles.sectionHeading}>
     <p className={styles.eyebrow}>ABOUT THE ONLINE EDITOR</p>
-    <h2 id="editor-about-heading">Edit Word files online in your browser</h2>
+    <h2 id="editor-about-heading">Choose native PDF editing or Word document editing</h2>
    </div>
    <div className={styles.infoPanel}>
-    <p>ZipDrop is a free online document editor for updating supported Word files without installing a desktop application. Open a DOCX or DOC file, edit its text and formatting, insert supported document elements, then export a copy when you are ready. The editor also accepts TXT, Markdown and HTML workflows, while PDF editing starts by converting the PDF into an editable DOCX. Use the editor for a quick wording update, a formatted handout or a document that needs a final review before sharing.</p>
+    <p>Use the native PDF Editor to change supported PDF text, add annotations, insert images and manage pages without converting the document to Word. Use the Word Editor to create or format supported Word documents, tables and images. If you specifically need a DOCX from a PDF, choose the separate <Link href="/pdf-tools/edit" style={{ color: "var(--primary-teal)" }}>Edit a PDF in Word workflow</Link>. Review changed pages, export warnings and compatibility limitations before sharing.</p>
    </div>
   </section>
 
@@ -113,7 +112,7 @@ export default function EditorLanding(){
      </article>
     ))}
    </div>
-   <p className={styles.formatNote}><strong>Supported formats:</strong> DOCX, DOC, TXT, Markdown and HTML are supported directly; PDF files use the PDF-to-DOCX workflow and complex layouts may need review after conversion.</p>
+   <p className={styles.formatNote}><strong>Supported formats:</strong> The native PDF Editor opens PDFs directly. Word Editor supports DOCX and other available imports, some requiring server conversion. Scanned text, complex fonts and advanced document layouts can have limitations.</p>
   </section>
 
   <RecommendedTools toolId="word-editor" limit={8} toolIds={RECOMMENDED_TOOL_IDS}/>

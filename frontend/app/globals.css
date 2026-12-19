@@ -2656,7 +2656,33 @@ body {
 
   .zd-tool-workspace--settings .zd-tool-upload-card,
   .zd-tool-workspace--settings .zd-tool-control-card {
-    height: 100%;
+    height: auto;
+    min-height: 0;
+    align-self: stretch;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-upload-card > .drag-zone,
+  .zd-tool-workspace--settings .zd-tool-upload-card > .zd-tool-drop-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-upload-card > .drag-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-upload-card > .zd-tool-drop-wrap {
+    display: flex;
+  }
+
+  .zd-tool-workspace--settings .zd-tool-upload-card > .zd-tool-drop-wrap > .drag-zone {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
   }
 
   .zd-tool-workspace--settings .zd-tool-control-card {

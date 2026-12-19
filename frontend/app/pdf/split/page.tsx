@@ -2,7 +2,7 @@
 
 import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
 
-import { useState, useCallback, useRef, useMemo, useEffect } from "react";
+import { Fragment, useState, useCallback, useRef, useMemo, useEffect } from "react";
 import {
   FileText,
   FilePenLine,
@@ -96,7 +96,10 @@ export default function SplitPdfPage() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [mode, setMode] = useState<SplitMode>("ranges");
-  const [ranges, setRanges] = useState<Range[]>([{ start: 1, end: 5 }]);
+  const [ranges, setRanges] = useState<Range[]>([]);
+  const [manualRangesActive, setManualRangesActive] = useState(false);
+  const [splitBoundaries, setSplitBoundaries] = useState<number[]>([]);
+  const draggingBoundaryRef = useRef<number | null>(null);
   const [everyN, setEveryN] = useState<number>(5);
   const [splitting, setSplitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +165,9 @@ const getErrorMessage = (err: unknown): string => {
       }
       setFile(f);
       setPageCount(null);
+      setRanges([]);
+      setManualRangesActive(false);
+      setSplitBoundaries([]);
       setError(null);
       setResult(null);
       trackFileSelected("Split PDF", "pdf-tools", "pdf", f.size);
@@ -200,8 +206,12 @@ const getErrorMessage = (err: unknown): string => {
   }, []);
 
   const removeFile = () => {
+    draggingBoundaryRef.current = null;
     setFile(null);
     setPageCount(null);
+    setRanges([]);
+    setManualRangesActive(false);
+    setSplitBoundaries([]);
     setError(null);
     setResult(null);
     if (inputRef.current) inputRef.current.value = "";
@@ -211,8 +221,20 @@ const getErrorMessage = (err: unknown): string => {
   const clamp = (v: number, min: number, max: number) =>
     Math.min(Math.max(v, min), max);
 
+  useEffect(() => {
+    if (!pageCount || pageCount < 2 || manualRangesActive) {
+      setSplitBoundaries([]);
+      return;
+    }
+    setSplitBoundaries((current) => {
+      const valid = current.filter((boundary) => boundary > 0 && boundary < pageCount);
+      return valid.length ? [...new Set(valid)].sort((a, b) => a - b) : [Math.floor(pageCount / 2)];
+    });
+  }, [pageCount, manualRangesActive]);
+
   const updateRange = (index: number, field: "start" | "end", value: number) => {
     setError(null);
+    setManualRangesActive(true);
     setRanges((prev) => {
       const next = [...prev];
       next[index] = { ...next[index], [field]: value };
@@ -222,6 +244,13 @@ const getErrorMessage = (err: unknown): string => {
 
   const addRange = () => {
     setError(null);
+    if (!manualRangesActive && pageCount) {
+      const boundaries = [0, ...splitBoundaries, pageCount];
+      setRanges(boundaries.slice(1).map((end, index) => ({ start: boundaries[index] + 1, end })));
+      setManualRangesActive(true);
+      return;
+    }
+    setManualRangesActive(true);
     setRanges((prev) => {
       const last = prev[prev.length - 1];
       const defaultStart = last ? clamp(last.end + 1, 1, pageCount || 1) : 1;
@@ -231,8 +260,10 @@ const getErrorMessage = (err: unknown): string => {
   };
 
   const removeRange = (index: number) => {
-    setRanges((prev) => prev.filter((_, i) => i !== index));
-    if (ranges.length === 1) setError(null);
+    const next = ranges.filter((_, i) => i !== index);
+    setRanges(next);
+    setManualRangesActive(next.length > 0);
+    if (next.length === 0) setError(null);
   };
 
   // ---- Validation ----
@@ -262,38 +293,52 @@ const getErrorMessage = (err: unknown): string => {
     return errs;
   }, [ranges, pageCount]);
 
+  const visualRanges = useMemo<Range[]>(() => {
+    if (!pageCount || pageCount < 1) return [];
+    const boundaries = [0, ...splitBoundaries, pageCount];
+    return boundaries.slice(1).map((end, index) => ({
+      start: boundaries[index] + 1,
+      end,
+    }));
+  }, [pageCount, splitBoundaries]);
+
+  const effectiveRanges = useMemo(
+    () => (manualRangesActive ? ranges : visualRanges),
+    [manualRangesActive, ranges, visualRanges]
+  );
+
   const modeInvalid = useMemo(() => {
     if (!pageCount) return "Please upload a PDF first.";
     if (mode === "every_n") {
       if (!everyN || everyN < 1) return "Pages per file must be at least 1.";
     }
     if (mode === "ranges") {
-      if (ranges.length === 0) return "Add at least one page range.";
-      if (rangeErrors.length > 0) return rangeErrors.join(" | ");
+      if (effectiveRanges.length === 0) return "Add at least one page range or split divider.";
+      if (manualRangesActive && rangeErrors.length > 0) return rangeErrors.join(" | ");
     }
     return null;
-  }, [mode, everyN, ranges, pageCount, rangeErrors]);
+  }, [mode, everyN, effectiveRanges, pageCount, rangeErrors, manualRangesActive]);
 
   const expectedOutputs = useMemo(() => {
     if (!pageCount) return 0;
-    if (mode === "ranges") return ranges.length;
+    if (mode === "ranges") return effectiveRanges.length;
     if (mode === "every_n") return Math.max(1, Math.ceil(pageCount / Math.max(1, everyN)));
     return pageCount;
-  }, [mode, everyN, ranges.length, pageCount]);
+  }, [mode, everyN, effectiveRanges.length, pageCount]);
 
   const coveredPages = useMemo(() => {
     if (!pageCount) return 0;
     const covered = new Set<number>();
-    for (const r of ranges) {
+    for (const r of effectiveRanges) {
       for (let p = r.start; p <= r.end && p <= pageCount; p++) covered.add(p);
     }
     return covered.size;
-  }, [ranges, pageCount]);
+  }, [effectiveRanges, pageCount]);
 
   const previewPages = useMemo(() => {
     const included = new Set<number>();
     if (!pageCount) return included;
-    if (mode === "ranges") {
+    if (mode === "ranges" && manualRangesActive) {
       ranges.forEach((range) => {
         for (let page = range.start; page <= range.end && page <= pageCount; page += 1) included.add(page - 1);
       });
@@ -301,10 +346,10 @@ const getErrorMessage = (err: unknown): string => {
     }
     for (let page = 0; page < pageCount; page += 1) included.add(page);
     return included;
-  }, [mode, pageCount, ranges]);
+  }, [mode, pageCount, ranges, manualRangesActive]);
 
   const togglePreviewPage = useCallback((pageIndex: number) => {
-    if (mode !== "ranges" || !pageCount || splitting) return;
+    if (mode !== "ranges" || !manualRangesActive || !pageCount || splitting) return;
     const page = pageIndex + 1;
     const next = ranges.map((range) => ({ ...range }));
     const rangeIndex = next.findIndex((range) => page >= range.start && page <= range.end);
@@ -317,14 +362,14 @@ const getErrorMessage = (err: unknown): string => {
       if (page < range.end) next.splice(rangeIndex + (range.start < page ? 1 : 0), 0, { start: page + 1, end: range.end });
     }
     setRanges(next);
-  }, [mode, pageCount, ranges, splitting]);
+  }, [mode, pageCount, ranges, splitting, manualRangesActive]);
 
   const uncoveredNote = useMemo(() => {
-    if (mode !== "ranges" || !pageCount) return null;
+    if (mode !== "ranges" || !manualRangesActive || !pageCount) return null;
     const uncovered = pageCount - coveredPages;
     if (uncovered === 0) return null;
     return `${uncovered} page${uncovered !== 1 ? "s" : ""} not included in any range will be omitted.`;
-  }, [mode, pageCount, coveredPages]);
+  }, [mode, pageCount, coveredPages, manualRangesActive]);
 
   const split = async () => {
     if (!file) return;
@@ -342,7 +387,7 @@ const getErrorMessage = (err: unknown): string => {
         ranges?: Range[];
         everyN?: number;
       } = { mode };
-      if (mode === "ranges") config.ranges = ranges;
+      if (mode === "ranges") config.ranges = effectiveRanges;
       if (mode === "every_n") config.everyN = everyN;
 
       const res = await splitPdf(file, config);
@@ -426,10 +471,13 @@ const getErrorMessage = (err: unknown): string => {
   };
 
   const reset = () => {
+    draggingBoundaryRef.current = null;
     setFile(null);
     setPageCount(null);
     setMode("ranges");
-    setRanges([{ start: 1, end: 5 }]);
+    setRanges([]);
+    setManualRangesActive(false);
+    setSplitBoundaries([]);
     setEveryN(5);
     setError(null);
     setOutputEditError(null);
@@ -437,6 +485,117 @@ const getErrorMessage = (err: unknown): string => {
     setSplitting(false);
     if (inputRef.current) inputRef.current.value = "";
   };
+
+  const updateBoundary = useCallback((index: number, value: number) => {
+    if (!pageCount || pageCount < 2) return;
+    setSplitBoundaries((current) => {
+      if (index < 0 || index >= current.length) return current;
+      const min = index > 0 ? current[index - 1] + 1 : 1;
+      const max = index < current.length - 1 ? current[index + 1] - 1 : pageCount - 1;
+      const next = [...current];
+      next[index] = clamp(value, min, max);
+      return next;
+    });
+  }, [pageCount]);
+
+  const addVisualSplit = useCallback(() => {
+    if (!pageCount || pageCount < 2 || manualRangesActive) return;
+    setSplitBoundaries((current) => {
+      const sorted = [...current].sort((a, b) => a - b);
+      const edges = [0, ...sorted, pageCount];
+      let bestBoundary: number | null = null;
+      let bestGap = 1;
+      for (let index = 0; index < edges.length - 1; index += 1) {
+        const gap = edges[index + 1] - edges[index];
+        if (gap > bestGap) {
+          bestGap = gap;
+          bestBoundary = edges[index] + Math.floor(gap / 2);
+        }
+      }
+      return bestBoundary === null ? current : [...sorted, bestBoundary].sort((a, b) => a - b);
+    });
+  }, [manualRangesActive, pageCount]);
+
+  const removeVisualSplit = useCallback((index: number) => {
+    setSplitBoundaries((current) => current.filter((_, itemIndex) => itemIndex !== index));
+  }, []);
+
+  const handleBoundaryKeyDown = useCallback((event: React.KeyboardEvent, index: number) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+      event.preventDefault();
+      updateBoundary(index, splitBoundaries[index] - 1);
+    } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+      event.preventDefault();
+      updateBoundary(index, splitBoundaries[index] + 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      updateBoundary(index, index > 0 ? splitBoundaries[index - 1] + 1 : 1);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      updateBoundary(index, index < splitBoundaries.length - 1 ? splitBoundaries[index + 1] - 1 : (pageCount || 2) - 1);
+    }
+  }, [pageCount, splitBoundaries, updateBoundary]);
+
+  const handleBoundaryPointerMove = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+    const activeBoundary = draggingBoundaryRef.current;
+    if (activeBoundary === null || !pageCount) return;
+    const thumbnails = Array.from(document.querySelectorAll<HTMLElement>("[data-split-page]"));
+    if (!thumbnails.length) return;
+    let closestPage = 0;
+    let closestRight = thumbnails[0].getBoundingClientRect().right;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    thumbnails.forEach((thumbnail) => {
+      const rect = thumbnail.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const distance = Math.hypot(centerX - event.clientX, centerY - event.clientY);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestPage = Number(thumbnail.dataset.splitPage || 0);
+        closestRight = rect.right;
+      }
+    });
+    updateBoundary(activeBoundary, closestPage + (event.clientX >= closestRight ? 1 : 0));
+  }, [pageCount, updateBoundary]);
+
+  const visualSplitActive = mode === "ranges" && !manualRangesActive;
+
+  const renderVisualDivider = (boundary: number, boundaryIndex: number) => (
+    <div className={pageStyles.splitDivider} key={`divider-${boundaryIndex}`}>
+      <button
+        type="button"
+        className={pageStyles.splitDividerHandle}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={`Split after page ${boundary}`}
+        aria-valuemin={boundaryIndex > 0 ? splitBoundaries[boundaryIndex - 1] + 1 : 1}
+        aria-valuemax={boundaryIndex < splitBoundaries.length - 1 ? splitBoundaries[boundaryIndex + 1] - 1 : (pageCount || 2) - 1}
+        aria-valuenow={boundary}
+        onKeyDown={(event) => handleBoundaryKeyDown(event, boundaryIndex)}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          draggingBoundaryRef.current = boundaryIndex;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={handleBoundaryPointerMove}
+        onPointerUp={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+          draggingBoundaryRef.current = null;
+        }}
+        onPointerCancel={() => {
+          draggingBoundaryRef.current = null;
+        }}
+        onLostPointerCapture={() => {
+          draggingBoundaryRef.current = null;
+        }}
+      >
+        <Scissors size={14} />
+      </button>
+      <button type="button" className={pageStyles.splitDividerRemove} aria-label={`Remove split after page ${boundary}`} onClick={() => removeVisualSplit(boundaryIndex)}>
+        <X size={12} />
+      </button>
+    </div>
+  );
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -633,6 +792,11 @@ const getErrorMessage = (err: unknown): string => {
                 <Plus size={12} style={{ marginRight: "6px" }} /> Add range
               </button>
             </div>
+            {!manualRangesActive && (
+              <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "12px", lineHeight: 1.45 }}>
+                Visual split dividers are active below. Add a range to switch to manual page ranges.
+              </p>
+            )}
             {ranges.map((range, index) => (
               <div
                 key={index}
@@ -752,22 +916,63 @@ const getErrorMessage = (err: unknown): string => {
       <div className={pageStyles.pagesHeader}>
         <strong>PDF Pages</strong>
         <div className={pageStyles.pagesCounts}>
-          <span>{previewPages.size} included</span>
-          <span>{Math.max(0, pageCount - previewPages.size)} omitted</span>
+          <span>{mode === "ranges" && visualSplitActive ? `${visualRanges.length} PDFs` : `${previewPages.size} included`}</span>
+          <span>{mode === "ranges" && visualSplitActive ? "Drag dividers to split" : `${Math.max(0, pageCount - previewPages.size)} omitted`}</span>
         </div>
       </div>
-      <div className={pageStyles.thumbs}>
-        {Array.from({ length: pageCount }, (_, page) => (
-          <PdfThumbnail
-            key={page}
-            file={file}
-            page={page}
-            selected={previewPages.has(page)}
-            rotation={0}
-            onClick={() => togglePreviewPage(page)}
-          />
-        ))}
-      </div>
+      {mode === "ranges" && !manualRangesActive && (
+        <div className={pageStyles.splitToolbar}>
+          <span>Visual split boundaries</span>
+          <button type="button" className="btn-ghost" onClick={addVisualSplit} disabled={pageCount < 2 || splitting}>
+            <Plus size={14} /> Add Split
+          </button>
+        </div>
+      )}
+      {visualSplitActive ? (
+        <div className={pageStyles.splitGroups}>
+          {visualRanges.map((group, groupIndex) => (
+            <Fragment key={`group-${groupIndex}`}>
+              <div className={pageStyles.splitGroup}>
+                <div className={pageStyles.splitGroupLabel}>
+                  <strong>PDF {groupIndex + 1}</strong>
+                  <span>Pages {group.start}–{group.end}</span>
+                </div>
+                <div className={pageStyles.splitGroupThumbs}>
+                  {Array.from({ length: group.end - group.start + 1 }, (_, offset) => {
+                    const page = group.start - 1 + offset;
+                    return (
+                      <PdfThumbnail
+                        key={page}
+                        file={file}
+                        page={page}
+                        dataPageIndex={page}
+                        selected={false}
+                        rotation={0}
+                        onClick={() => undefined}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+              {groupIndex < splitBoundaries.length && renderVisualDivider(splitBoundaries[groupIndex], groupIndex)}
+            </Fragment>
+          ))}
+        </div>
+      ) : (
+        <div className={pageStyles.thumbs}>
+          {Array.from({ length: pageCount }, (_, page) => (
+            <PdfThumbnail
+              key={page}
+              file={file}
+              page={page}
+              dataPageIndex={page}
+              selected={previewPages.has(page)}
+              rotation={0}
+              onClick={() => togglePreviewPage(page)}
+            />
+          ))}
+        </div>
+      )}
     </section>
   ) : undefined;
 

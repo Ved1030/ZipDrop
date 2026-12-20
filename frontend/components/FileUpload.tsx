@@ -405,7 +405,7 @@ export default function FileUpload() {
               {links.map((file, index) => (
                 <div key={index} className="file-item">
                   <span style={{ color: "var(--primary-teal)" }}><FileIcon /></span>
-                  <span style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.file_name}</span>
+                  <span title={file.file_name} style={{ flex: 1, minWidth: 0, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.file_name}</span>
                 </div>
               ))}
             </div>

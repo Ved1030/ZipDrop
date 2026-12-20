@@ -222,7 +222,6 @@ export default function ReceiveCard() {
           <div className="divider" />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span className="section-label">{files.length} file{files.length !== 1 ? "s" : ""} received</span>
-            {files.length > 1 && <button id="btn-download-zip-top" className="btn-ghost" onClick={downloadZip} disabled={zipBlocked} style={{ padding: "4px 10px", opacity: zipBlocked ? 0.55 : 1 }}>{zipDownloading ? "Preparing ZIP…" : <><ZipIcon />Download All (ZIP)</>}</button>}
           </div>
           {zipRetrySeconds > 0 && <p style={{ margin: 0, fontSize: 12, color: "var(--danger)", textAlign: "center" }}>ZIP downloads are temporarily paused. Try again in {zipRetrySeconds} seconds.</p>}
           {Array.from(new Set(files.map((file) => file.file_name.replace(/\\/g, "/").split("/")[0]).filter((name, index, names) => names.indexOf(name) === index && files.some((file) => file.file_name.replace(/\\/g, "/").startsWith(`${name}/`))))).map((folder) => <button key={folder} className="btn-ghost" onClick={() => downloadFolder(folder)} style={{ width: "100%", padding: "9px 12px", justifyContent: "center" }}><ZipIcon />Download {folder} (ZIP)</button>)}

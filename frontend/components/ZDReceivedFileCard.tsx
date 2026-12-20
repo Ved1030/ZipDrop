@@ -286,6 +286,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
     >
       {/* ── HEADER ── */}
       <div
+        className="received-file-header"
         style={{
           padding: "14px 18px",
           display: "flex",
@@ -330,8 +331,9 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
-              maxWidth: "200px",
+              maxWidth: "100%",
             }}
+            title={file.file_name}
           >
             {file.file_name}
           </p>
@@ -361,7 +363,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
 
       {/* ── PREVIEW ── */}
       {previewable && (
-        <div style={{ padding: "0 12px 8px" }}>
+        <div className="received-file-preview-toggle-wrap" style={{ padding: "0 12px 8px" }}>
           <button
             type="button"
             className="btn-ghost received-file-preview-toggle"
@@ -387,6 +389,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
 
       {/* ── ACTIONS ── */}
       <div
+        className="received-file-actions"
         style={{
           padding: "12px 18px",
           borderTop: "1px solid var(--border)",

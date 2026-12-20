@@ -769,6 +769,12 @@ body {
   flex: 1 1 280px;
   min-height: 280px;
 }
+.share-upload-card .share-text-share {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  align-self: stretch;
+}
 .share-upload-card .file-item,
 .share-upload-card .file-item > span {
   min-width: 0;

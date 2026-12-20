@@ -47,7 +47,7 @@ export default function TextShare() {
   const expired = Boolean(expiresAt) && remainingMs <= 0;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+    <div className="share-text-share" style={{ display: "flex", flexDirection: "column", gap: "14px", width: "100%", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--text-muted)" }}><TypeIcon />Type or paste text, notes, or code</div>
       <div style={{ position: "relative" }}>
         <textarea className="neon-textarea" rows={7} placeholder="Paste your text here..." value={text} onChange={(e) => { setText(e.target.value.slice(0, MAX_CHARS)); setError(""); }} style={{ padding: "14px 16px", minHeight: "160px" }} />

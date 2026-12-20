@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Send, RefreshCw, Archive, Eye } from "lucide-react";
+import styles from "./WhatCanYouDo.module.css";
 
 const WHAT_YOU_CAN_DO = [
   {
@@ -85,7 +86,7 @@ export default function WhatCanYouDo() {
       </div>
 
       <div
-        className="what-grid"
+        className={`what-grid ${styles.grid}`}
         style={{
           display: "grid",
           gap: "20px",
@@ -96,14 +97,13 @@ export default function WhatCanYouDo() {
           <Link
             key={item.id}
             href={item.href}
-            className="what-card-link"
+            className={`what-card-link ${styles.link}`}
             style={{
               textDecoration: "none",
               color: "inherit",
-              display: "block",
             }}
           >
-            <div className="glass-card what-card" style={{ padding: "28px 24px", textAlign: "center" }}>
+            <div className={`glass-card what-card ${styles.card}`} style={{ padding: "28px 24px", textAlign: "center" }}>
               <div
                 style={{
                   display: "inline-flex",
@@ -146,31 +146,6 @@ export default function WhatCanYouDo() {
         ))}
       </div>
 
-      <style jsx>{`
-        .what-grid {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          align-items: stretch;
-        }
-        .what-card-link {
-          display: flex !important;
-          height: 100%;
-          min-width: 0;
-        }
-        .what-card {
-          display: flex;
-          flex: 1;
-          flex-direction: column;
-          align-items: center;
-          width: 100%;
-          box-sizing: border-box;
-        }
-        @media (max-width: 767px) {
-          .what-grid { grid-template-columns: minmax(0, 1fr); }
-        }
-        @media (min-width: 768px) and (max-width: 1023px) {
-          .what-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-      `}</style>
     </section>
   );
 }

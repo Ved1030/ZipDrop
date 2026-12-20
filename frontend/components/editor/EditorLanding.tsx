@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {ArrowRight,BookOpen,Check,CheckCircle2,Download,FileText,PenLine,WandSparkles} from 'lucide-react';
+import {ArrowRight,BookOpen,Check,CheckCircle2,Download,FileText,ImageIcon,PenLine,WandSparkles} from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import styles from './EditorLanding.module.css';
 import RecommendedTools from '@/components/recommendations/RecommendedTools';
@@ -10,8 +10,8 @@ import { SITE_URL } from '@/lib/site';
 
 const STEPS = [
   {
-    title: 'Open Your Document',
-    body: 'Choose the PDF or Word Editor, then open a supported document or start a Word draft.',
+    title: 'Open Your File',
+    body: 'Choose the PDF, Word or Image Editor, then open a supported file or start a Word draft.',
     icon: BookOpen,
   },
   {
@@ -35,7 +35,7 @@ const FAQS = EDITOR_DIRECTORY_FAQS;
 const FAQ_JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [{
-    "@type": "SoftwareApplication", name: "ZipDrop PDF and Word Editors", url: SITE_URL + "/editor",
+    "@type": "SoftwareApplication", name: "ZipDrop PDF, Word and Image Editors", url: SITE_URL + "/editor",
     description: EDITOR_DIRECTORY.description, applicationCategory: "DocumentEditor", operatingSystem: "Web",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     featureList: ["Native editing of supported PDF text", "PDF annotations and page organization", "Word document editing", "Supported images and tables", "Document download and export"],
@@ -71,7 +71,7 @@ export default function EditorLanding(){
    <section className={`${styles.card} ${styles.word}`} aria-labelledby="word-editor-title">
     <div className={styles.fileIcon} aria-hidden="true"><FileText size={100} strokeWidth={1.3}/><span>W</span></div>
     <h2 id="word-editor-title">Word Editor</h2>
-    <p>Create and format Word documents<br className={styles.desktopBreak}/> with supported text, images and tables.</p>
+    <p>Create and format Word documents with supported text, images and tables.</p>
     <Link href="/editor?type=word" prefetch={false} className={styles.button}>Open Word Editor<ArrowRight size={20}/></Link>
     <ul className={styles.features}>{['Edit & Format','Insert Elements','Export & Share'].map(text=><li key={text}><Check size={18} aria-hidden="true"/>{text}</li>)}</ul>
     <Link href="/word-editor" style={{ color: 'var(--primary-teal)', fontSize: 13, marginTop: 12 }}>Word Editor features and limitations</Link>
@@ -79,10 +79,18 @@ export default function EditorLanding(){
    <section className={`${styles.card} ${styles.pdf}`} aria-labelledby="pdf-editor-title">
     <div className={styles.fileIcon} aria-hidden="true"><FileText size={100} strokeWidth={1.3}/><span>PDF</span></div>
     <h2 id="pdf-editor-title">PDF Editor</h2>
-    <p>Edit supported PDF text directly,<br className={styles.desktopBreak}/> add images, highlight and annotate.</p>
+    <p>Edit supported PDF text directly, add images, highlight and annotate.</p>
     <Link href="/editor?type=pdf" prefetch={false} className={styles.button}>Open PDF Editor<ArrowRight size={20}/></Link>
     <ul className={styles.features}>{['Edit PDF','Annotate','Export & Share'].map(text=><li key={text}><Check size={18} aria-hidden="true"/>{text}</li>)}</ul>
     <Link href="/pdf-editor" style={{ color: 'var(--primary-teal)', fontSize: 13, marginTop: 12 }}>PDF Editor features and limitations</Link>
+   </section>
+   <section className={`${styles.card} ${styles.image}`} aria-labelledby="image-editor-title">
+    <div className={styles.fileIcon} aria-hidden="true"><ImageIcon size={100} strokeWidth={1.3}/></div>
+    <h2 id="image-editor-title">Image Editor</h2>
+    <p>Edit and enhance images with crop, resize, rotate, filters, annotations and more.</p>
+    <Link href="/image-tools/editor" prefetch={false} className={styles.button}>Open Image Editor<ArrowRight size={20}/></Link>
+    <ul className={styles.features}>{['Crop & Resize','Adjust & Filter','Annotate & Export'].map(text=><li key={text}><Check size={18} aria-hidden="true"/>{text}</li>)}</ul>
+    <Link href="/image-tools/editor#image-editor-information" style={{ color: 'var(--primary-teal)', fontSize: 13, marginTop: 12 }}>Image Editor features and limitations</Link>
    </section>
   </div>
   <section className={styles.infoSection} aria-labelledby="editor-about-heading">

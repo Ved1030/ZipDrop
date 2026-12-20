@@ -5,9 +5,9 @@ export interface EditorProduct {
   limitations: string; privacy: string; faqs: [string, string][]; links: [string, string][];
 }
 export const EDITOR_DIRECTORY = {
-  "title": "Free Online PDF Editor and Word Editor | ZipDrop",
-  "h1": "Online PDF and Word Editors",
-  "description": "Edit PDFs directly, create and format Word documents, add text, images and annotations, and download your finished documents online without installing software."
+  "title": "Free Online PDF, Word and Image Editors | ZipDrop",
+  "h1": "Online PDF, Word and Image Editors",
+  "description": "Edit PDFs, create and format Word documents, and enhance images with crop, resize, filters and annotations online without installing software."
 };
 export const EDITOR_DIRECTORY_FAQS = [
   {

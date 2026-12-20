@@ -96,13 +96,14 @@ export default function WhatCanYouDo() {
           <Link
             key={item.id}
             href={item.href}
+            className="what-card-link"
             style={{
               textDecoration: "none",
               color: "inherit",
               display: "block",
             }}
           >
-            <div className="glass-card" style={{ padding: "28px 24px", textAlign: "center" }}>
+            <div className="glass-card what-card" style={{ padding: "28px 24px", textAlign: "center" }}>
               <div
                 style={{
                   display: "inline-flex",
@@ -148,6 +149,20 @@ export default function WhatCanYouDo() {
       <style jsx>{`
         .what-grid {
           grid-template-columns: repeat(4, minmax(0, 1fr));
+          align-items: stretch;
+        }
+        .what-card-link {
+          display: flex !important;
+          height: 100%;
+          min-width: 0;
+        }
+        .what-card {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          align-items: center;
+          width: 100%;
+          box-sizing: border-box;
         }
         @media (max-width: 767px) {
           .what-grid { grid-template-columns: minmax(0, 1fr); }

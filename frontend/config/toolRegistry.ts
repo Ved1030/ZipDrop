@@ -297,6 +297,8 @@ const TOOL_METADATA: Record<string, ToolMetadata> = {
     outputFormats: ["png"],
     relatedToolIds: ["compress-png", "png-to-jpg", "png-to-webp", "jpg-to-png", "compress-webp", "png-to-pdf"],
   },
+  "teeth-whitening": { category: "editing", inputFormats: ["image"], outputFormats: ["jpg", "png", "webp"], relatedToolIds: ["image-editor", "crop-image", "resize-image", "add-text-to-image", "remove-background"] },
+  "add-text-to-image": { category: "editing", inputFormats: ["image"], outputFormats: ["jpg", "png", "webp"], relatedToolIds: ["image-editor", "crop-image", "resize-image", "teeth-whitening", "remove-background"] },
   "image-editor": { category: "editing", inputFormats: ["image"], outputFormats: ["image"], relatedToolIds: ["crop-image", "resize-image", "remove-background", "compress-image", "jpg-to-png", "png-to-jpg", "jpg-to-pdf", "images-to-pdf"] },
   "crop-image": { category: "editing", inputFormats: ["image"], outputFormats: ["image"], relatedToolIds: ["image-editor", "resize-image", "compress-image", "remove-background", "jpg-to-png", "png-to-jpg", "jpg-to-pdf", "png-to-pdf"] },
   "resize-image": { category: "editing", inputFormats: ["image"], outputFormats: ["image"], relatedToolIds: ["image-editor", "crop-image", "compress-image", "remove-background", "jpg-to-png", "png-to-jpg", "jpg-to-pdf", "png-to-pdf"] },

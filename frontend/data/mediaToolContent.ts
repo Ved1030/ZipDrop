@@ -403,6 +403,8 @@ export const MEDIA_TOOL_CONTENT: Record<string, MediaToolContent> = {
       ]
     ],
     "links": [
+      ["Whiten teeth in a photo", "/image-tools/teeth-whitening"],
+      ["Add text to an image", "/image-tools/add-text"],
       [
         "Crop an image",
         "/image-tools/crop"
@@ -570,6 +572,134 @@ export const MEDIA_TOOL_CONTENT: Record<string, MediaToolContent> = {
       [
         "Background removal guide",
         "/blog/remove-image-background-free"
+      ]
+    ],
+    "category": "Image Tools",
+    "categoryPath": "/image-tools"
+  },
+  "/image-tools/teeth-whitening": {
+    "h1": "Teeth Whitener",
+    "title": "Whiten Teeth in Photos Online - Free Editor",
+    "meta": "Whiten teeth in a photo with a browser brush. Adjust intensity and softness, compare the result, then download a JPEG, PNG or WebP image.",
+    "intro": "Reduce yellow tones in a smile using a selective photo brush. This tool edits the picture only; review the result before downloading a separate image.",
+    "steps": [
+      "Open an image or drag it into the canvas. Teeth Whitener is selected for this page; on mobile, use More to open its controls.",
+      "Set Brush size, Whitening intensity and Softness, then brush only over the teeth. Use Erase to remove treatment from an area.",
+      "Adjust intensity or softness while the treatment is uncommitted, use Before / After to compare, then choose Apply Whitening.",
+      "Choose JPEG, PNG or WebP and the displayed quality setting, then select Download Image. Keep the original for comparison."
+    ],
+    "input": "One browser-decodable image; the picker accepts image files, including PNG, JPEG, WebP, GIF and SVG",
+    "output": "A still JPEG, PNG or WebP image",
+    "settings": "Brush size 12–140 image pixels; intensity and softness 0–100; Brush, Erase, Before / After, Apply Whitening and Reset Whitening; shared Undo and Redo.",
+    "usecase": "Adjusting the appearance of a smile in a portrait while leaving other parts of the picture untreated.",
+    "limitations": "Results depend on lighting, colour and available image detail. The brush uses colour-aware masking rather than automatic tooth recognition: avoid painting lips, gums or skin. Dark regions receive less adjustment. Check the image at full size; animated input is exported as a still image. The original file is not overwritten.",
+    "processing": "Whitening and image export run in the browser without uploading the photo for this operation. Background removal is a separate editor action that sends the selected image to the server.",
+    "faqs": [
+      [
+        "Is the Teeth Whitener free?",
+        "Yes. The photo brush and its available image exports can be used without payment."
+      ],
+      [
+        "Do I need an account?",
+        "No. Open a supported image and use the brush without creating an account."
+      ],
+      [
+        "Does whitening upload my photo?",
+        "No. Whitening runs on the browser canvas. The separate Background Remover action uploads the selected source image to the server."
+      ],
+      [
+        "Can I use the brush on my phone?",
+        "Yes. The mobile workspace supports touch painting. Open More, choose Teeth Whitener and use a short stroke before reviewing the result."
+      ],
+      [
+        "Which image formats can I export?",
+        "Choose JPEG, PNG or WebP in the export controls. Browser decoding determines which source files open; GIF input does not retain animation in the exported picture."
+      ]
+    ],
+    "links": [
+      [
+        "Open the Image Editor",
+        "/image-tools/editor"
+      ],
+      [
+        "Crop an image",
+        "/image-tools/crop"
+      ],
+      [
+        "Resize an image",
+        "/image-tools/resize"
+      ],
+      [
+        "Remove an image background",
+        "/image-tools/background-remover"
+      ],
+      [
+        "Read the photo whitening guide",
+        "/blog/how-to-whiten-teeth-in-a-photo"
+      ]
+    ],
+    "category": "Image Tools",
+    "categoryPath": "/image-tools"
+  },
+  "/image-tools/add-text": {
+    "h1": "Add Text to Image",
+    "title": "Add Text to Photos Online - Free Image Editor",
+    "meta": "Add captions and labels to images in your browser. Choose a colour, move and scale each text object, then download JPEG, PNG or WebP.",
+    "intro": "Place a caption or label on a photo using an editable text object. Choose its colour, then move, scale or rotate it before exporting a separate picture.",
+    "steps": [
+      "Open or drop an image. Text is selected for this page; on mobile, open the Text controls from the bottom toolbar.",
+      "Enter a caption in Text, choose Text colour and select Add Text to create an object.",
+      "Select the added text on the canvas or in Added objects. Drag it, use its transformation handles, or adjust Move X, Move Y, Scale and Rotate.",
+      "Review placement and contrast, choose JPEG, PNG or WebP and select Download Image. Use Undo or remove an object if you want to revise it."
+    ],
+    "input": "One browser-decodable image, including supported PNG, JPEG, WebP, GIF or SVG files",
+    "output": "A still JPEG, PNG or WebP containing the rendered caption",
+    "settings": "Text entry; Text colour presets, HEX and custom picker; Add Text; object selection, movement, scaling, rotation and deletion; export format and quality.",
+    "usecase": "Adding a short caption, diagram label or image annotation before sending a picture or using it in a presentation.",
+    "limitations": "Text is rendered into the downloaded image rather than exported as an editable text layer. This panel does not offer font-family or numeric font-size selection: use the existing Scale control for size. To change an added caption's words, remove that object and add the revised text. Animation is not retained. Keep the original image.",
+    "processing": "Caption rendering and export take place in the browser. Choosing the separate Background Remover action sends the selected source image to the server.",
+    "faqs": [
+      [
+        "Can I add text without an account?",
+        "Yes. Open the image, enter a caption and use Add Text without signing up."
+      ],
+      [
+        "Can I move and resize the caption?",
+        "Yes. Select its object, drag it or adjust Move X and Move Y. Use the Scale slider or resize handle to change its displayed size; Rotate changes its angle."
+      ],
+      [
+        "Can I choose a font in the Text panel?",
+        "No. The Text panel currently has text entry and colour controls. It uses the editor's existing text rendering; font-family controls belong to the separate Watermark tool."
+      ],
+      [
+        "Does adding a caption send the image to a server?",
+        "No. Adding text and downloading the result use the browser canvas. Background removal is a separate operation that uploads the source image."
+      ],
+      [
+        "Will the downloaded caption remain editable?",
+        "No. JPEG, PNG and WebP exports contain rendered pixels. Keep the editor open and retain the source if you need to make another version."
+      ]
+    ],
+    "links": [
+      [
+        "Open the Image Editor",
+        "/image-tools/editor"
+      ],
+      [
+        "Crop an image",
+        "/image-tools/crop"
+      ],
+      [
+        "Resize an image",
+        "/image-tools/resize"
+      ],
+      [
+        "Remove an image background",
+        "/image-tools/background-remover"
+      ],
+      [
+        "Read the caption guide",
+        "/blog/add-text-to-a-photo-online"
       ]
     ],
     "category": "Image Tools",

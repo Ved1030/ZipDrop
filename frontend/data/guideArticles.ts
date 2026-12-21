@@ -1,3 +1,4 @@
+import { IMAGE_EDITOR_GUIDES } from "./imageEditorGuides";
 import type { BlogMeta } from "@/components/BlogArticleShared";
 import { BLOG_POSTS } from "@/data/blogPosts";
 
@@ -10,6 +11,7 @@ const date = "2026-12-11";
 const expansionDate = "2026-12-14";
 
 export const GUIDE_ARTICLES: GuideArticle[] = [
+  ...IMAGE_EDITOR_GUIDES,
   {
     slug: "transfer-files-between-any-device",
     title: "Transfer Files Between Any Device | ZipDrop",

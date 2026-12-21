@@ -264,6 +264,8 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
           tools: [
             { id: "resize-image", name: "Image Resizer", description: "Resize images to custom dimensions", href: "/image-tools/resize", available: true, icon: LayoutGrid, iconColor: "#9152D4" },
             { id: "crop-image", name: "Image Cropper", description: "Crop images precisely", href: "/image-tools/crop", available: true, icon: Scissors, iconColor: "#9152D4" },
+            { id: "teeth-whitening", name: "Teeth Whitener", description: "Brush away yellow tones in a photo", href: "/image-tools/teeth-whitening", available: true, icon: Edit, iconColor: "var(--primary-teal)" },
+            { id: "add-text-to-image", name: "Add Text to Image", description: "Add, move and scale captions on a photo", href: "/image-tools/add-text", available: true, icon: Type, iconColor: "var(--primary-teal)" },
             { id: "image-editor", name: "Image Editor", description: "Edit images online", href: "/image-tools/editor", available: true, icon: Edit, iconColor: "#9152D4" },
           ],
         },

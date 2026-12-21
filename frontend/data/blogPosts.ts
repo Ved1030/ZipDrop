@@ -1,3 +1,4 @@
+import { IMAGE_EDITOR_GUIDES } from "./imageEditorGuides";
 export type BlogCategory =
   | "File Sharing"
   | "PDF Tools"
@@ -30,6 +31,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
 ];
 
 export const BLOG_POSTS: BlogPost[] = [
+  ...IMAGE_EDITOR_GUIDES.map(article => ({ slug: article.slug, title: article.title, description: article.description, category: "Image Tools" as const, readingTime: article.readingTime ?? 3, published: article.published, modified: article.modified })),
   {
     slug: "transfer-files-between-any-device",
     title: "Transfer Files Between Any Device",

@@ -1,8 +1,12 @@
+import { Fragment } from "react";
+import { IMAGE_EDITOR_GUIDE_CONTENT } from "@/data/imageEditorGuides";
 import Link from "next/link";
 import { Note, Table } from "./BlogArticleShared";
 import { getGuideArticle } from "@/data/guideArticles";
 
 export default function GuideArticleBody({ slug }: { slug: string }) {
+  const photoGuide = IMAGE_EDITOR_GUIDE_CONTENT[slug];
+  if (photoGuide) return <>{photoGuide.body.map(section => <Fragment key={section.heading}><h2>{section.heading}</h2>{section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}{section.steps && <ol>{section.steps.map(step => <li key={step}>{step}</li>)}</ol>}</Fragment>)}</>;
   switch (slug) {
     case "transfer-files-between-any-device":
       return (

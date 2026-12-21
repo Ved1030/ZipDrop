@@ -65,6 +65,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Image tools
   const imagePaths = [
+    "/image-tools/teeth-whitening",
+    "/image-tools/add-text",
     "/image-tools/background-remover",
     "/image-tools/editor",
     "/image-tools/crop",

@@ -51,6 +51,7 @@ class ImageToPdfConverter extends BaseConverter {
     }
 
     const inputPaths = [];
+    const outputPath = this.generateTempPath('pdf');
     try {
       // Write all images to temp files
       for (let i = 0; i < buffers.length; i++) {
@@ -59,8 +60,6 @@ class ImageToPdfConverter extends BaseConverter {
         fs.writeFileSync(inputPath, buffers[i]);
         inputPaths.push(inputPath);
       }
-
-      const outputPath = this.generateTempPath('pdf');
 
       await this.checkImagePdfToolingCached();
 
@@ -79,7 +78,7 @@ class ImageToPdfConverter extends BaseConverter {
       const outputBuffer = await this.readOutputBuffer(outputPath);
       return outputBuffer;
     } finally {
-      this.cleanupTempFiles(...inputPaths);
+      this.cleanupTempFiles(...inputPaths, outputPath);
     }
   }
 

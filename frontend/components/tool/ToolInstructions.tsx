@@ -36,7 +36,7 @@ const sectionStyles: Record<string, { bg: string; border: string; iconColor: str
   },
   tip: {
     bg: "var(--teal-light)",
-    border: "rgba(7,140,145,0.24)",
+    border: "rgba(var(--brand-rgb),0.24)",
     iconColor: "var(--primary-teal)",
     titleColor: "var(--text-primary)",
   },

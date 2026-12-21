@@ -236,7 +236,7 @@ export default function JpgToPngPage() {
 
   const footer = (
     <p style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)" }}>
-      Files are processed securely and deleted after conversion. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

@@ -1237,7 +1237,7 @@ export default function OrganizePdfPage() {
 
   const footer = (
     <p className={styles.footerNote}>
-      Files are processed securely and deleted after organizing. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

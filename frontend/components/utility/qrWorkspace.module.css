@@ -64,7 +64,7 @@
 .choices button{min-width:0;padding:3px;min-height:31px;font-size:.69rem;text-align:center}
 .preview{
   display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--border);border-radius:12px;
-  box-shadow:0 3px 10px rgba(32,43,54,.07);background:var(--bg-card);color:var(--text-secondary);text-align:center;padding:7px
+  box-shadow:0 3px 10px rgba(var(--text-primary-rgb),.07);background:var(--bg-card);color:var(--text-secondary);text-align:center;padding:7px
 }
 .preview svg{margin-inline:auto;color:var(--primary-teal)}
 .preview img{width:min(100%,256px);height:auto;aspect-ratio:1;background:#fff}

@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 const archiver = require("archiver");
-const { spawn } = require("child_process");
+const { managedSpawn: spawn } = require('./utils/jobContext');
 const { v4: uuidv4 } = require("uuid");
 const { secureTempManager } = require("./services/secureTemp");
 const {
@@ -69,6 +69,7 @@ class PdfSplitter {
       proc.stderr.on("data", (d) => (stderr += d.toString()));
 
       proc.on("close", (code) => {
+        if (proc.jobError) return reject(proc.jobError);
         if (code !== 0) {
           reject(new ConversionError(
             `PDF split process failed with code ${code}: ${stderr}`,

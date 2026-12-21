@@ -3,12 +3,17 @@ require("dotenv").config({ path: process.env.DOTENV_CONFIG_PATH || require("node
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
-const multer = require("multer");
+const { createToolUploads } = require("./services/toolUploads");
+const { BACKGROUND_UPLOAD_BYTES } = require("./services/uploadPolicies");
 const cron = require("node-cron");
 const archiver = require("archiver");
 const axios = require("axios");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
+const { managedSpawn, stopTree, jobs } = require("./utils/jobContext");
+const { configureProxy, createBackendRateGuard, createRateLimiter, integer, operationalLog } = require("./services/backendSecurity");
+const { createProcessingGuard } = require("./services/processingGuard");
+const { downloadHeaders } = require("./utils/downloadFilename");
 const path = require("path");
 const fs = require("fs");
 const { promisify } = require("util");
@@ -27,9 +32,12 @@ const { PdfSplitter } = require("./pdf-splitter");
 const { PdfOrganizer } = require("./pdf-organizer");
 const {
   encrypt,
+  encryptStream,
   decrypt,
   isEncrypted,
   getMasterKey,
+  wrapDataKey,
+  generateSecureRandomBytes,
   unwrapDataKey,
   TAG_SIZE,
   EncryptionError,
@@ -73,7 +81,6 @@ const {
   releaseReservation: releaseStorageReservation,
   commitReservation: commitStorageReservation,
   MAX_FILE_SIZE,
-  MAX_CONCURRENT_PROCESSING_JOBS,
   QuotaExceededError,
   DiskSpaceError,
   StorageError,
@@ -90,16 +97,12 @@ const SHARE_EXPIRY_MS = parseInt(process.env.SHARE_EXPIRY_MS || "900000", 10);
 const CLEANUP_INTERVAL_MS = parseInt(process.env.CLEANUP_INTERVAL || process.env.CLEANUP_INTERVAL_MS || "30000", 10);
 const MAX_CONCURRENT_UPLOADS = parseInt(process.env.MAX_CONCURRENT_UPLOADS || "3", 10);
 const MAX_CONCURRENT_DOWNLOADS = parseInt(process.env.MAX_CONCURRENT_DOWNLOADS || "5", 10);
-const MAX_CONCURRENT_PROCESSING = parseInt(process.env.MAX_CONCURRENT_PROCESSING_JOBS || "2", 10);
 let activeUploads = 0;
 let activeDownloads = 0;
-let activeProcessing = 0;
 function acquireUploadSlot() { if (activeUploads >= MAX_CONCURRENT_UPLOADS) return false; activeUploads++; return true; }
 function releaseUploadSlot() { activeUploads = Math.max(0, activeUploads - 1); }
 function acquireDownloadSlot() { if (activeDownloads >= MAX_CONCURRENT_DOWNLOADS) return false; activeDownloads++; return true; }
 function releaseDownloadSlot() { activeDownloads = Math.max(0, activeDownloads - 1); }
-function acquireProcessingSlot() { if (activeProcessing >= MAX_CONCURRENT_PROCESSING) return false; activeProcessing++; return true; }
-function releaseProcessingSlot() { activeProcessing = Math.max(0, activeProcessing - 1); }
 
 // Concurrency limiters for heavy operations
 const {
@@ -108,7 +111,8 @@ const {
 } = require("./utils/concurrencyLimiter");
 
 const app = express();
-app.set('trust proxy', 1);
+configureProxy(app);
+app.use(downloadHeaders);
 // Support both /route and /api/route for reverse-proxy compatibility, including accidental double prefixes.
 app.use((req, _res, next) => {
   while (req.url === '/api' || req.url.startsWith('/api/')) {
@@ -117,34 +121,8 @@ app.use((req, _res, next) => {
   next();
 });
 
-app.use((req, res, next) => {
-  const pdfCompression = /^\/compress\/pdf\/?$/i.test(req.path);
-  if (req.method === 'POST' && (pdfCompression || /^\/(convert|compress|image-tools|pdf)\//.test(req.path) || req.path === '/convert-pdf-to-docx')) {
-    if (!acquireProcessingSlot()) {
-      res.set("Retry-After", "15");
-      return res.status(429).json({ error: "Too many concurrent processing jobs", code: "PROCESSING_CONCURRENCY_LIMIT", retryAfter: 15 });
-    }
-    let released = false;
-    const done = () => {
-      if (released) return;
-      released = true;
-      releaseProcessingSlot();
-    };
-    if (pdfCompression) {
-      req.releasePdfProcessingSlot = done;
-      // During multipart upload there is no compressor job to wait for.
-      const releaseIfIdle = () => { if (!req.pdfCompressionActive) done(); };
-      res.on('finish', releaseIfIdle);
-      res.on('close', releaseIfIdle);
-      req.on('aborted', releaseIfIdle);
-    } else {
-      res.on('finish', done);
-      res.on('close', done);
-      req.on('aborted', done);
-    }
-  }
-  next();
-});
+const backendRateGuard = createBackendRateGuard();
+const processingGuard = createProcessingGuard();
 
 /* --------------------------------
    In-memory store fallback (development/test only)
@@ -506,6 +484,8 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(backendRateGuard);
+app.use(processingGuard);
 app.use(express.json());
 
 /* --------------------------------
@@ -881,12 +861,7 @@ startServer();
    Multer Configuration
 ------------------------------- */
 
-const storage = multer.memoryStorage();
-
-const upload = multer({
-  storage,
-  limits: { fileSize: MAX_FILE_SIZE },
-});
+const upload = createToolUploads({ maxConcurrent: MAX_CONCURRENT_UPLOADS, mergeFileCount: MAX_FILE_COUNT });
 
 app.use("/editor/import", require("./routes/editorImport")(upload));
 
@@ -911,7 +886,13 @@ const p2pSessions = new Map();
 const P2P_HEARTBEAT_TIMEOUT_MS = 35_000;
 const P2P_SIGNALING_MAX_MESSAGE_BYTES = 64 * 1024;
 const P2P_MAX_RECEIVERS = Math.max(1, Math.min(32, Number.parseInt(process.env.P2P_MAX_RECEIVERS || "8", 10)));
-const p2pWss = new WebSocketServer({ noServer: true });
+const P2P_MAX_SESSIONS = integer('P2P_MAX_SESSIONS', 1000);
+const P2P_MAX_CONNECTIONS = integer('P2P_MAX_CONNECTIONS', 200);
+const P2P_MAX_WAITING_RECEIVERS = integer('P2P_MAX_WAITING_RECEIVERS', 32);
+const P2P_MESSAGE_WINDOW_MS = integer('P2P_MESSAGE_WINDOW_MS', 10000);
+const P2P_MESSAGE_MAX = integer('P2P_MESSAGE_MAX', 240);
+let pendingP2pSessions = 0;
+const p2pWss = new WebSocketServer({ noServer: true, maxPayload: P2P_SIGNALING_MAX_MESSAGE_BYTES });
 
 function generateRandomCode() {
   return forcedCodes.shift() ?? randomShareCode();
@@ -934,6 +915,10 @@ async function generateUniqueCode({ reserve = false } = {}) {
 // a FileModel or write file bytes to disk. The sender keeps this reservation alive
 // with WebSocket heartbeats while the DataChannel carries the actual files.
 app.post("/p2p/session", async (req, res) => {
+  if (p2pSessions.size + pendingP2pSessions >= P2P_MAX_SESSIONS) {
+    res.set('Retry-After', '15'); return res.status(503).json({ error: 'Direct transfer capacity is full. Try again shortly.', code: 'P2P_BUSY', retryAfter: 15 });
+  }
+  pendingP2pSessions++;
   try {
     const code = await generateUniqueCode({ reserve: true });
     p2pSessions.set(code, { sender: null, receivers: new Map(), waitingReceivers: new Map(), senderHeartbeat: 0, lastHeartbeat: Date.now() });
@@ -941,11 +926,14 @@ app.post("/p2p/session", async (req, res) => {
   } catch (error) {
     console.error("[P2P] Session creation failed:", error);
     res.status(503).json({ error: "Direct transfer is temporarily unavailable", code: "P2P_UNAVAILABLE" });
-  }
+  } finally { pendingP2pSessions--; }
 });
 
 function sendP2p(peer, message) {
-  if (peer?.readyState === WebSocket.OPEN) peer.send(JSON.stringify(message));
+  if (peer?.readyState === WebSocket.OPEN) {
+    if (peer.bufferedAmount > 1024 * 1024) return peer.close(1013, 'Signalling connection is too slow');
+    peer.send(JSON.stringify(message));
+  }
 }
 
 function endP2pSession(code, reason = "Session ended") {
@@ -1012,11 +1000,20 @@ function configureP2pWebSocket(httpServer) {
       socket.destroy();
       return;
     }
+    const allowance = backendRateGuard.socketAttempt(app.locals.clientAddress(req));
+    if (p2pWss.clients.size >= P2P_MAX_CONNECTIONS) {
+      socket.end('HTTP/1.1 503 Service Unavailable\r\nRetry-After: 15\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); return;
+    }
+    if (!allowance.allowed) {
+      socket.end(`HTTP/1.1 429 Too Many Requests\r\nRetry-After: ${allowance.retryAfter}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); return;
+    }
     p2pWss.handleUpgrade(req, socket, head, ws => p2pWss.emit("connection", ws, req));
   });
 }
 
-p2pWss.on("connection", ws => {
+p2pWss.on("connection", (ws, request) => {
+  const peerAddress = app.locals.clientAddress(request);
+  let messageWindow = Date.now(), messages = 0;
   let code = null;
   let role = null;
   let receiverId = null;
@@ -1041,10 +1038,17 @@ p2pWss.on("connection", ws => {
     }
   };
   ws.on("message", raw => {
+    if (Date.now() - messageWindow >= P2P_MESSAGE_WINDOW_MS) { messageWindow = Date.now(); messages = 0; }
+    if (++messages > P2P_MESSAGE_MAX) return ws.close(1008, 'Too many signalling messages');
     if (Buffer.byteLength(raw) > P2P_SIGNALING_MAX_MESSAGE_BYTES) return role === "sender" ? endP2pSession(code, "Signalling message too large") : removeP2pReceiver(code, receiverId, "Signalling message too large");
     let message;
     try { message = JSON.parse(raw.toString()); } catch { return role === "sender" ? endP2pSession(code, "Invalid signalling message") : removeP2pReceiver(code, receiverId, "Invalid signalling message"); }
     if (!message || typeof message.type !== "string") return;
+    if (message.type === 'register' || message.type === 'join') {
+      const limit = backendRateGuard.codeAttempt(peerAddress);
+      if (!limit.allowed) return ws.close(1008, `Too many attempts; retry after ${limit.retryAfter}s`);
+      if (typeof message.code !== 'string' || !p2pSessions.has(message.code)) backendRateGuard.codeFailure(peerAddress);
+    }
     if (message.type === "heartbeat") { touch(); sendP2p(ws, { type: "heartbeat-ack" }); return; }
     if (message.type === "register") {
       if (role || typeof message.code !== "string" || !/^[A-Z0-9]{4}$/.test(message.code)) return ws.close(1008, "Invalid session");
@@ -1064,6 +1068,7 @@ p2pWss.on("connection", ws => {
       code = message.code; role = "receiver"; session.lastHeartbeat = Date.now();
       const receiver = { ws, lastHeartbeat: Date.now() };
       if (!session.sender || session.receivers.size >= P2P_MAX_RECEIVERS) {
+        if (session.waitingReceivers.size >= P2P_MAX_WAITING_RECEIVERS) return ws.close(1013, 'Receiver queue is full');
         session.waitingReceivers.set(receiverId, receiver);
         sendP2p(ws, { type: "queued", code, receiverId, position: session.waitingReceivers.size, maxReceivers: P2P_MAX_RECEIVERS });
         sendP2p(session.sender, { type: "peer-queued", receiverId, position: session.waitingReceivers.size, maxReceivers: P2P_MAX_RECEIVERS });
@@ -1158,7 +1163,7 @@ app.get("/health", (req, res) => {
 
 app.get("/health/concurrency", (req, res) => {
   res.json({
-    limiters: getAllLimiterStatus(),
+    limiters: { ...getAllLimiterStatus(), httpProcessing: processingGuard.limiter.getStatus() },
     timestamp: new Date().toISOString(),
   });
 });
@@ -1275,9 +1280,6 @@ app.post("/upload", async (req, res) => {
     if (res.destroyed || req.aborted) throw new StreamingUploadError("Upload aborted", "UPLOAD_ABORTED", 408);
   };
   try {
-    const ip = req.ip || req.socket.remoteAddress || "unknown";
-    const rl = checkUploadRateLimit(ip);
-    if (!rl.allowed) { res.set("Retry-After", String(rl.retryAfter)); return res.status(429).json({ error: "Too many upload attempts", code: "RATE_LIMITED", retryAfter: rl.retryAfter }); }
     if (!acquireUploadSlot()) { res.set("Retry-After", "15"); return res.status(429).json({ error: "Too many concurrent uploads", code: "UPLOAD_CONCURRENCY_LIMIT", retryAfter: 15 }); }
     uploadSlotAcquired = true;
 
@@ -1503,16 +1505,6 @@ app.get("/download-e2ee/:code/:index", async (req, res) => {
     }
     downloadSlotAcquired = true;
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const rateLimit = checkDownloadRateLimit(clientIp);
-    
-    if (!rateLimit.allowed) {
-      res.set("Retry-After", String(rateLimit.retryAfter));
-      return res.status(429).json({ 
-        error: "Too many download attempts. Please wait before trying again.",
-        code: "RATE_LIMITED",
-        retryAfter: rateLimit.retryAfter
-      });
-    }
     
     const code = req.params.code;
     
@@ -1605,6 +1597,65 @@ app.get("/download-e2ee/:code/:index", async (req, res) => {
 
 const uploadSessions = new Map();
 
+// Standard server uploads use the same session/chunk transport as E2EE, but
+// keep the existing server-side encryption and download record format. This
+// branch is deliberately separate from the E2EE session state below and from
+// all WebRTC/P2P code.
+const STANDARD_UPLOAD_TRANSPORT = "standard";
+const STANDARD_UPLOAD_CHUNK_SIZE = Math.min(4 * 1024 * 1024, Math.max(1 * 1024 * 1024, Number.parseInt(process.env.STANDARD_UPLOAD_CHUNK_SIZE || "4194304", 10)));
+
+function createStandardEncryptionPrefix(dataKey, nonce, wrappedKey, keyId) {
+  const header = Buffer.alloc(13);
+  header[0] = 1;
+  header.writeUInt32BE(nonce.length, 1);
+  header.writeUInt32BE(0, 5);
+  header.writeUInt32BE(wrappedKey.length, 9);
+  const keyIdBuffer = Buffer.from(keyId, "utf8");
+  const keyIdLengthBuffer = Buffer.alloc(2);
+  keyIdLengthBuffer.writeUInt16BE(keyIdBuffer.length, 0);
+  return Buffer.concat([header, keyIdLengthBuffer, keyIdBuffer, nonce]);
+}
+
+async function createStandardFileSession(file, internalId) {
+  const originalName = sanitizeFilename(file.fileName);
+  const mimeType = typeof file.mimeType === "string" && file.mimeType ? file.mimeType.slice(0, 255) : "application/octet-stream";
+  const storageKey = generateStorageKey();
+  const dataKey = await generateSecureRandomBytes(32);
+  const nonce = await generateSecureRandomBytes(12);
+  const keyId = crypto.randomBytes(16).toString("hex");
+  const wrappedKey = await wrapDataKey(dataKey, getMasterKey(), keyId);
+  const prefix = createStandardEncryptionPrefix(dataKey, nonce, wrappedKey, keyId);
+  await fs.promises.writeFile(getPartialPath(storageKey), prefix, { flag: "wx", mode: 0o600 });
+  const cipher = crypto.createCipheriv("aes-256-gcm", dataKey, nonce);
+  cipher.setAAD(Buffer.from(fileContentAad(internalId, FILE_AAD_VERSION)));
+  return {
+    originalName,
+    mimeType,
+    fileSize: file.fileSize,
+    chunkSize: file.chunkSize,
+    chunkCount: file.chunkCount,
+    storageKey,
+    prefixLength: prefix.length,
+    wrappedKey,
+    cipher,
+    receivedChunks: new Set(),
+    nextChunk: 0,
+    receivedBytes: 0,
+    ciphertextLength: 0,
+    finalized: false,
+  };
+}
+
+async function abortStandardSession(session) {
+  if (!session) return;
+  for (const file of session.files || []) {
+    if (file.storageKey) await abortUpload(file.storageKey).catch(() => {});
+  }
+  if (session.reservationId) releaseReservation(session.reservationId);
+  if (session.fileId) pendingShareCodes.delete(session.fileId);
+  uploadSessions.delete(session.sessionId);
+}
+
 function hashUploadToken(token) {
   return crypto.createHash("sha256").update(String(token || "")).digest("hex");
 }
@@ -1675,6 +1726,10 @@ function parseClientEncryptionHeader(buffer) {
 async function abortUploadSession(sessionId, token) {
   const session = uploadSessions.get(sessionId);
   if (!session || !hasUploadToken({ get: () => token }, session)) return false;
+  if (session.mode === STANDARD_UPLOAD_TRANSPORT) {
+    await abortStandardSession(session);
+    return true;
+  }
   await abortUpload(session.storageKey).catch(() => {});
   releaseReservation(session.reservationId);
   forgetUploadSession(sessionId);
@@ -1692,17 +1747,97 @@ setInterval(() => {
   const maxAge = 30 * 60 * 1000;
   for (const [sessionId, session] of uploadSessions.entries()) {
     if (now - session.createdAt > maxAge) {
-      abortUpload(session.storageKey).catch(() => {});
-      releaseReservation(session.reservationId);
-      forgetUploadSession(sessionId);
+      if (session.mode === STANDARD_UPLOAD_TRANSPORT) {
+        abortStandardSession(session).catch(() => {});
+      } else {
+        abortUpload(session.storageKey).catch(() => {});
+        releaseReservation(session.reservationId);
+        forgetUploadSession(sessionId);
+      }
     }
   }
 }, 5 * 60 * 1000);
 
-app.post("/upload-session", express.json({ limit: "1mb" }), async (req, res) => {
+app.post("/upload-session", express.json({
+  limit: "8mb",
+  type: (request) => Boolean(request.is("application/json") || request.is("application/x-zipdrop-standard-session+json")),
+}), async (req, res) => {
   let reservationId = null;
   let storageKey = null;
+  let reservedStandardCode = null;
   try {
+    if (req.body?.transport === STANDARD_UPLOAD_TRANSPORT) {
+      const files = req.body.files;
+      if (!Array.isArray(files) || files.length === 0) {
+        return res.status(400).json({ error: "No files provided" });
+      }
+      const normalized = files.map((file) => ({
+        fileName: file?.fileName,
+        fileSize: file?.fileSize,
+        mimeType: file?.mimeType,
+        chunkCount: file?.chunkCount,
+        chunkSize: file?.chunkSize || STANDARD_UPLOAD_CHUNK_SIZE,
+      }));
+      if (normalized.some((file) => !file.fileName || !Number.isSafeInteger(file.fileSize) || file.fileSize < 0 || file.fileSize > MAX_FILE_SIZE || !Number.isInteger(file.chunkCount) || file.chunkCount < 1 || file.chunkCount > Math.ceil(MAX_FILE_SIZE / (1024 * 1024)) || !Number.isInteger(file.chunkSize) || file.chunkSize < 1024 * 1024 || file.chunkSize > 4 * 1024 * 1024)) {
+        return res.status(400).json({ error: "Invalid standard upload session fields" });
+      }
+      const totalBytes = normalized.reduce((sum, file) => sum + file.fileSize, 0);
+      if (totalBytes > MAX_SHARE_BYTES) {
+        return res.status(413).json({ error: "Combined file size exceeds 1 GB", code: "UPLOAD_TOO_LARGE" });
+      }
+      if (normalized.some((file) => file.chunkCount !== Math.max(1, Math.ceil(file.fileSize / file.chunkSize)))) {
+        return res.status(400).json({ error: "Chunk count does not match file size" });
+      }
+      const requestedCode = req.body.code;
+      if (requestedCode !== undefined && !isShareCode(requestedCode)) {
+        return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
+      }
+
+      const internalId = crypto.randomBytes(16).toString("hex");
+      const fileId = requestedCode === undefined ? await generateUniqueCode({ reserve: true }) : requestedCode;
+      reservedStandardCode = fileId;
+      if (requestedCode !== undefined) {
+        if (await store.findOne({ file_id: requestedCode }) || pendingShareCodes.has(requestedCode)) {
+          return res.status(409).json({ error: "Code already in use", code: "CODE_CONFLICT" });
+        }
+      }
+      reservationId = await reserveQuota(totalBytes);
+      pendingShareCodes.add(fileId);
+      const sessionId = crypto.randomBytes(24).toString("hex");
+      const uploadToken = crypto.randomBytes(32).toString("hex");
+      const standardFiles = [];
+      try {
+        for (const file of normalized) standardFiles.push(await createStandardFileSession(file, internalId));
+      } catch (error) {
+        for (const file of standardFiles) await abortUpload(file.storageKey).catch(() => {});
+        releaseReservation(reservationId);
+        pendingShareCodes.delete(fileId);
+        reservedStandardCode = null;
+        throw error;
+      }
+      const session = {
+        mode: STANDARD_UPLOAD_TRANSPORT,
+        sessionId,
+        fileId,
+        internalId,
+        files: standardFiles,
+        totalBytes,
+        tokenHash: hashUploadToken(uploadToken),
+        reservationId,
+        createdAt: Date.now(),
+      };
+      uploadSessions.set(sessionId, session);
+      reservationId = null;
+      reservedStandardCode = null;
+      return res.json({
+        transport: STANDARD_UPLOAD_TRANSPORT,
+        sessionId,
+        fileId,
+        uploadToken,
+        chunkSize: STANDARD_UPLOAD_CHUNK_SIZE,
+        files: standardFiles.map((file, index) => ({ index, fileName: file.originalName, fileSize: file.fileSize, chunkCount: file.chunkCount })),
+      });
+    }
     const { fileName, fileSize, mimeType, chunkCount, chunkSize, header, ciphertextSizes, code: providedCode } = req.body;
     if (providedCode !== undefined && !isShareCode(providedCode)) {
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
@@ -1775,6 +1910,7 @@ app.post("/upload-session", express.json({ limit: "1mb" }), async (req, res) => 
   } catch (error) {
     if (reservationId) releaseReservation(reservationId);
     if (storageKey) await abortUpload(storageKey).catch(() => {});
+    if (reservedStandardCode) pendingShareCodes.delete(reservedStandardCode);
     console.error("[Upload Session] Error:", error.message);
     if (error instanceof QuotaExceededError) {
       return res.status(507).json({ error: "Storage quota exceeded", code: error.code });
@@ -1783,6 +1919,50 @@ app.post("/upload-session", express.json({ limit: "1mb" }), async (req, res) => 
       return res.status(413).json({ error: "File too large", code: error.code });
     }
     res.status(500).json({ error: "Failed to create upload session" });
+  }
+});
+
+app.post('/upload-standard-chunk/:sessionId/:fileIndex/:chunkIndex', async (req, res) => {
+  let session;
+  let file;
+  try {
+    const fileIndex = Number.parseInt(req.params.fileIndex, 10);
+    const chunkIndex = Number.parseInt(req.params.chunkIndex, 10);
+    session = uploadSessions.get(req.params.sessionId);
+    if (!session || session.mode !== STANDARD_UPLOAD_TRANSPORT) return res.status(404).json({ error: "Upload session not found or expired" });
+    if (!hasUploadToken(req, session)) return res.status(401).json({ error: "Invalid upload token" });
+    if (!Number.isInteger(fileIndex) || fileIndex < 0 || fileIndex >= session.files.length) return res.status(400).json({ error: "Invalid file index" });
+    file = session.files[fileIndex];
+    if (!Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= file.chunkCount) return res.status(400).json({ error: "Invalid chunk index" });
+    if (chunkIndex !== file.nextChunk || file.receivedChunks.has(chunkIndex)) return res.status(409).json({ error: "Chunks must be uploaded in order" });
+    const expected = Math.min(file.chunkSize, file.fileSize - chunkIndex * file.chunkSize);
+    const declared = req.get("content-length");
+    if (!declared || Number(declared) !== expected) {
+      req.resume();
+      await abortStandardSession(session);
+      return res.status(400).json({ error: "Chunk content length mismatch", expected });
+    }
+    let received = 0;
+    const transform = new Transform({
+      transform(chunk, _encoding, callback) {
+        received += chunk.length;
+        if (received > expected) return callback(new Error("CHUNK_SIZE_MISMATCH"));
+        try {
+          const encrypted = file.cipher.update(chunk);
+          file.ciphertextLength += encrypted.length;
+          callback(null, encrypted);
+        } catch (error) { callback(error); }
+      },
+    });
+    await pipeline(req, transform, fs.createWriteStream(getPartialPath(file.storageKey), { flags: "a", mode: 0o600 }));
+    if (received !== expected) throw new Error("CHUNK_SIZE_MISMATCH");
+    file.receivedChunks.add(chunkIndex);
+    file.nextChunk += 1;
+    file.receivedBytes += received;
+    return res.json({ success: true, fileIndex, chunkIndex, received: file.receivedChunks.size, total: file.chunkCount });
+  } catch (error) {
+    if (session) await abortStandardSession(session);
+    if (!res.headersSent) return res.status(error.message === "CHUNK_SIZE_MISMATCH" ? 400 : 500).json({ error: error.message === "CHUNK_SIZE_MISMATCH" ? "Chunk size mismatch" : "Failed to upload chunk" });
   }
 });
 
@@ -1884,6 +2064,63 @@ app.post('/upload-finalize/:sessionId', express.json(), async (req, res) => {
       return res.status(401).json({ error: 'Invalid upload token' });
     }
 
+    if (session.mode === STANDARD_UPLOAD_TRANSPORT) {
+      for (const file of session.files) {
+        if (file.receivedChunks.size !== file.chunkCount || file.receivedBytes !== file.fileSize) {
+          return res.status(400).json({ error: 'Missing chunks or incomplete file' });
+        }
+      }
+      const uploadedFiles = [];
+      for (const file of session.files) {
+        const finalChunk = file.cipher.final();
+        file.ciphertextLength += finalChunk.length;
+        await fs.promises.appendFile(getPartialPath(file.storageKey), Buffer.concat([finalChunk, file.cipher.getAuthTag(), file.wrappedKey]));
+        const handle = await fs.promises.open(getPartialPath(file.storageKey), 'r+');
+        try {
+          const header = Buffer.alloc(13);
+          await handle.read(header, 0, header.length, 0);
+          header.writeUInt32BE(file.ciphertextLength, 5);
+          await handle.write(header, 0, header.length, 0);
+        } finally { await handle.close(); }
+        await finalizeUpload(file.storageKey, file.prefixLength + file.ciphertextLength + TAG_SIZE + file.wrappedKey.length);
+        const encFileName = await encrypt(Buffer.from(file.originalName, "utf8"), fileMetadataNameAad(session.internalId, FILE_AAD_VERSION));
+        const encFileUrl = await encrypt(Buffer.from(file.storageKey, "utf8"), fileMetadataUrlAad(session.internalId, FILE_AAD_VERSION));
+        uploadedFiles.push({
+          enc_file_name: encFileName.toString("base64"),
+          enc_file_url: encFileUrl.toString("base64"),
+          file_size: file.fileSize,
+          mime_type: file.mimeType,
+          encryption_version: 1,
+          aad_version: FILE_AAD_VERSION,
+          metadata_format: FILE_METADATA_FORMAT,
+          streaming: true,
+          storage_key_hash: hashStorageKey(file.storageKey),
+        });
+      }
+      const newFile = {
+        file_id: session.fileId,
+        internal_id: session.internalId,
+        files: uploadedFiles,
+        download_count: 0,
+        expiry_time: new Date(Date.now() + SHARE_EXPIRY_MS),
+        is_encrypted: true,
+        encryption_version: 1,
+        aad_version: FILE_AAD_VERSION,
+        metadata_format: FILE_METADATA_FORMAT,
+        streaming: true,
+        e2ee: false,
+      };
+      await store.save(newFile);
+      commitReservation(session.reservationId);
+      finalized = true;
+      forgetUploadSession(req.params.sessionId);
+      return res.json({
+        message: 'Files uploaded successfully',
+        code: session.fileId,
+        files: session.files.map((file) => ({ file_name: file.originalName, file_url: `/download/${session.fileId}/${session.files.indexOf(file)}`, file_size: file.fileSize, mime_type: file.mimeType })),
+      });
+    }
+
     const { chunkCount } = req.body;
     if (chunkCount !== undefined && chunkCount !== session.chunkCount) {
       return res.status(400).json({ error: 'Chunk count mismatch' });
@@ -1948,9 +2185,13 @@ app.post('/upload-finalize/:sessionId', express.json(), async (req, res) => {
   } catch (error) {
     console.error('[Upload Finalize] Error:', error.message);
     if (session) {
-      if (finalized) await deleteFile(session.storageKey).catch(() => {});
-      releaseReservation(session.reservationId);
-      forgetUploadSession(req.params.sessionId);
+      if (session.mode === STANDARD_UPLOAD_TRANSPORT) {
+        await abortStandardSession(session);
+      } else {
+        if (finalized) await deleteFile(session.storageKey).catch(() => {});
+        releaseReservation(session.reservationId);
+        forgetUploadSession(req.params.sessionId);
+      }
     }
     if (!res.headersSent) {
       res.status(500).json({ error: 'Failed to finalize upload' });
@@ -2036,16 +2277,13 @@ app.get("/receive-text-e2ee/:code", async (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const code = req.params.code;
     if (!isExistingShareCode(code)) {
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
     }
 
     const file = await store.findOne({ file_id: code });
     if (!file) {
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(404).json({ message: "Invalid code" });
     }
-    clearFailedCodeAttempts(clientIp);
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
@@ -2095,7 +2333,7 @@ app.get("/receive-text-e2ee/:code", async (req, res) => {
    Resend (upload with specific code)
 ------------------------------- */
 
-app.post("/resend", upload.single("file"), async (req, res) => {
+app.post("/resend", upload.single("file"), upload.wrap(async (req, res) => {
   let reservationId = null;
   let storageKey = null;
   try {
@@ -2126,10 +2364,17 @@ app.post("/resend", upload.single("file"), async (req, res) => {
     storageKey = generateStorageKey();
     const associatedData = fileContentAad(internalId, FILE_AAD_VERSION);
 
-    const encryptedBuffer = await encrypt(req.file.buffer, associatedData);
+    const input = fs.createReadStream(req.file.path, { signal: req.uploadSignal });
+    const encrypted = fs.createWriteStream(getPartialPath(storageKey), { flags: "wx", mode: 0o600, signal: req.uploadSignal });
+    const complete = finished(encrypted); complete.catch(() => {});
+    encrypted.on("error", error => input.destroy(error));
+    try {
+      await encryptStream(input, encrypted, associatedData, req.file.size);
+      encrypted.end(); await complete;
+    } finally { input.destroy(); encrypted.destroy(); }
+    const encryptedSize = (await fs.promises.stat(getPartialPath(storageKey))).size;
 
-    await fs.promises.writeFile(getPartialPath(storageKey), encryptedBuffer, { flag: "w", mode: 0o600 });
-    await finalizeUpload(storageKey, encryptedBuffer.length);
+    await finalizeUpload(storageKey, encryptedSize);
 
     const encFileName = await encrypt(Buffer.from(req.file.originalname, "utf8"), fileMetadataNameAad(internalId, FILE_AAD_VERSION));
     const encFileUrl = await encrypt(Buffer.from(storageKey, "utf8"), fileMetadataUrlAad(internalId, FILE_AAD_VERSION));
@@ -2188,7 +2433,7 @@ app.post("/resend", upload.single("file"), async (req, res) => {
     }
     res.status(500).json({ error: "Resend failed" });
   }
-});
+}));
 
 /* --------------------------------
    Share Text
@@ -2197,11 +2442,6 @@ app.post("/resend", upload.single("file"), async (req, res) => {
 app.post("/share-text", async (req, res) => {
   let uploadSlotAcquired = false;
   try {
-    const rl = checkShareTextRateLimit(req.ip || req.socket.remoteAddress || "unknown");
-    if (!rl.allowed) {
-      res.set("Retry-After", String(rl.retryAfter));
-      return res.status(429).json({ error: "Too many text share attempts", code: "RATE_LIMITED", retryAfter: rl.retryAfter });
-    }
     if (!acquireUploadSlot()) {
       res.set("Retry-After", "15");
       return res.status(429).json({ error: "Too many concurrent uploads", code: "UPLOAD_CONCURRENCY_LIMIT", retryAfter: 15 });
@@ -2368,7 +2608,7 @@ checkPdfTooling().catch(() => {});
 
 function convertPdfToDocx(inputPath, outputPath) {
   return new Promise((resolve, reject) => {
-    const pythonProcess = spawn(PDF_PYTHON_BIN, [PDF_SCRIPT_PATH, inputPath, outputPath], {
+    const pythonProcess = managedSpawn(PDF_PYTHON_BIN, [PDF_SCRIPT_PATH, inputPath, outputPath], {
       env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf-8" },
     });
     
@@ -2384,6 +2624,7 @@ function convertPdfToDocx(inputPath, outputPath) {
     });
     
     pythonProcess.on("close", (code) => {
+      if (pythonProcess.jobError) return reject(pythonProcess.jobError);
       if (code !== 0) {
         console.error("[PDF-to-DOCX] Python process exited with code:", code);
         console.error("[PDF-to-DOCX] stderr:", stderr);
@@ -2415,7 +2656,7 @@ function convertPdfToDocx(inputPath, outputPath) {
   });
 }
 
-app.post("/convert-pdf-to-docx", upload.single("file"), async (req, res) => {
+app.post("/convert-pdf-to-docx", upload.single("file"), upload.wrap(async (req, res) => {
   // Apply concurrency limit for PDF to DOCX (memory intensive)
   const limiter = getLimiter('pdfToDocx');
   await limiter.run(async () => {
@@ -2429,13 +2670,10 @@ app.post("/convert-pdf-to-docx", upload.single("file"), async (req, res) => {
       }
       
       await secureTempManager.withSecureWorkDir(async (workDir) => {
-        const inputPath = path.join(workDir, `input-${Date.now()}.pdf`);
+        const inputPath = req.file.path;
         const outputPath = path.join(workDir, `output-${Date.now()}.docx`);
-        
-        fs.writeFileSync(inputPath, req.file.buffer, { mode: 0o600 });
-        
         try {
-          console.log("[PDF-to-DOCX] Starting conversion for:", req.file.originalname);
+          console.log("[PDF-to-DOCX] Starting conversion");
           await convertPdfToDocx(inputPath, outputPath);
           console.log("[PDF-to-DOCX] Conversion completed");
           
@@ -2456,21 +2694,21 @@ app.post("/convert-pdf-to-docx", upload.single("file"), async (req, res) => {
       });
     } catch (error) {
       console.error("[PDF-to-DOCX] Error:", error.message);
-      res.status(500).json({ error: error.message || "PDF conversion failed" });
+      if (!res.headersSent && !res.destroyed) res.status(error.status || 500).json({ error: error.message || "PDF conversion failed", code: error.code });
     }
   });
-});
+}));
 
 /* --------------------------------
    Merge PDF
 ------------------------------- */
 
 const pdfMerger = new PdfMerger();
-require("./pdf-security")(app, () => pdfMerger.getPythonBin());
+require("./pdf-security")(app, () => pdfMerger.getPythonBin(), upload);
 const pdfSplitter = new PdfSplitter();
 const pdfOrganizer = new PdfOrganizer();
 
-app.post("/pdf/merge", upload.array("files", MAX_FILE_COUNT), async (req, res) => {
+app.post("/pdf/merge", upload.array("files", MAX_FILE_COUNT), upload.wrap(async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: "No files uploaded", code: "INVALID_INPUT" });
@@ -2508,21 +2746,21 @@ app.post("/pdf/merge", upload.array("files", MAX_FILE_COUNT), async (req, res) =
     res.send(merged.buffer);
   } catch (error) {
     console.error("[PDF Merge] Error:", error.message);
-    const status = error.code === 'INVALID_INPUT' || error.code === 'EMPTY_FILE' || error.code === 'PASSWORD_PROTECTED' || error.code === 'CORRUPTED_FILE' ? 400 :
+    const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'EMPTY_FILE' || error.code === 'PASSWORD_PROTECTED' || error.code === 'CORRUPTED_FILE' ? 400 :
                    error.code === 'FILE_TOO_LARGE' ? 413 :
-                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500;
+                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500));
     res.status(status).json({
       error: error.message || "Merge failed",
       code: error.code,
     });
   }
-});
+}));
 
 /* --------------------------------
    Split PDF
 -------------------------------- */
 
-app.post("/pdf/split", upload.single("file"), async (req, res) => {
+app.post("/pdf/split", upload.single("file"), upload.wrap(async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded", code: "INVALID_INPUT" });
@@ -2571,21 +2809,21 @@ app.post("/pdf/split", upload.single("file"), async (req, res) => {
     res.send(result.buffer);
   } catch (error) {
     console.error("[PDF Split] Error:", error.message);
-    const status = error.code === 'INVALID_INPUT' || error.code === 'EMPTY_FILE' || error.code === 'PASSWORD_PROTECTED' || error.code === 'CORRUPTED_FILE' ? 400 :
+    const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'EMPTY_FILE' || error.code === 'PASSWORD_PROTECTED' || error.code === 'CORRUPTED_FILE' ? 400 :
                    error.code === 'FILE_TOO_LARGE' ? 413 :
-                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500;
+                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500));
     res.status(status).json({
       error: error.message || "Split failed",
       code: error.code,
     });
   }
-});
+}));
 
 /* --------------------------------
    Organize PDF Pages
 -------------------------------- */
 
-app.post("/pdf/organize", upload.single("file"), async (req, res) => {
+app.post("/pdf/organize", upload.single("file"), upload.wrap(async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded", code: "INVALID_INPUT" });
@@ -2644,10 +2882,10 @@ app.post("/pdf/organize", upload.single("file"), async (req, res) => {
     res.send(result.buffer);
   } catch (error) {
     console.error("[PDF Organize] Error:", error.message);
-    const status = error.code === 'INVALID_INPUT' || error.code === 'EMPTY_FILE' || error.code === 'PASSWORD_PROTECTED' || error.code === 'CORRUPTED_FILE' ? 400 :
+    const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'EMPTY_FILE' || error.code === 'PASSWORD_PROTECTED' || error.code === 'CORRUPTED_FILE' ? 400 :
                    error.code === 'FILE_TOO_LARGE' ? 413 :
                    error.code === 'MISSING_DEPENDENCY' ? 503 :
-                   format === 'pdf' && error.code === 'TIMEOUT' ? 504 : 500;
+                   format === 'pdf' && error.code === 'TIMEOUT' ? 504 : 500));
     res.status(status).json({
       error: status >= 500
         ? (status === 503
@@ -2657,7 +2895,7 @@ app.post("/pdf/organize", upload.single("file"), async (req, res) => {
       code: error.code,
     });
   }
-});
+}));
 
 /* --------------------------------
    PDF conversion health
@@ -2726,6 +2964,7 @@ function startBgRemoverWorker() {
   
   const proc = spawn(BG_REMOVER_PYTHON_BIN, [BG_REMOVER_WORKER_SCRIPT], {
     env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf-8" },
+    detached: process.platform !== 'win32', windowsHide: true,
   });
   
   bgRemoverWorker = proc;
@@ -2756,7 +2995,7 @@ function startBgRemoverWorker() {
   });
   
   proc.stderr.on("data", (data) => {
-    stderr += data.toString();
+    stderr = (stderr + data.toString()).slice(-8192);
     console.error("[Background Remover Worker stderr]:", data.toString());
   });
   
@@ -2982,19 +3221,29 @@ function removeBackground(inputPath, outputPath, options = {}) {
     }
     // For "auto" mode, no extra params needed
     
-    workerPendingRequests.set(requestId, { resolve, reject });
+    const worker = bgRemoverWorker;
+    const signal = jobs.getStore()?.signal;
+    let timer, termination;
+    const abort = () => { workerReady = false; termination ||= stopTree(worker); };
+    const cleanup = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); };
+    workerPendingRequests.set(requestId, {
+      resolve: async value => { cleanup(); await termination; signal?.aborted ? reject(signal.reason) : resolve(value); },
+      reject: async error => { cleanup(); await termination; reject(signal?.aborted ? signal.reason : error); },
+    });
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
     
     const sendStart = Date.now();
     // Send request to worker
-    bgRemoverWorker.stdin.write(JSON.stringify(request) + "\n");
+    worker.stdin.write(JSON.stringify(request) + "\n", error => { if (error) abort(); });
     console.log(`${logPrefix} Request sent to worker`, { sendDurationMs: Date.now() - sendStart });
     
     // Timeout fallback
-    setTimeout(() => {
+    timer = setTimeout(() => {
       if (workerPendingRequests.has(requestId)) {
-        workerPendingRequests.delete(requestId);
-        console.error(`${logPrefix} Request timed out after 300000ms`);
-        reject(new Error("Background removal request timed out"));
+        // Pending job rejection is performed by the worker's CLOSE handler.
+        // Keep its processing slot and files until the worker has really stopped.
+        abort();
       }
     }, 300000); // 5 minutes
   });
@@ -3032,7 +3281,7 @@ function removeBackgroundFallback(inputPath, outputPath, options = {}) {
     console.log(`${logPrefix} Fallback: Spawning Python process`, { mode, args: args.slice(0, 5) });
     
     const spawnStart = Date.now();
-    const pythonProcess = spawn(BG_REMOVER_PYTHON_BIN, args, {
+    const pythonProcess = managedSpawn(BG_REMOVER_PYTHON_BIN, args, {
       env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf-8" },
     });
     console.log(`${logPrefix} Fallback: Process spawned`, { spawnDurationMs: Date.now() - spawnStart, pid: pythonProcess.pid });
@@ -3049,6 +3298,7 @@ function removeBackgroundFallback(inputPath, outputPath, options = {}) {
     });
     
     pythonProcess.on("close", (code) => {
+      if (pythonProcess.jobError) return reject(pythonProcess.jobError);
       const totalDuration = Date.now() - fallbackStart;
       if (code !== 0) {
         console.error(`${logPrefix} Fallback: Python process exited with code`, { code, totalDurationMs: totalDuration });
@@ -3109,7 +3359,7 @@ app.get("/health/background-remover", (req, res) => {
    Background Removal Endpoint
 ------------------------------- */
 
-app.post("/image-tools/remove-background", upload.single("file"), async (req, res) => {
+app.post("/image-tools/remove-background", upload.single("file"), upload.wrap(async (req, res) => {
   // Apply concurrency limit for background removal (memory intensive)
   const limiter = getLimiter('backgroundRemoval');
   const endpointStart = Date.now();
@@ -3130,7 +3380,7 @@ app.post("/image-tools/remove-background", upload.single("file"), async (req, re
       }
 
       // Validate file size (20MB max)
-      const MAX_FILE_SIZE = 20 * 1024 * 1024;
+      const MAX_FILE_SIZE = BACKGROUND_UPLOAD_BYTES;
       if (req.file.size > MAX_FILE_SIZE) {
         return res.status(413).json({ error: "File too large. Maximum size is 20 MB." });
       }
@@ -3140,14 +3390,12 @@ app.post("/image-tools/remove-background", upload.single("file"), async (req, re
         mode: req.body.mode || "auto",
       };
 
-      const inputPath = secureTempManager.generateTempPath("");
+      const inputPath = req.file.path;
       const outputPath = secureTempManager.generateTempPath("png");
       
       secureTempManager.ensureTempDir();
       
-      const writeStart = Date.now();
-      fs.writeFileSync(inputPath, req.file.buffer, { mode: 0o600 });
-      console.log(`${logPrefix} Image written to temp`, { fileSize: req.file.size, writeDurationMs: Date.now() - writeStart });
+      console.log(`${logPrefix} Image received in temp storage`, { fileSize: req.file.size });
       
       try {
         console.log(`${logPrefix} Starting background removal`, { 
@@ -3190,16 +3438,16 @@ app.post("/image-tools/remove-background", upload.single("file"), async (req, re
       }
     } catch (error) {
       console.error(`${logPrefix} Error:`, { error: error.message, totalDurationMs: Date.now() - endpointStart });
-      const status = error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
+      const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
                      error.code === 'FILE_TOO_LARGE' ? 413 :
-                     error.code === 'MISSING_DEPENDENCY' ? 503 : 500;
+                     error.code === 'MISSING_DEPENDENCY' ? 503 : 500));
       res.status(status).json({ 
         error: error.message || "Background removal failed",
         code: error.code,
       });
     }
   });
-});
+}));
 
 /* --------------------------------
    Conversion Router & Endpoints
@@ -3245,7 +3493,7 @@ app.get("/health/word-to-pdf", (req, res) => {
 });
 
 /* LibreOffice diagnostic - runs smoke conversion on demand */
-app.get("/health/word-to-pdf-diagnostic", async (req, res) => {
+app.get("/health/word-to-pdf-diagnostic", processingGuard.wrap(async (req, res) => {
   const startTime = process.hrtime.bigint();
   try {
     const result = await libreoffice.verifyConversion();
@@ -3272,10 +3520,10 @@ app.get("/health/word-to-pdf-diagnostic", async (req, res) => {
       diagnostic_duration_ms: Math.round(durationMs * 100) / 100,
     });
   }
-});
+}));
 
 /* LibreOffice font diagnostics - runs fc-list and fc-cache on demand */
-app.get("/health/word-to-pdf-font-diagnostic", async (req, res) => {
+app.get("/health/word-to-pdf-font-diagnostic", processingGuard.wrap(async (req, res) => {
   const startTime = process.hrtime.bigint();
   try {
     const fontInfo = await libreoffice.investigateFonts(
@@ -3302,7 +3550,7 @@ app.get("/health/word-to-pdf-font-diagnostic", async (req, res) => {
       diagnostic_duration_ms: Math.round(durationMs * 100) / 100,
     });
   }
-});
+}));
 
 /* Generic conversion endpoint */
 async function handleConversion(req, res, conversionKey) {
@@ -3369,9 +3617,9 @@ async function handleConversion(req, res, conversionKey) {
     res.send(outputBuffer);
   } catch (error) {
     console.error(`[${conversionKey}] Error:`, error.message);
-    const status = error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
+    const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
                    error.code === 'FILE_TOO_LARGE' ? 413 :
-                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500;
+                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500));
     res.status(status).json({ 
       error: error.message || "Conversion failed",
       code: error.code,
@@ -3385,107 +3633,107 @@ async function handleConversion(req, res, conversionKey) {
 /* Phase 1 Conversion Endpoints */
 
 // PDF to Word (with mode option)
-app.post("/convert/pdf-to-word", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-word", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-docx');
-});
+}));
 
 // Word to PDF
-app.post("/convert/word-to-pdf", upload.single("file"), async (req, res) => {
+app.post("/convert/word-to-pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'docx-to-pdf');
-});
+}));
 
 // Excel to PDF
-app.post("/convert/excel-to-pdf", upload.single("file"), async (req, res) => {
+app.post("/convert/excel-to-pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'xlsx-to-pdf');
-});
+}));
 
 // PowerPoint to PDF
-app.post("/convert/powerpoint-to-pdf", upload.single("file"), async (req, res) => {
+app.post("/convert/powerpoint-to-pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pptx-to-pdf');
-});
+}));
 
 // PDF to JPG
-app.post("/convert/pdf-to-jpg", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-jpg", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-jpg');
-});
+}));
 
 // PDF to PNG
-app.post("/convert/pdf-to-png", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-png", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-png');
-});
+}));
 
 // PDF to Excel
-app.post("/convert/pdf-to-excel", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-excel", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-xlsx');
-});
+}));
 
 // PDF to PowerPoint
-app.post("/convert/pdf-to-powerpoint", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-powerpoint", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-pptx');
-});
+}));
 
 // PDF to Text
-app.post("/convert/pdf-to-text", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-text", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-txt');
-});
+}));
 
 // PDF to HTML
-app.post("/convert/pdf-to-html", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-html", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-html');
-});
+}));
 
 // PDF to PDF/A
-app.post("/convert/pdf-to-pdfa", upload.single("file"), async (req, res) => {
+app.post("/convert/pdf-to-pdfa", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'pdf-to-pdfa');
-});
+}));
 
 // Word to Text
-app.post("/convert/word-to-text", upload.single("file"), async (req, res) => {
+app.post("/convert/word-to-text", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'docx-to-txt');
-});
+}));
 
 // Word to HTML
-app.post("/convert/word-to-html", upload.single("file"), async (req, res) => {
+app.post("/convert/word-to-html", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'docx-to-html');
-});
+}));
 
 // Excel to CSV
-app.post("/convert/excel-to-csv", upload.single("file"), async (req, res) => {
+app.post("/convert/excel-to-csv", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'xlsx-to-csv');
-});
+}));
 
 // Text to PDF
-app.post("/convert/text-to-pdf", upload.single("file"), async (req, res) => {
+app.post("/convert/text-to-pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'txt-to-pdf');
-});
+}));
 
 // HTML to PDF
-app.post("/convert/html-to-pdf", upload.single("file"), async (req, res) => {
+app.post("/convert/html-to-pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'html-to-pdf');
-});
+}));
 
 // CSV to Excel
-app.post("/convert/csv-to-excel", upload.single("file"), async (req, res) => {
+app.post("/convert/csv-to-excel", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'csv-to-xlsx');
-});
+}));
 
 // RTF to Word
-app.post("/convert/rtf-to-word", upload.single("file"), async (req, res) => {
+app.post("/convert/rtf-to-word", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'rtf-to-docx');
-});
+}));
 
 // JPG to PDF
-app.post("/convert/jpg-to-pdf", upload.single("file"), async (req, res) => {
+app.post("/convert/jpg-to-pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'jpg-to-pdf');
-});
+}));
 
 // PNG to PDF
-app.post("/convert/png-to-pdf", upload.single("file"), async (req, res) => {
+app.post("/convert/png-to-pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'png-to-pdf');
-});
+}));
 
 // Multiple images to PDF
-app.post("/convert/images-to-pdf", upload.array("files", 20), async (req, res) => {
+app.post("/convert/images-to-pdf", upload.array("files", 20), upload.wrap(async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: "No files uploaded" });
@@ -3520,47 +3768,47 @@ app.post("/convert/images-to-pdf", upload.array("files", 20), async (req, res) =
     res.send(outputBuffer);
   } catch (error) {
     console.error("[images-to-pdf] Error:", error.message);
-    const status = error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
+    const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
                    error.code === 'FILE_TOO_LARGE' ? 413 :
-                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500;
+                   error.code === 'MISSING_DEPENDENCY' ? 503 : 500));
     res.status(status).json({ 
       error: error.message || "Conversion failed",
       code: error.code 
     });
   }
-});
+}));
 
 /* Image to Image Conversion Endpoints */
 
 // JPG to PNG
-app.post("/convert/jpg-to-png", upload.single("file"), async (req, res) => {
+app.post("/convert/jpg-to-png", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'jpg-to-png');
-});
+}));
 
 // PNG to JPG
-app.post("/convert/png-to-jpg", upload.single("file"), async (req, res) => {
+app.post("/convert/png-to-jpg", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'png-to-jpg');
-});
+}));
 
 // WEBP to JPG
-app.post("/convert/webp-to-jpg", upload.single("file"), async (req, res) => {
+app.post("/convert/webp-to-jpg", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'webp-to-jpg');
-});
+}));
 
 // JPG to WEBP
-app.post("/convert/jpg-to-webp", upload.single("file"), async (req, res) => {
+app.post("/convert/jpg-to-webp", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'jpg-to-webp');
-});
+}));
 
 // PNG to WEBP
-app.post("/convert/png-to-webp", upload.single("file"), async (req, res) => {
+app.post("/convert/png-to-webp", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'png-to-webp');
-});
+}));
 
 // SVG to PNG
-app.post("/convert/svg-to-png", upload.single("file"), async (req, res) => {
+app.post("/convert/svg-to-png", upload.single("file"), upload.wrap(async (req, res) => {
   await handleConversion(req, res, 'svg-to-png');
-});
+}));
 
 /* --------------------------------
    Compression Router & Endpoints
@@ -3570,7 +3818,7 @@ const { getCompressionRouter } = require("./compression");
 const compressionRouter = getCompressionRouter();
 
 /* Compression health check */
-app.get("/health/compression", async (req, res) => {
+app.get("/health/compression", processingGuard.wrap(async (req, res) => {
   try {
     // Check PDF compressor
     const pdfCompressor = compressionRouter.getCompressor('pdf');
@@ -3592,7 +3840,7 @@ app.get("/health/compression", async (req, res) => {
       error: error.message,
     });
   }
-});
+}));
 
 /* Generic compression endpoint */
 function setSafeCompressionHeader(res, name, value, { preserveUnicode = false } = {}) {
@@ -3618,7 +3866,6 @@ async function handleCompression(req, res, format) {
   const controller = format === 'pdf' ? new AbortController() : undefined;
   const abort = () => { if (!res.writableFinished) controller?.abort(); };
   if (controller) {
-    req.pdfCompressionActive = true;
     req.once?.('aborted', abort);
     res.once?.('close', abort);
     if (req.aborted || res.destroyed) abort();
@@ -3734,12 +3981,12 @@ async function handleCompression(req, res, format) {
   } catch (error) {
     if (controller?.signal.aborted) return;
     console.error(`[compress/${format}] Error:`, error.message);
-    const status = error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
+    const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
                    error.code === 'FILE_TOO_LARGE' ? 413 :
                    error.code === 'PASSWORD_PROTECTED' ? 400 :
                    error.code === 'CORRUPTED_FILE' ? 400 :
                    error.code === 'MISSING_DEPENDENCY' ? 503 :
-                   error.code === 'TIMEOUT' ? 504 : 500;
+                   error.code === 'TIMEOUT' ? 504 : 500));
     res.status(status).json({ 
       error: error.message || "Compression failed",
       code: error.code,
@@ -3749,8 +3996,6 @@ async function handleCompression(req, res, format) {
     if (controller) {
       req.removeListener?.('aborted', abort);
       res.removeListener?.('close', abort);
-      req.pdfCompressionActive = false;
-      req.releasePdfProcessingSlot?.();
     }
   }
 }
@@ -3758,27 +4003,27 @@ async function handleCompression(req, res, format) {
 /* Compression Endpoints */
 
 // PDF Compression
-app.post("/compress/pdf", upload.single("file"), async (req, res) => {
+app.post("/compress/pdf", upload.single("file"), upload.wrap(async (req, res) => {
   await handleCompression(req, res, 'pdf');
-});
+}));
 
 // JPG Compression
-app.post("/compress/jpg", upload.single("file"), async (req, res) => {
+app.post("/compress/jpg", upload.single("file"), upload.wrap(async (req, res) => {
   await handleCompression(req, res, 'jpg');
-});
+}));
 
 // PNG Compression
-app.post("/compress/png", upload.single("file"), async (req, res) => {
+app.post("/compress/png", upload.single("file"), upload.wrap(async (req, res) => {
   await handleCompression(req, res, 'png');
-});
+}));
 
 // WEBP Compression
-app.post("/compress/webp", upload.single("file"), async (req, res) => {
+app.post("/compress/webp", upload.single("file"), upload.wrap(async (req, res) => {
   await handleCompression(req, res, 'webp');
-});
+}));
 
 /* Bulk Image Compression */
-app.post("/compress/images/bulk", upload.array("files", 50), async (req, res) => {
+app.post("/compress/images/bulk", upload.array("files", 50), upload.wrap(async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: "No files uploaded" });
@@ -3832,85 +4077,21 @@ app.post("/compress/images/bulk", upload.array("files", 50), async (req, res) =>
     res.send(result.zipBuffer);
   } catch (error) {
     console.error("[compress/images/bulk] Error:", error.message);
-    const status = error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
+    const status = (error.status || (error.code === 'INVALID_INPUT' || error.code === 'UNSUPPORTED_FORMAT' ? 400 :
                    error.code === 'FILE_TOO_LARGE' ? 413 :
                    error.code === 'MISSING_DEPENDENCY' ? 503 :
-                   error.code === 'ZIP_CREATION_FAILED' ? 500 : 500;
+                   error.code === 'ZIP_CREATION_FAILED' ? 500 : 500));
     res.status(status).json({ 
       error: error.message || "Bulk compression failed",
       code: error.code,
       ...(error.details && { detail: error.details })
     });
   }
-});
+}));
 
 /* --------------------------------
    Rate Limiter for Receive Endpoint (Brute-Force Protection)
 ------------------------------ */
-
-const failedCodeAttempts = new Map();
-const RECEIVE_RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const RECEIVE_RATE_LIMIT_MAX_REQUESTS = 10; // 10 requests per minute per IP
-const RECEIVE_RATE_LIMIT_BLOCK_DURATION_MS = 15 * 60 * 1000; // 15 minute block
-
-function checkFailedCodeAttempt(ip) {
-  const now = Date.now();
-  const record = failedCodeAttempts.get(ip);
-  
-  if (!record) {
-    failedCodeAttempts.set(ip, { requests: [now], blockedUntil: 0 });
-    return { allowed: true, retryAfter: 0 };
-  }
-  
-  if (record.blockedUntil > now) {
-    return { 
-      allowed: false, 
-      retryAfter: Math.ceil((record.blockedUntil - now) / 1000) 
-    };
-  }
-  
-  // Clean old requests outside the window
-  const recentRequests = record.requests.filter(t => now - t < RECEIVE_RATE_LIMIT_WINDOW_MS);
-  
-  if (recentRequests.length >= RECEIVE_RATE_LIMIT_MAX_REQUESTS) {
-    record.blockedUntil = now + RECEIVE_RATE_LIMIT_BLOCK_DURATION_MS;
-    failedCodeAttempts.set(ip, record);
-    return { 
-      allowed: false, 
-      retryAfter: Math.ceil(RECEIVE_RATE_LIMIT_BLOCK_DURATION_MS / 1000) 
-    };
-  }
-  
-  recentRequests.push(now);
-  record.requests = recentRequests;
-  failedCodeAttempts.set(ip, record);
-  
-  return { allowed: true, retryAfter: 0 };
-}
-
-function recordFailedCodeAttempt(ip, res) {
-  const limit = checkFailedCodeAttempt(ip);
-  if (!limit.allowed) {
-    res.set("Retry-After", String(limit.retryAfter));
-    res.status(429).json({ error: "Too many failed code attempts. Please wait before trying again.", code: "CODE_ATTEMPT_LIMITED", retryAfter: limit.retryAfter });
-    return true;
-  }
-  return false;
-}
-
-function clearFailedCodeAttempts(ip) {
-  failedCodeAttempts.delete(ip);
-}
-
-// Cleanup old rate limit entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, record] of failedCodeAttempts.entries()) {
-    if (record.blockedUntil < now && record.requests.every(t => now - t > RECEIVE_RATE_LIMIT_WINDOW_MS)) {
-      failedCodeAttempts.delete(ip);
-    }
-  }
-}, 5 * 60 * 1000); // Every 5 minutes
 
 /* --------------------------------
    Receive Data
@@ -3923,7 +4104,6 @@ app.get("/receive/:code", async (req, res) => {
     
     // Validate code format (4 alphanumeric characters)
     if (!isExistingShareCode(code)) {
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
     }
     
@@ -3933,24 +4113,17 @@ app.get("/receive/:code", async (req, res) => {
     // where no signalling peer exists yet.
     const p2pSession = p2pSessions.get(code);
     if (p2pSession?.sender) {
-      console.info(`[P2P] discoverable receiver lookup code=${code}`);
       return res.status(200).json({ type: "p2p", mode: "p2p", code, signalingPath: "/ws/p2p", receiverCount: p2pSession.receivers.size, maxReceivers: P2P_MAX_RECEIVERS });
     }
 
     const file = await store.findOne({ file_id: code });
 
     if (!file) {
-      if (p2pSession) {
-        console.info(`[P2P] receiver lookup before registration code=${code}`);
-      }
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(404).json({ message: "Invalid code" });
     }
-    clearFailedCodeAttempts(clientIp);
     
     // Check if file has expired
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
     
@@ -4043,9 +4216,6 @@ app.get("/receive/:code", async (req, res) => {
    Download File (Decrypt and Stream)
 ------------------------------ */
 
-function createRateLimiter(windowMs,max,blockMs){const map=new Map(); return (ip)=>{const now=Date.now(); let r=map.get(ip); if(!r){r={requests:[],blockedUntil:0}; map.set(ip,r);} if(r.blockedUntil>now) return {allowed:false,retryAfter:Math.ceil((r.blockedUntil-now)/1000)}; r.requests=r.requests.filter(t=>now-t<windowMs); if(r.requests.length>=max){r.blockedUntil=now+blockMs; return {allowed:false,retryAfter:Math.ceil(blockMs/1000)};} r.requests.push(now); return {allowed:true,retryAfter:0};};}
-const checkUploadRateLimit=createRateLimiter(60*1000,30,15*60*1000);
-const checkShareTextRateLimit=createRateLimiter(60*1000,30,15*60*1000);
 
 /* --------------------------------
    Contact and Feedback submissions
@@ -4229,54 +4399,6 @@ async function handlePublicSubmission(req, res, type, validator, limiter, attemp
 app.post("/feedback", (req, res) => handlePublicSubmission(req, res, "feedback", validateFeedbackSubmission, checkFeedbackRateLimit, checkFeedbackAttemptRateLimit));
 app.post("/contact", (req, res) => handlePublicSubmission(req, res, "contact", validateContactSubmission, checkContactRateLimit, checkContactAttemptRateLimit));
 
-const downloadRateLimit = new Map();
-const DOWNLOAD_RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const DOWNLOAD_RATE_LIMIT_MAX_REQUESTS = 20; // 20 requests per minute per IP
-const DOWNLOAD_RATE_LIMIT_BLOCK_DURATION_MS = 15 * 60 * 1000; // 15 minute block
-
-function checkDownloadRateLimit(ip) {
-  const now = Date.now();
-  const record = downloadRateLimit.get(ip);
-  
-  if (!record) {
-    downloadRateLimit.set(ip, { requests: [now], blockedUntil: 0 });
-    return { allowed: true, retryAfter: 0 };
-  }
-  
-  if (record.blockedUntil > now) {
-    return { 
-      allowed: false, 
-      retryAfter: Math.ceil((record.blockedUntil - now) / 1000) 
-    };
-  }
-  
-  const recentRequests = record.requests.filter(t => now - t < DOWNLOAD_RATE_LIMIT_WINDOW_MS);
-  
-  if (recentRequests.length >= DOWNLOAD_RATE_LIMIT_MAX_REQUESTS) {
-    record.blockedUntil = now + DOWNLOAD_RATE_LIMIT_BLOCK_DURATION_MS;
-    downloadRateLimit.set(ip, record);
-    return { 
-      allowed: false, 
-      retryAfter: Math.ceil(DOWNLOAD_RATE_LIMIT_BLOCK_DURATION_MS / 1000) 
-    };
-  }
-  
-  recentRequests.push(now);
-  record.requests = recentRequests;
-  downloadRateLimit.set(ip, record);
-  
-  return { allowed: true, retryAfter: 0 };
-}
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, record] of downloadRateLimit.entries()) {
-    if (record.blockedUntil < now && record.requests.every(t => now - t > DOWNLOAD_RATE_LIMIT_WINDOW_MS)) {
-      downloadRateLimit.delete(ip);
-    }
-  }
-}, 5 * 60 * 1000);
-
 async function createDecryptedDownloadStream(storageKey, associatedData) {
   const storagePath = getStoragePath(storageKey);
   const handle = await fs.promises.open(storagePath, "r");
@@ -4356,26 +4478,17 @@ app.get("/download-zip/:code", async (req, res) => {
     }
     downloadSlotAcquired = true;
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const rateLimit = checkDownloadRateLimit(clientIp);
-    if (!rateLimit.allowed) {
-      res.set("Retry-After", String(rateLimit.retryAfter));
-      return res.status(429).json({ error: "Too many download attempts. Please wait before trying again.", code: "RATE_LIMITED", retryAfter: rateLimit.retryAfter });
-    }
 
     const code = req.params.code;
     if (!isExistingShareCode(code)) {
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
     }
 
     const file = await store.findOne({ file_id: code });
     if (!file) {
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(404).json({ message: "Invalid code" });
     }
-    clearFailedCodeAttempts(clientIp);
     if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
-      if (recordFailedCodeAttempt(clientIp, res)) return;
       return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
     }
     if (file.file_name === "text") {
@@ -4470,16 +4583,6 @@ app.get("/download/:code/:index", async (req, res) => {
     }
     downloadSlotAcquired = true;
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const rateLimit = checkDownloadRateLimit(clientIp);
-    
-    if (!rateLimit.allowed) {
-      res.set("Retry-After", String(rateLimit.retryAfter));
-      return res.status(429).json({ 
-        error: "Too many download attempts. Please wait before trying again.",
-        code: "RATE_LIMITED",
-        retryAfter: rateLimit.retryAfter
-      });
-    }
     
     const code = req.params.code;
     
@@ -4590,7 +4693,8 @@ app.get("/download/:code/:index", async (req, res) => {
    Must be registered after all routes.
 ------------------------------- */
 app.use((err, req, res, next) => {
-  console.error("[Global Error Handler]", err);
+  operationalLog('request_failed', 'backend');
+  if (res.headersSent || res.destroyed) return next(err);
 
   // Ensure CORS headers are set for allowed origins even on errors
   const origin = req.headers.origin;
@@ -4605,7 +4709,8 @@ app.use((err, req, res, next) => {
 
   const status = err.status || err.statusCode || 500;
   const message = err.message || "Internal Server Error";
-  res.status(status).json({ error: message, code: err.code });
+  if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
+  res.status(status).json({ error: message, code: err.code, ...(err.retryAfter && { retryAfter: err.retryAfter }) });
 });
 
 /* --------------------------------

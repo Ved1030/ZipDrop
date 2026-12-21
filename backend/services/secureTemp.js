@@ -98,7 +98,7 @@ class SecureTempFileManager {
           }
         }
       } catch (err) {
-        console.warn(`[SecureTemp] Failed to cleanup ${filePath}:`, err.message);
+        require('./backendSecurity').operationalLog('cleanup_failed', 'temporary-files');
       }
     }
   }
@@ -123,7 +123,7 @@ class SecureTempFileManager {
       try {
         fs.unlinkSync(filePath);
       } catch (e2) {
-        // Ignore
+        require('./backendSecurity').operationalLog('cleanup_failed', 'temporary-files');
       }
     }
   }
@@ -144,7 +144,7 @@ class SecureTempFileManager {
       try {
         fs.rmSync(dirPath, { recursive: true, force: true });
       } catch (e2) {
-        // Ignore
+        require('./backendSecurity').operationalLog('cleanup_failed', 'temporary-directories');
       }
     }
   }

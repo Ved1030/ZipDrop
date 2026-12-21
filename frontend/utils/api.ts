@@ -59,6 +59,21 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
   if (totalSize > MAX_SHARE_BYTES) throw new Error("Temporary server storage supports selections up to 1 GB; larger selections use direct transfer.");
   signal?.throwIfAborted();
 
+  // Cloudflare's standard-plan request body cap is smaller than ZipDrop's
+  // supported sharing limit. Keep normal multipart uploads unchanged for
+  // smaller batches and transparently use the existing session/chunk transport
+  // for larger standard server uploads. This does not alter the P2P threshold
+  // or any WebRTC signalling/transfer path.
+  const standardFiles = Array.from(formData.values()).filter((value): value is File => typeof File !== "undefined" && value instanceof File);
+  if (totalSize > 80 * 1024 * 1024) {
+    const result = await uploadStandardChunked(standardFiles, onProgress, signal);
+    trackEvent("file_upload");
+    trackEvent("code_generated");
+    trackFileUploadE2EE(fileCount, totalSize);
+    trackCodeGenerated("share");
+    return result;
+  }
+
   const result = await new Promise<{ code: string; expiresAt?: string; files?: Array<{ file_name: string; file_url: string; file_size: number }> }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API}/api/upload`);
@@ -275,6 +290,68 @@ export const abortUploadSession = async (sessionId: string, uploadToken: string)
       "X-Upload-Token": uploadToken,
     },
   }).catch(() => undefined);
+};
+
+export const uploadStandardChunked = async (
+  files: File[],
+  onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
+): Promise<{ code: string; expiresAt?: string; files?: Array<{ file_name: string; file_url: string; file_size: number; mime_type?: string }> }> => {
+  const chunkSize = 4 * 1024 * 1024;
+  const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+  if (!files.length) throw new Error("No files provided");
+  if (totalSize > MAX_SHARE_BYTES) throw new Error("Temporary server storage supports selections up to 1 GB; larger selections use direct transfer.");
+  signal?.throwIfAborted();
+  const payload = {
+    transport: "standard",
+    files: files.map((file) => ({
+      fileName: (file as File & { relativePath?: string }).relativePath || file.name,
+      fileSize: file.size,
+      mimeType: file.type || "application/octet-stream",
+      chunkSize,
+      chunkCount: Math.max(1, Math.ceil(file.size / chunkSize)),
+    })),
+  };
+  const sessionResponse = await fetch(`${API}/api/upload-session`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-zipdrop-standard-session+json" },
+    body: JSON.stringify(payload),
+    signal,
+  });
+  if (!sessionResponse.ok) throw await shareResponseError(sessionResponse, "send");
+  const session = await sessionResponse.json() as { sessionId: string; uploadToken: string; files: Array<{ index: number; chunkCount: number }> };
+  let uploadedBytes = 0;
+  try {
+    for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
+      const file = files[fileIndex];
+      const chunkCount = session.files[fileIndex]?.chunkCount ?? Math.max(1, Math.ceil(file.size / chunkSize));
+      for (let chunkIndex = 0; chunkIndex < chunkCount; chunkIndex++) {
+        signal?.throwIfAborted();
+        const start = chunkIndex * chunkSize;
+        const chunk = new Uint8Array(await file.slice(start, Math.min(file.size, start + chunkSize)).arrayBuffer());
+        const response = await fetch(`${API}/api/upload-standard-chunk/${session.sessionId}/${fileIndex}/${chunkIndex}`, {
+          method: "POST",
+          body: chunk,
+          headers: { "Content-Type": "application/octet-stream", "X-Upload-Token": session.uploadToken },
+          signal,
+        });
+        if (!response.ok) throw await shareResponseError(response, "send");
+        uploadedBytes += chunk.byteLength;
+        onProgress?.(totalSize ? Math.round(uploadedBytes / totalSize * 100) : 100);
+      }
+    }
+    const finalized = await fetch(`${API}/api/upload-finalize/${session.sessionId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Upload-Token": session.uploadToken },
+      body: JSON.stringify({ transport: "standard" }),
+      signal,
+    });
+    if (!finalized.ok) throw await shareResponseError(finalized, "send");
+    return await finalized.json();
+  } catch (error) {
+    await abortUploadSession(session.sessionId, session.uploadToken);
+    throw error;
+  }
 };
 
 /* E2EE Text Share */

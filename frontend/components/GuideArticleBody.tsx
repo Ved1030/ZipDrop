@@ -13,7 +13,7 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
         <>
           <h2>Choose the right transfer method</h2>
           <p>
-            Start at the <Link className="zd-blog-link" href="/#share-receive">Share and Receive</Link> section. ZipDrop checks the combined size of your selection before it starts. There is no fixed file-count or overall file-size limit beyond browser, device and network capabilities. A selection up to and including 1 GB uses temporary encrypted server storage, expires after 15 minutes and is then cleaned up. A larger selection uses a direct browser-to-browser WebRTC transfer, so the sender keeps the page open while the receiver connects.
+            Start at the <Link className="zd-blog-link" href="/#share-receive">Share and Receive</Link> section. ZipDrop checks the combined size of your selection before it starts. There is no fixed file-count cap; transfer sizes depend on browser, device and network capabilities. A selection up to and including 1 GB uses temporary encrypted server storage, loses retrieval access after 15 minutes, and scheduled cleanup attempts removal separately. A larger selection uses a direct browser-to-browser WebRTC transfer, so the sender keeps the page open while the receiver connects.
           </p>
           <Note>Use a stable connection for large direct transfers. The receiver should keep the page open until every file is downloaded.</Note>
           <h2>Send files from the Share card</h2>

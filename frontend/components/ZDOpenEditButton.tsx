@@ -52,7 +52,7 @@ export default function ZDOpenEditButton({ file }: Props) {
             style={{
               width: "10px",
               height: "10px",
-              border: "1.5px solid rgba(7,140,145,0.24)",
+              border: "1.5px solid rgba(var(--brand-rgb),0.24)",
               borderTopColor: "var(--primary-teal)",
               borderRadius: "50%",
               display: "inline-block",

@@ -182,7 +182,7 @@ function ToolCard({ tool, categoryColor }: {
               borderRadius: "6px",
               background: isAvailable ? "var(--teal-light)" : "var(--editor-workspace)",
               color: isAvailable ? "var(--primary-teal)" : "var(--text-muted)",
-              border: isAvailable ? "1px solid rgba(7,140,145,0.20)" : "1px solid var(--border)",
+              border: isAvailable ? "1px solid rgba(var(--brand-rgb),0.20)" : "1px solid var(--border)",
             }}>
               {mode}
             </span>
@@ -459,7 +459,7 @@ export default function CompressionToolsPage({ children }: { children?: React.Re
                 height: 40,
                 borderRadius: "10px",
                 background: "var(--teal-light)",
-                border: "1px solid rgba(7,140,145,0.24)",
+                border: "1px solid rgba(var(--brand-rgb),0.24)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -483,7 +483,7 @@ export default function CompressionToolsPage({ children }: { children?: React.Re
                 height: 40,
                 borderRadius: "10px",
                 background: "var(--blue-light)",
-                border: "1px solid rgba(22,141,187,0.22)",
+                border: "1px solid rgba(var(--brand-rgb),0.22)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",

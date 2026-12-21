@@ -65,7 +65,7 @@ function linkDescription(label: string, href: string) {
   if (href.includes("/image")) return `Edit images with ${label}.`;
   if (href.includes("/text")) return `Work with text using ${label}.`;
   if (href.includes("/utility")) return `Use ${label} directly in your browser.`;
-  if (href === "/share") return "Share files across devices with ZipDrop.";
+  if (href === "/#share-receive") return "Share files across devices with ZipDrop.";
   return `Open ${label} in ZipDrop.`;
 }
 

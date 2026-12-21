@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const structuredData = { "@context": "https://schema.org", "@type": "AboutPage", name: "About ZipDrop", description: DESCRIPTION, url: `${SITE_URL}/about`, mainEntity: { "@type": "Organization", name: "ZipDrop", url: SITE_URL, logo: `${SITE_URL}/zipdrop-logo.webp`, email: CONTACT_EMAIL, contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CONTACT_EMAIL, availableLanguage: "English" } } };
 
 const MISSION_VISUAL = [
-  { Icon: CloudUpload, label: "Share", description: "Transfer files and text across devices.", color: "#078C91" },
+  { Icon: CloudUpload, label: "Share", description: "Transfer files and text across devices.", color: "var(--primary-teal)" },
   { Icon: RefreshCw, label: "Convert", description: "Switch between supported file formats.", color: "#3189D5" },
   { Icon: Edit3, label: "Edit", description: "Edit documents, PDFs and images online.", color: "#8054C8" },
   { Icon: Archive, label: "Manage", description: "Compress, organize, protect and process files.", color: "#E58A35" },

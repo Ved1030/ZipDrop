@@ -205,7 +205,7 @@ function ToolCard({ tool, categoryColor }: {
               borderRadius: "6px",
               background: "var(--teal-light)",
               color: "var(--primary-teal)",
-              border: "1px solid rgba(7,140,145,0.20)",
+              border: "1px solid rgba(var(--brand-rgb),0.20)",
             }}>
               {mode}
             </span>
@@ -450,7 +450,7 @@ export default function ConversionToolsPage({ children }: { children?: React.Rea
                 height: 40,
                 borderRadius: "10px",
                 background: "var(--teal-light)",
-                border: "1px solid rgba(7,140,145,0.24)",
+                border: "1px solid rgba(var(--brand-rgb),0.24)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -474,7 +474,7 @@ export default function ConversionToolsPage({ children }: { children?: React.Rea
                 height: 40,
                 borderRadius: "10px",
                 background: "var(--blue-light)",
-                border: "1px solid rgba(22,141,187,0.22)",
+                border: "1px solid rgba(var(--brand-rgb),0.22)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",

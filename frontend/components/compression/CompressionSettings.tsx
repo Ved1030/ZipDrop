@@ -29,7 +29,7 @@ export function CompressionSettingsPanel({ title, children, defaultOpen = true }
           transition: "all 0.2s ease",
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = "rgba(7,140,145,0.4)";
+          e.currentTarget.style.borderColor = "rgba(var(--brand-rgb),0.4)";
           e.currentTarget.style.background = "var(--teal-light)";
         }}
         onMouseLeave={(e) => {
@@ -227,7 +227,7 @@ export function CompressionRadioGroup({
               gap: "12px",
               padding: "12px 16px",
               background: value === opt.value ? "var(--teal-light)" : "var(--bg-card)",
-              border: value === opt.value ? "1px solid rgba(7,140,145,0.24)" : "1px solid var(--border)",
+              border: value === opt.value ? "1px solid rgba(var(--brand-rgb),0.24)" : "1px solid var(--border)",
               borderRadius: "10px",
               cursor: disabled ? "not-allowed" : "pointer",
               transition: "all 0.2s ease",

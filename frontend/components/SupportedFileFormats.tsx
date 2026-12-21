@@ -59,7 +59,7 @@ const FORMAT_GROUPS = [
     title: "Compression",
     description: "Compress PDFs and images",
     icon: Archive,
-    iconColor: "#647180",
+    iconColor: "var(--text-secondary)",
     iconBg: "var(--gray-light)",
     href: "/compression",
     extensions: ["PDF", "JPG", "PNG", "WEBP"],

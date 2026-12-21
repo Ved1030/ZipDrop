@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { toolMetadata, canonicalUrl } from "@/lib/seo";
 
-const TITLE = "Compress PDF Online Free – Reduce to 100KB, 200KB, 500KB (No Watermark)";
+const TITLE = "Compress PDF – 100 KB, 200 KB and 500 KB Targets";
 const DESCRIPTION =
-  "Compress PDF files online for free with ZipDrop. Target size presets for 100 KB, 200 KB, 500 KB, or Low/Recommended/High compression levels. No login, no watermark, max 100 MB.";
+  "Compress PDFs toward 100 KB, 200 KB or 500 KB, or choose a quality level. Results vary by document; no account or added watermark.";
 
 export const metadata: Metadata = toolMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  path: "/compression/compress-pdf",
+  path: "/compression/pdf",
   keywords: [
     "compress pdf under 100kb",
     "compress pdf to 200kb",

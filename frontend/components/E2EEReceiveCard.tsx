@@ -360,7 +360,7 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
             background: isE2EE ? "var(--green-light)" : "var(--blue-light)",
             border: isE2EE 
               ? "1px solid rgba(34,197,94,0.22)" 
-              : "1px solid rgba(22, 141, 187, 0.22)",
+              : "1px solid rgba(var(--brand-rgb),0.22)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -398,7 +398,7 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
           background: isE2EE ? "var(--green-light)" : "var(--blue-light)",
           border: isE2EE 
             ? "1px solid rgba(34,197,94,0.20)" 
-            : "1px solid rgba(22, 141, 187, 0.20)",
+            : "1px solid rgba(var(--brand-rgb),0.20)",
           color: isE2EE ? "var(--green-highlight)" : "var(--secondary-blue)",
           fontSize: "11px",
           fontWeight: 600,
@@ -448,10 +448,10 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
                 border: isFocused
                   ? (isE2EE ? "1.5px solid var(--green-highlight)" : "1.5px solid var(--secondary-blue)")
                   : isFilled
-                    ? (isE2EE ? "1.5px solid rgba(34,197,94,0.42)" : "1.5px solid rgba(22, 141, 187, 0.42)")
+                    ? (isE2EE ? "1.5px solid rgba(34,197,94,0.42)" : "1.5px solid rgba(var(--brand-rgb),0.42)")
                     : "1.5px solid var(--border)",
                 boxShadow: isFocused
-                  ? (isE2EE ? "0 0 0 3px rgba(34,197,94,0.10)" : "0 0 0 3px rgba(22, 141, 187, 0.10)")
+                  ? (isE2EE ? "0 0 0 3px rgba(34,197,94,0.10)" : "0 0 0 3px rgba(var(--brand-rgb),0.10)")
                   : "none",
                 cursor: "text",
                 transition: "all 0.2s ease",
@@ -577,7 +577,7 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
         <div style={{ 
           padding: "12px", 
           background: "var(--blue-light)", 
-          border: "1px solid rgba(22,141,187,0.20)", 
+          border: "1px solid rgba(var(--brand-rgb),0.20)",
           borderRadius: "8px",
           color: "var(--secondary-blue)"
         }}>
@@ -681,7 +681,7 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
                 fontSize: "12px",
                 fontWeight: 600,
                 color: copied ? "var(--secondary-blue)" : undefined,
-                border: copied ? "1px solid rgba(22,141,187,0.30)" : undefined,
+                border: copied ? "1px solid rgba(var(--brand-rgb),0.30)" : undefined,
                 background: copied ? "var(--blue-light)" : undefined,
                 transition: "all 0.2s ease",
                 zIndex: 10,

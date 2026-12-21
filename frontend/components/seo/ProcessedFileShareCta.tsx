@@ -160,7 +160,7 @@ export default function AutoProcessedFileShareCta() {
         background: "var(--bg-card)",
         border: "1px solid var(--border)",
         borderRadius: "14px",
-        boxShadow: "0 12px 40px rgba(32,43,54,0.16)",
+        boxShadow: "0 12px 40px rgba(var(--text-primary-rgb),0.16)",
       }}
     >
       <button

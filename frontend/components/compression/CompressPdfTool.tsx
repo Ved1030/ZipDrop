@@ -252,7 +252,7 @@ export default function CompressPdfTool({
       breadcrumbs={breadcrumbItems}
       backHref="/compression"
       icon={<FileText size={28} strokeWidth={2} />}
-      title={defaultTargetKb === 100 ? "Compress PDF to 100KB" : "Compress PDF"}
+      title={toolId.startsWith("compress-pdf-under-") && defaultTargetKb ? `Compress PDF to ${defaultTargetKb} KB` : "Compress PDF"}
       description={workspaceCopy?.intro ?? "Compress PDF to 100 KB, 200 KB or 500 KB for exam and college uploads, or choose Low, Recommended and High compression. No login and no watermark."}
     />
   );
@@ -322,7 +322,7 @@ export default function CompressPdfTool({
                 padding: "10px 14px",
                 borderRadius: "10px",
                 border: selected
-                  ? "1px solid rgba(7,140,145,0.4)"
+                  ? "1px solid rgba(var(--brand-rgb),0.4)"
                   : "1px solid var(--border)",
                 background: selected ? "var(--teal-light)" : "var(--bg-card)",
                 color: selected ? "var(--primary-teal)" : "var(--text-secondary)",
@@ -486,7 +486,7 @@ export default function CompressPdfTool({
               gap: "12px",
               padding: "12px 16px",
               background: level === opt.value ? "var(--teal-light)" : "var(--bg-card)",
-              border: level === opt.value ? "1px solid rgba(7,140,145,0.24)" : "1px solid var(--border)",
+              border: level === opt.value ? "1px solid rgba(var(--brand-rgb),0.24)" : "1px solid var(--border)",
               borderRadius: "10px",
               cursor: compressing ? "not-allowed" : "pointer",
               opacity: compressing ? 0.5 : 1,
@@ -566,9 +566,9 @@ export default function CompressPdfTool({
     <ToolInfoBlock
       title="Privacy & Security"
       items={workspaceCopy?.privacy ?? [
-        "Files are processed securely and deleted after compression",
-        "No permanent storage of your documents",
-        "Files are not shared with third parties",
+        "PDF files are uploaded to ZipDrop's backend for compression.",
+        "Temporary-file cleanup is attempted after processing; failed cleanup can be retried.",
+        "Sharing the result is optional and uses a separate expiring code.",
       ]}
       variant="privacy"
     />
@@ -599,7 +599,7 @@ export default function CompressPdfTool({
 
   const footer = (
     <p style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)" }}>
-      Files are processed securely and deleted after compression. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

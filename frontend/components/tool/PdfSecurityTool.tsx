@@ -138,6 +138,6 @@ export default function PdfSecurityTool({action}:{action:"protect"|"unlock"}){
       {result&&<button type="button" className={`btn-ghost ${css.download}`} onClick={()=>downloadBlob(result.blob,result.name)}>Download {protect?"protected":"unlocked"} PDF</button>}
     </>}
     instructions={<ToolInfoBlock title="How it works" items={protect?["Use AES-256 unless an older viewer requires AES-128.","Use an owner password for permissions-only protection."]:["Enter the current password for a locked PDF.","Removing owner restrictions requires the owner password when one is set."]} variant="notes"/>}
-    privacy={<ToolInfoBlock title="Privacy & Security" items={["ZipDrop sends the file and password to its server for processing.","Passwords are passed directly to the worker. Temporary PDF files are cleaned up after the request."]} variant="privacy"/>}
+    privacy={<ToolInfoBlock title="Privacy & Security" items={["ZipDrop sends the file and password to its server for processing.","The password is passed through worker standard input. Temporary PDF cleanup is attempted after processing."]} variant="privacy"/>}
   /></>;
 }

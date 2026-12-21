@@ -383,7 +383,7 @@ const EXTRA_TOOLS: Tool[] = [
     description: "Send files and text with a private 4-character code",
     href: "/#share-receive",
     icon: Share2,
-    iconColor: "#078C91",
+    iconColor: "var(--primary-teal)",
     available: true,
   },
 ];

@@ -263,7 +263,7 @@ export default function E2EEFileShare() {
             marginTop: "12px",
             padding: "8px 12px",
             background: "var(--blue-light)",
-            border: "1px solid rgba(22,141,187,0.20)",
+            border: "1px solid rgba(var(--brand-rgb),0.20)",
             borderRadius: "8px",
             fontSize: "12px",
             color: "var(--secondary-blue)"
@@ -364,7 +364,7 @@ export default function E2EEFileShare() {
             fontWeight: 500
           }}>
             <LockIcon size={14} />
-            <span>End-to-end encrypted — Only you and the recipient can access these files</span>
+            <span>End-to-end encrypted — Decryption requires the complete link and its secret</span>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>

@@ -29,10 +29,10 @@
   flex: 0 0 36px;
   width: 36px;
   height: 36px;
-  border: 1px solid rgba(0, 153, 153, 0.16);
+  border: 1px solid rgba(var(--brand-rgb),0.16);
   border-radius: 11px;
-  color: var(--primary-teal, #009999);
-  background: #e8f8f6;
+  color: var(--primary-teal, #0A7A80);
+  background: var(--teal-light);
 }
 
 .steps {
@@ -52,7 +52,7 @@
   padding: 16px;
   border: 1px solid #e2eeee;
   border-radius: 14px;
-  background: #fbfefe;
+  background: var(--bg-main);
 }
 
 .stepTop {
@@ -71,13 +71,13 @@
   flex: 0 0 28px;
   border-radius: 50%;
   color: #ffffff;
-  background: var(--primary-teal, #009999);
+  background: var(--primary-teal, #0A7A80);
   font-size: 13px;
   font-weight: 700;
 }
 
 .stepIcon {
-  color: var(--primary-teal, #009999);
+  color: var(--primary-teal, #0A7A80);
 }
 
 .stepText,
@@ -98,15 +98,15 @@
   gap: 10px;
   margin: 16px 0 0;
   padding: 14px 16px;
-  border: 1px solid #bfe8e2;
+  border: 1px solid var(--teal-light);
   border-radius: 12px;
-  background: #effbf9;
+  background: var(--teal-light);
 }
 
 .usefulIcon {
   flex: 0 0 auto;
   margin-top: 2px;
-  color: var(--primary-teal, #009999);
+  color: var(--primary-teal, #0A7A80);
 }
 
 .formatGrid {
@@ -121,7 +121,7 @@
   padding: 15px 16px;
   border: 1px solid #dbeaea;
   border-radius: 13px;
-  background: #fbfefe;
+  background: var(--bg-main);
 }
 
 .formatCardHeader {
@@ -129,7 +129,7 @@
   align-items: center;
   gap: 9px;
   margin-bottom: 6px;
-  color: var(--primary-teal, #009999);
+  color: var(--primary-teal, #0A7A80);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -163,7 +163,7 @@
 
 .detailContent a,
 .relatedCard {
-  color: var(--primary-teal, #009999);
+  color: var(--primary-teal, #0A7A80);
 }
 
 .relatedGrid {
@@ -182,7 +182,7 @@
 }
 
 .secondaryLink {
-  color: var(--primary-teal, #009999);
+  color: var(--primary-teal, #0A7A80);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -194,7 +194,7 @@
 }
 
 .secondaryLink:focus-visible {
-  outline: 3px solid rgba(0, 153, 153, 0.24);
+  outline: 3px solid rgba(var(--brand-rgb),0.24);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -214,13 +214,13 @@
 }
 
 .relatedCard:hover {
-  border-color: rgba(0, 153, 153, 0.48);
-  box-shadow: 0 8px 20px rgba(15, 91, 97, 0.1);
+  border-color: rgba(var(--brand-rgb),0.48);
+  box-shadow: 0 8px 20px rgba(var(--brand-rgb),0.1);
   transform: translateY(-1px);
 }
 
 .relatedCard:focus-visible {
-  outline: 3px solid rgba(0, 153, 153, 0.24);
+  outline: 3px solid rgba(var(--brand-rgb),0.24);
   outline-offset: 2px;
 }
 
@@ -231,8 +231,8 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  color: var(--primary-teal, #009999);
-  background: #e8f8f6;
+  color: var(--primary-teal, #0A7A80);
+  background: var(--teal-light);
 }
 
 .relatedCopy {
@@ -257,7 +257,7 @@
 
 .relatedArrow {
   align-self: center;
-  color: var(--primary-teal, #009999);
+  color: var(--primary-teal, #0A7A80);
 }
 
 @media (max-width: 900px) {

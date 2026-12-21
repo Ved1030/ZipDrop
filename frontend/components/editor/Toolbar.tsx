@@ -384,7 +384,7 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
                 background: "var(--bg-card)",
                 border: "1px solid var(--border)",
                 borderRadius: 6,
-                boxShadow: "0 2px 8px rgba(32,43,54,0.10), 0 8px 24px rgba(32,43,54,0.06)",
+                boxShadow: "0 2px 8px rgba(var(--text-primary-rgb),0.10), 0 8px 24px rgba(var(--text-primary-rgb),0.06)",
                 zIndex: 400,
               }}
             >

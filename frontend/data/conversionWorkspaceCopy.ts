@@ -114,7 +114,7 @@ export const CONVERSION_WORKSPACE_COPY: Record<string, { h1: string; intro: stri
   },
   "word-to-pdf": {
     "h1": "Word to PDF",
-    "intro": "Convert a supported Word document into PDF, then review page layout and fonts before sharing.",
+    "intro": "Convert a supported Word document up to 50 MiB into PDF, then review page layout and fonts before sharing.",
     "notes": [
       "Input: DOC, DOCX. Output: PDF.",
       "Upload and convert; there are no page-layout overrides in this converter.",

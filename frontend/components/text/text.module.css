@@ -47,7 +47,7 @@
 .textWorkspace .settings .field select { min-height:40px; padding:8px 10px; }
 .check { grid-template-columns:1fr auto; align-items:center; gap:10px; min-height:28px; }
 .textWorkspace .settings .check { min-height:42px; margin:5px 0; padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-card); }
-.textWorkspace .settings .check:has(input:checked) { border-color:rgba(7,140,145,.4); background:var(--teal-light); }
+.textWorkspace .settings .check:has(input:checked) { border-color:rgba(var(--brand-rgb),.4); background:var(--teal-light); }
 .check input { appearance:none; width:32px; height:18px; border-radius:12px; background:var(--border); border:1px solid var(--text-muted); display:grid; align-items:center; cursor:pointer; }
 .check input::before { content:""; width:12px; height:12px; border-radius:50%; background:white; margin-left:2px; }
 .check input:checked { background:var(--primary-teal); border-color:var(--primary-teal); }

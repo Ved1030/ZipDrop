@@ -190,7 +190,10 @@ async function decrypt(encryptedBuffer, associatedData = null) {
   }
 }
 
-async function encryptStream(readableStream, writableStream, associatedData = null) {
+async function encryptStream(readableStream, writableStream, associatedData = null, plaintextLength = 0) {
+  const write = chunk => new Promise((resolve, reject) => {
+    writableStream.write(chunk, error => error ? reject(error) : resolve());
+  });
   const masterKey = getMasterKey();
   const keyId = crypto.randomBytes(16).toString('hex');
   const dataKey = await randomBytesAsync(KEY_SIZE);
@@ -201,7 +204,7 @@ async function encryptStream(readableStream, writableStream, associatedData = nu
   const header = Buffer.alloc(1 + 4 + 4 + 4);
   header[0] = ENCRYPTION_VERSION;
   header.writeUInt32BE(nonce.length, 1);
-  header.writeUInt32BE(0, 5);
+  header.writeUInt32BE(plaintextLength, 5);
   header.writeUInt32BE(wrappedKey.length, 9);
   
   const keyIdBuffer = Buffer.from(keyId, 'utf8');
@@ -214,23 +217,26 @@ async function encryptStream(readableStream, writableStream, associatedData = nu
     cipher.setAAD(Buffer.from(associatedData));
   }
   
-  writableStream.write(Buffer.concat([header, keyIdLengthBuffer, keyIdBuffer, nonce]));
+  await write(Buffer.concat([header, keyIdLengthBuffer, keyIdBuffer, nonce]));
   
   let ciphertextLength = 0;
   
   for await (const chunk of readableStream) {
     const encryptedChunk = cipher.update(chunk);
     ciphertextLength += encryptedChunk.length;
-    writableStream.write(encryptedChunk);
+    await write(encryptedChunk);
   }
   
   const finalChunk = cipher.final();
   ciphertextLength += finalChunk.length;
-  writableStream.write(finalChunk);
+  await write(finalChunk);
+  if (plaintextLength && ciphertextLength !== plaintextLength) {
+    throw new EncryptionError('Upload length changed during encryption', 'LENGTH_MISMATCH');
+  }
   
   const authTag = cipher.getAuthTag();
-  writableStream.write(authTag);
-  writableStream.write(wrappedKey);
+  await write(authTag);
+  await write(wrappedKey);
   
   return { keyId, ciphertextLength };
 }

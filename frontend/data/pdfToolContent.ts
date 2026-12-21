@@ -163,7 +163,7 @@ export const PDF_TOOL_CONTENT: Record<string, PdfToolContent> = {
       "Enter and confirm a password, select encryption and set applicable restrictions.",
       "Choose Protect PDF and download the protected copy."
     ],
-    "input": "One non-empty PDF up to 50 MB",
+    "input": "One non-empty PDF up to 50 MiB",
     "output": "One password-protected PDF",
     "settings": "AES-256 by default, AES-128 compatibility, matching password fields and printing/copying/editing restrictions in permissions-only mode.",
     "usecase": "Adding an opening password before distributing a document, or recording advisory usage permissions.",
@@ -213,7 +213,7 @@ export const PDF_TOOL_CONTENT: Record<string, PdfToolContent> = {
       "Optionally add -unlocked to the output filename.",
       "Choose Unlock PDF and download the resulting PDF."
     ],
-    "input": "One non-empty PDF up to 50 MB",
+    "input": "One non-empty PDF up to 50 MiB",
     "output": "One PDF saved without password protection",
     "settings": "Current password with visibility toggle, authorized restriction-removal mode and optional -unlocked filename suffix.",
     "usecase": "Preparing a document for editing or reading without repeatedly entering its known password.",

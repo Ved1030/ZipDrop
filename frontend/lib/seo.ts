@@ -17,14 +17,12 @@ export interface PageSeoOptions {
 }
 
 export function toolMetadata({ title, description, path, keywords = [] }: PageSeoOptions) {
-  // The root layout appends "| ZipDrop" through its title template.  A number
-  // of older tool layouts included the brand suffix themselves, which produced
-  // duplicate brands in rendered titles.  Normalize at the shared boundary so
-  // every tool page gets one consistent title without requiring per-route hacks.
+  // Intermediate category layouts can reset Next's inherited title template.
+  // Resolve the suffix explicitly so nested tool routes also receive it once.
   const normalizedTitle = title.replace(/\s*\|\s*ZipDrop\s*$/i, "").trim();
   const url = canonicalUrl(path);
   return {
-    title: normalizedTitle,
+    title: { absolute: `${normalizedTitle} | ZipDrop` },
     description,
     keywords,
     authors: [{ name: "Ved Mehta" }, { name: "Virti Panchamia" }],

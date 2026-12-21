@@ -1,9 +1,9 @@
 .page {
   min-height: calc(100vh - 72px);
   background:
-    radial-gradient(ellipse at 0% 25%, rgba(204, 247, 242, .72), transparent 42%),
+    radial-gradient(ellipse at 0% 25%, rgba(var(--teal-light-rgb),.72), transparent 42%),
     radial-gradient(ellipse at 100% 38%, rgba(218, 239, 255, .84), transparent 45%),
-    #f9fdfd;
+    var(--bg-main);
   color: var(--text-primary);
 }
 
@@ -42,7 +42,7 @@
   margin-bottom: 12px;
   border-radius: 15px;
   color: var(--primary-teal);
-  background: #e3f7f4;
+  background: var(--teal-light);
 }
 
 .hero h1 {
@@ -75,10 +75,10 @@
   align-items: start;
   gap: 24px;
   padding: 14px;
-  border: 1px solid rgba(7, 140, 145, .12);
+  border: 1px solid rgba(var(--brand-rgb),.12);
   border-radius: 18px;
   background: rgba(255, 255, 255, .84);
-  box-shadow: 0 16px 36px rgba(30, 80, 90, .07);
+  box-shadow: 0 16px 36px rgba(var(--brand-rgb),.07);
 }
 
 .toc {
@@ -86,7 +86,7 @@
   top: 88px;
   padding: 18px 10px 16px;
   border-radius: 12px;
-  background: rgba(235, 249, 249, .82);
+  background: rgba(var(--teal-light-rgb),.82);
 }
 
 .toc h2 {
@@ -121,7 +121,7 @@
 .tocLink span,
 .tocLinkActive span { color: var(--text-muted); }
 .tocLink:hover { color: var(--primary-teal); background: rgba(255, 255, 255, .68); }
-.tocLinkActive { border-left-color: var(--primary-teal); color: var(--primary-teal); background: #dff6f3; font-weight: 700; }
+.tocLinkActive { border-left-color: var(--primary-teal); color: var(--primary-teal); background: var(--teal-light); font-weight: 700; }
 .tocLinkActive span { color: var(--primary-teal); }
 
 .content {
@@ -149,7 +149,7 @@
   height: 40px;
   border-radius: 12px;
   color: var(--primary-teal);
-  background: #e4f8f5;
+  background: var(--teal-light);
 }
 
 .sectionTitle {
@@ -180,7 +180,7 @@
   padding: 9px 11px;
   border-left: 3px solid var(--primary-teal);
   border-radius: 0 8px 8px 0;
-  background: #e9f9f6;
+  background: var(--teal-light);
   color: var(--text-primary) !important;
 }
 

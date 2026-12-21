@@ -66,7 +66,7 @@ const POPULAR_TOOLS = [
     description: "Combine multiple PDF files into one document",
     href: "/pdf/merge",
     icon: Merge,
-    iconColor: "#07999A",
+    iconColor: "var(--primary-teal)",
     iconBg: "var(--teal-light)",
   },
   {
@@ -102,7 +102,7 @@ const POPULAR_TOOLS = [
     description: "Count words and characters in your text",
     href: "/text-tools/word-counter",
     icon: Type,
-    iconColor: "#07999A",
+    iconColor: "var(--primary-teal)",
     iconBg: "var(--teal-light)",
   },
   {
@@ -111,7 +111,7 @@ const POPULAR_TOOLS = [
     description: "Compare drafts and find text differences",
     href: "/text-tools/compare",
     icon: GitCompare,
-    iconColor: "#07999A",
+    iconColor: "var(--primary-teal)",
     iconBg: "var(--teal-light)",
   },
   {

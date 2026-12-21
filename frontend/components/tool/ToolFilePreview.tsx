@@ -67,7 +67,7 @@ export default function ToolFilePreview({
   const height = "height" in file ? file.height : undefined;
 
   return (
-    <div className="animate-slideUp" style={{ display: "flex", alignItems: "center", gap: "12px", padding: "16px", background: "var(--teal-light)", border: "1px solid rgba(7,140,145,0.24)", borderRadius: "12px" }}>
+    <div className="animate-slideUp" style={{ display: "flex", alignItems: "center", gap: "12px", padding: "16px", background: "var(--teal-light)", border: "1px solid rgba(var(--brand-rgb),0.24)", borderRadius: "12px" }}>
       {preview ? (
         <div style={{ width: 48, height: 48, borderRadius: "10px", overflow: "hidden", background: "var(--bg-card)", border: "1px solid var(--border)", flexShrink: 0 }}>
           <img src={preview} alt={fileName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />

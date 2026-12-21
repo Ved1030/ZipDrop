@@ -700,7 +700,7 @@ const handleDownload = useCallback(async (format?: string) => {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(32,43,54,0.30)",
+            background: "rgba(var(--text-primary-rgb),0.30)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -787,13 +787,13 @@ const handleDownload = useCallback(async (format?: string) => {
               </>
             ) : (
               <>
-                <h3 style={{ fontSize: 16, fontWeight: 600, color: "#078C91", marginBottom: 12 }}>
+                <h3 style={{ fontSize: 16, fontWeight: 600, color: "var(--primary-teal)", marginBottom: 12 }}>
                   Shared Successfully
                 </h3>
                 <div style={{ background: "var(--editor-workspace)", borderRadius: 8, padding: 16, marginBottom: 16 }}>
                   <div className="zd-share-info-row" style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                     <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Share Code</span>
-                    <span style={{ fontSize: 16, fontWeight: 700, color: "#078C91", fontFamily: "monospace", letterSpacing: 2 }}>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: "var(--primary-teal)", fontFamily: "monospace", letterSpacing: 2 }}>
                       {shareResult.code}
                     </span>
                   </div>
@@ -804,7 +804,7 @@ const handleDownload = useCallback(async (format?: string) => {
                   {shareResult.link && (
                     <div className="zd-share-info-row" style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Download Link</span>
-                      <a aria-label="Download edited file" href={shareResult.link} target="_blank" rel="noopener" style={{ fontSize: 12, color: "#078C91" }}>
+                      <a aria-label="Download edited file" href={shareResult.link} target="_blank" rel="noopener" style={{ fontSize: 12, color: "var(--primary-teal)" }}>
                         Open
                       </a>
                     </div>

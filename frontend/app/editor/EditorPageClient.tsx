@@ -24,7 +24,7 @@ const EditorShell = dynamic(
     loading: () => (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100dvh", background: "var(--editor-workspace)" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
-          <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid #078C91", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+          <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid var(--primary-teal)", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
           <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Loading editor...</p>
         </div>
       </div>
@@ -301,7 +301,7 @@ function EditorPageInner() {
               Retry
             </button>
           )}
-          <Link href="/" style={{ color: "#078C91", fontSize: 13, marginTop: 8 }}>Go to ZipDrop</Link>
+          <Link href="/" style={{ color: "var(--primary-teal)", fontSize: 13, marginTop: 8 }}>Go to ZipDrop</Link>
         </div>
       </div>
     );
@@ -317,7 +317,7 @@ function EditorPageInner() {
       }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100dvh", background: "var(--editor-workspace)" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
-            <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid #078C91", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+            <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid var(--primary-teal)", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
             <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>{loadingLabel}</p>
           </div>
         </div>
@@ -373,7 +373,7 @@ export default function EditorPage() {
     <Suspense
       fallback={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100dvh", background: "var(--editor-workspace)" }}>
-          <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid #078C91", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+          <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid var(--primary-teal)", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
         </div>
       }
     >

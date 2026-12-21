@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { managedSpawn: spawn } = require('../utils/jobContext');
 const { v4: uuidv4 } = require('uuid');
 const { secureTempManager } = require(path.resolve(__dirname, '../services/secureTemp'));
 const {
@@ -76,6 +76,7 @@ class BaseCompressor {
       });
 
       proc.on('close', (code) => {
+        if (proc.jobError) return reject(proc.jobError);
         const endTime = process.hrtime.bigint();
         const durationMs = Number(endTime - startTime) / 1_000_000;
 

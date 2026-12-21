@@ -107,17 +107,17 @@ export function CategoryOverview({ category }: CategoryOverviewProps) {
           fontWeight: 600,
           textDecoration: "none",
           transition: "all 0.18s ease",
-          boxShadow: "0 2px 8px rgba(7,140,145,0.2)",
+          boxShadow: "0 2px 8px rgba(var(--brand-rgb),0.2)",
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = "#05787d";
+          e.currentTarget.style.backgroundColor = "var(--primary-teal-hover)";
           e.currentTarget.style.transform = "translateY(-1px)";
-          e.currentTarget.style.boxShadow = "0 4px 16px rgba(7,140,145,0.3)";
+          e.currentTarget.style.boxShadow = "0 4px 16px rgba(var(--brand-rgb),0.3)";
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.backgroundColor = "var(--primary-teal)";
           e.currentTarget.style.transform = "translateY(0)";
-          e.currentTarget.style.boxShadow = "0 2px 8px rgba(7,140,145,0.2)";
+          e.currentTarget.style.boxShadow = "0 2px 8px rgba(var(--brand-rgb),0.2)";
         }}
       >
         View All {category.name}

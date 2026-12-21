@@ -30,7 +30,7 @@ const SHARED_FAQS: ToolFaq[] = [
   {
     question: "How long are my files kept on ZipDrop?",
     answer:
-      "Temporary server working files are cleaned up after conversion or compression. Server-stored shares are available for 15 minutes and scheduled cleanup deletes the stored files and share record; direct transfers remain active while the sender stays connected.",
+      "Temporary server-file cleanup is attempted after processing. Standard stored-share access expires after 15 minutes; scheduled cleanup attempts removal and retries failures. Direct transfers depend on the sender staying connected.",
   },
   {
     question: "Can I use ZipDrop on a phone and send the result to my laptop?",
@@ -48,9 +48,9 @@ const SHARED_FAQS: ToolFaq[] = [
       "ZipDrop supports PDF, Word (DOCX), Excel, PowerPoint, JPG, PNG, WEBP and SVG for most conversion and compression tools. Each tool page lists the exact formats it accepts.",
   },
   {
-    question: "Is ZipDrop free and safe to use?",
+    question: "Is ZipDrop free to use?",
     answer:
-      "Yes. The tools are free to use without payment. Files are not end-to-end encrypted, so avoid uploading sensitive documents, and remove local copies when you no longer need them.",
+      "Available tools are free and do not require an account. Processing location depends on the feature; standard server-stored shares are not end-to-end encrypted.",
   },
 ];
 
@@ -109,7 +109,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Are my shared files deleted automatically?",
         answer:
-          "Server-stored ZipDrop shares expire after 15 minutes. Scheduled cleanup then deletes the stored files and associated share record; direct transfers do not create server file objects.",
+          "Server-stored share access expires after 15 minutes. Scheduled cleanup attempts to remove stored files and records, with retries for failures. Direct transfers do not create server-stored share files.",
       },
       {
         question: "Can I send an exam form or college assignment this way?",
@@ -134,12 +134,12 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
     features: [
       "One-click 100 KB, 200 KB and 500 KB target presets",
       "Low, Recommended and High compression levels",
-      "Preserves text, vectors, links and readable image quality",
+      "Quality-preserving options and an optional raster workflow; review text, links and image quality",
       "Works for SSC, UPSC and college portal upload limits",
       "Maximum input size 100 MB, no account required",
     ],
     privacy:
-      "PDFs are processed and returned to your browser without permanent storage. Use the 4-character code flow only when you intentionally want to send the finished file to another device.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "How do I compress a PDF to under 100 KB?",
@@ -186,10 +186,10 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
     category: "Compression Tools",
     applicationCategory: "FileCompression",
     intro:
-      "Reduce a PDF to under 100 KB for exam portals, college uploads and form submissions. Pick the 100 KB preset, upload your PDF and download the smallest usable result free.",
+      "Try reducing a PDF toward 100 KB for application uploads. Choose the target, upload your PDF and inspect actual size and readability before downloading.",
     howTo: [
       "Open the 100 KB tool — The 100 KB target preset is selected for you.",
-      "Upload your PDF — Choose a PDF up to 100 MB from your phone or computer.",
+      "Upload your PDF — Choose a PDF up to 100 MiB from your phone or computer.",
       "Check and download — Confirm the final KB size on the result screen and download it.",
     ],
     features: [
@@ -199,7 +199,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Standard PDF output accepted by upload portals",
     ],
     privacy:
-      "PDFs are processed and returned without permanent storage; nothing is shared with another device unless you choose the 4-character code option.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "Can every PDF be compressed to under 100 KB?",
@@ -214,7 +214,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       {
         question: "Can I try 200 KB instead of 100 KB?",
         answer:
-          "Yes. Switch to the 200 KB preset inside the tool for a higher-quality result that still fits many form limits.",
+          "Yes. A 200 KB ceiling allows more room for readable content, but the actual result depends on the PDF. Check your portal's requirement and the output size.",
       },
       {
         question: "Does the compressor add a watermark?",
@@ -227,7 +227,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       },
       {
         question: "What PDF formats are supported?",
-        answer: "Standard unencrypted PDF files up to 100 MB are supported.",
+        answer: "Standard unencrypted PDF files up to 100 MiB are supported.",
       },
     ],
     links: [
@@ -257,7 +257,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum input size 50 MB",
     ],
     privacy:
-      "PDFs are processed and returned to your browser without permanent storage. Converted files are only sent to another device if you explicitly use the 4-character sharing flow.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "Is the converted Word file really editable?",
@@ -315,7 +315,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum input size 20 MB, no login required",
     ],
     privacy:
-      "The background remover uses temporary working files, which are cleaned up after processing. A file only becomes a retained share if you use the sharing tool.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "Which image formats are supported?",
@@ -372,7 +372,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "No watermark, no sign-up",
     ],
     privacy:
-      "Images are processed and returned to your browser without permanent storage. Nothing is sent to another device unless you use the 4-character code sharing flow.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "How do I compress an image to an exact KB size?",
@@ -431,7 +431,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum input size 50 MB, no account required",
     ],
     privacy:
-      "PDFs are processed and returned to your browser without permanent storage. Converted images are only sent to another device if you explicitly use the 4-character sharing flow.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "Can I convert only specific pages of a PDF?",
@@ -475,9 +475,9 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
     category: "Conversion Tools",
     applicationCategory: "FileConverter",
     intro:
-      "Convert Word documents (DOCX, DOC) to PDF online free. Preserves fonts, formatting, images and layout. No login, maximum file size 100 MB.",
+      "Convert Word documents (DOCX, DOC) to PDF online free. Review fonts and page layout after conversion. No login, maximum file size 50 MiB.",
     howTo: [
-      "Upload a Word file — Drag and drop a DOCX or DOC file up to 100 MB.",
+      "Upload a Word file — Drag and drop a DOCX or DOC file up to 50 MiB.",
       "Convert — ZipDrop processes the document preserving fonts and layout.",
       "Download the PDF — Open the result in any PDF viewer.",
     ],
@@ -486,10 +486,10 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Supports both DOCX and legacy DOC formats",
       "Standard PDF output accepted everywhere",
       "No watermark and no sign-up",
-      "Maximum input size 100 MB",
+      "Maximum input size 50 MiB",
     ],
     privacy:
-      "Documents are processed and returned to your browser without permanent storage. Converted PDFs are only sent to another device if you explicitly use the 4-character sharing flow.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "Will the PDF look exactly like the Word document?",
@@ -511,7 +511,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       },
       {
         question: "What is the maximum file size?",
-        answer: "The Word to PDF converter accepts files up to 100 MB.",
+        answer: "The Word to PDF converter accepts files up to 50 MiB.",
       },
       {
         question: "Are password-protected Word files supported?",
@@ -547,7 +547,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "No watermark and no sign-up",
     ],
     privacy:
-      "Images are processed and returned to your browser without permanent storage. The combined PDF is only sent to another device if you explicitly use the 4-character sharing flow.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "How many images can I combine at once?",
@@ -603,7 +603,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum 50 MB per file",
     ],
     privacy:
-      "PDFs are processed and returned to your browser without permanent storage. The merged PDF is only sent to another device if you explicitly use the 4-character sharing flow.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "How many PDFs can I merge at once?",
@@ -659,7 +659,7 @@ export const CORE_TOOL_SEO: Record<string, ToolSeoContent> = {
       "Maximum input size 50 MB",
     ],
     privacy:
-      "PDFs are processed and returned to your browser without permanent storage. Split PDFs are only sent to another device if you explicitly use the 4-character sharing flow.",
+      "This tool uploads selected files to ZipDrop for server processing. Temporary-file cleanup is attempted after the job. Sharing a result is optional and creates a separate expiring share.",
     faqs: [
       {
         question: "Can I split a PDF into specific page ranges?",
@@ -745,7 +745,7 @@ export function getToolSeoContent(pathname: string): ToolSeoContent | null {
       "Optional 4-character code sharing for another device",
     ],
     privacy:
-      "Temporary server working files are cleaned up after processing. Files you choose to share remain available for 15 minutes, then scheduled cleanup deletes the stored files and share record.",
+      "Processing may run in your browser or on the server, depending on the tool. Server cleanup is attempted after processing. Shared-file access expires separately, with scheduled removal and retries.",
     faqs: SHARED_FAQS,
     links: RELATED_TOOLS,
   };

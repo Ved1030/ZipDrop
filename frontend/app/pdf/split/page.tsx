@@ -869,7 +869,7 @@ const getErrorMessage = (err: unknown): string => {
       <div style={{
         padding: "12px 14px",
         background: "var(--teal-light)",
-        border: "1px solid rgba(7,140,145,0.20)",
+        border: "1px solid rgba(var(--brand-rgb),0.20)",
         borderRadius: "10px",
         marginTop: "8px",
       }}>
@@ -1098,7 +1098,7 @@ const getErrorMessage = (err: unknown): string => {
 
   const footer = (
     <p style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)", marginTop: "16px" }}>
-      Files are processed securely and deleted after splitting. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

@@ -122,7 +122,7 @@ function ForwardPopover({ file, onClose }: { file: ReceivedFile; onClose: () => 
         gap: "8px",
         fontSize: "12px",
         color: "var(--text-secondary)",
-        boxShadow: "0 8px 24px rgba(32,43,54,0.12)",
+        boxShadow: "0 8px 24px rgba(var(--text-primary-rgb),0.12)",
         animation: "fadeInUp 0.18s ease",
       }}
     >
@@ -281,7 +281,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
         borderRadius: "16px",
         overflow: "hidden",
         marginBottom: "16px",
-        boxShadow: "0 1px 2px rgba(32,43,54,0.04)",
+        boxShadow: "0 1px 2px rgba(var(--text-primary-rgb),0.04)",
       }}
     >
       {/* ── HEADER ── */}

@@ -455,7 +455,7 @@ export default function MergePdfPage() {
 
   const footer = (
     <p style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)", marginTop: "16px" }}>
-      Files are processed securely and deleted after merging. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

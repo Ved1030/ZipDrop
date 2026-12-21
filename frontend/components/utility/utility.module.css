@@ -27,13 +27,13 @@
 .hashDropZone { display:flex; flex:1 1 auto; min-height:280px; }
 .hashDropZone :global(.drag-zone) { display:flex; flex:1 1 auto; min-height:280px; }
 .hashDropZone :global(.drag-zone) > div { width:100%; height:100%; justify-content:center; padding:20px !important; gap:10px !important; }
-.hashDropIcon { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:72px !important; height:52px !important; color:var(--primary-teal); background:var(--teal-light); border:1px solid rgba(7,140,145,.2); border-radius:14px; }
+.hashDropIcon { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:72px !important; height:52px !important; color:var(--primary-teal); background:var(--teal-light); border:1px solid rgba(var(--brand-rgb),.2); border-radius:14px; }
 .hashDropZone :global(.drag-zone) > div > .hashDropIcon { width:72px !important; height:52px !important; }
 .hashBrowseButton { min-width:124px; min-height:40px; padding:9px 18px; }
 .hashOptionsHeading { display:flex; align-items:center; gap:8px; color:var(--text-primary); }
 .hashOptionsList { display:grid; gap:8px; margin:4px 0 12px; }
 .hashOption { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:42px; padding:9px 11px; border:1px solid var(--border); border-radius:10px; background:var(--bg-card); cursor:pointer; }
-.hashOption:has(input:checked) { border-color:rgba(7,140,145,.45); background:var(--teal-light); }
+.hashOption:has(input:checked) { border-color:rgba(var(--brand-rgb),.45); background:var(--teal-light); }
 .hashOption > span { display:inline-flex; align-items:center; gap:9px; min-width:0; color:var(--primary-teal); }
 .hashOption strong { color:var(--text-primary); font-size:.9rem; font-weight:650; }
 .hashOption input { appearance:none; flex:none; width:36px; height:20px; margin:0; border:1px solid var(--text-muted); border-radius:999px; background:var(--border); cursor:pointer; transition:background .18s ease,border-color .18s ease; }
@@ -54,7 +54,7 @@
 .hashResultLabel strong { color:var(--text-primary); font-size:.88rem; }
 .hashResultValue { min-width:0; color:var(--text-primary); font-size:.78rem; line-height:1.45; overflow-wrap:anywhere; word-break:break-word; }
 .hashResultCopy { flex:none; min-height:32px; padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-secondary); font:inherit; font-size:.78rem; cursor:pointer; }
-.hashResultCopy:hover { border-color:rgba(7,140,145,.35); color:var(--primary-teal); background:var(--teal-light); }
+.hashResultCopy:hover { border-color:rgba(var(--brand-rgb),.35); color:var(--primary-teal); background:var(--teal-light); }
 .fileRow { display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:8px; font-size:.88rem; overflow-wrap:anywhere; }
 .fileRow button { flex:none; }
 .copyCell { width:7rem; }

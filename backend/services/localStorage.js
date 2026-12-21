@@ -161,7 +161,8 @@ async function getFreeDiskSpace() {
   try {
     if (fs.promises.statfs) {
       const stats = await fs.promises.statfs(STORAGE_ROOT);
-      return stats.bavail * stats.bsize;
+      const available = stats.bavail * stats.bsize;
+      if (Number.isFinite(available) && available >= 0) return available;
     }
   } catch (e) {
     // Fall back to df on platforms without statfs support
@@ -171,13 +172,15 @@ async function getFreeDiskSpace() {
     const { execFile } = require('child_process');
     const { promisify } = require('util');
     const execFileAsync = promisify(execFile);
-    const { stdout } = await execFileAsync('df', ['--output=avail', '-B1', STORAGE_ROOT]);
+    const { stdout } = await execFileAsync('df', ['--output=avail', '-B1', STORAGE_ROOT], { timeout: 5000, maxBuffer: 8192, windowsHide: true });
     const lines = stdout.trim().split('\n');
-    if (lines.length >= 2) return parseInt(lines[1].trim(), 10);
+    const available = lines.length >= 2 ? Number(lines[1].trim()) : NaN;
+    if (Number.isFinite(available) && available >= 0) return available;
   } catch (e) {
-    console.warn('[Storage] Could not determine free disk space:', e.message);
+    // The operation below fails closed if both probes fail.
   }
-  return Number.MAX_SAFE_INTEGER;
+  require('./backendSecurity').operationalLog('disk_probe_failed', 'storage');
+  throw new DiskSpaceError('Free disk space could not be determined');
 }
 
 /**
@@ -203,6 +206,7 @@ function reservedBytes() {
 }
 
 async function evaluateQuota(bytes) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) throw new StorageError('Invalid storage reservation size', 'INVALID_STORAGE_SIZE');
   await checkDiskSpace(bytes);
   const currentUsage = await getCurrentStorageUsage();
   const reservedTotal = reservedBytes();
@@ -593,7 +597,7 @@ async function cleanupTempFiles() {
           cleaned++;
         }
       } catch (e) {
-        // Ignore inaccessible files
+        if (e.code !== 'ENOENT') require('./backendSecurity').operationalLog('cleanup_failed', 'storage-temp');
       }
     }
   } catch (e) {

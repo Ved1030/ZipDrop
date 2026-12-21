@@ -237,7 +237,7 @@ export function FilePreview({ file, index, onRemove, onReplace, showReplace = fa
       gap: "12px",
       padding: "16px",
       background: "var(--teal-light)",
-      border: "1px solid rgba(7,140,145,0.24)",
+      border: "1px solid rgba(var(--brand-rgb),0.24)",
       borderRadius: "12px",
       animation: "slideUp 0.3s ease forwards",
     }}>
@@ -495,9 +495,9 @@ export function SuccessDisplay({
       return { bg: "var(--warning-light)", border: "1px solid rgba(214,158,46,0.24)", color: "var(--warning)", icon: <Info size={20} /> };
     }
     if (mode === "target" && targetAchieved === false) {
-      return { bg: "var(--teal-light)", border: "1px solid rgba(7,140,145,0.24)", color: "var(--primary-teal)", icon: <Check size={20} /> };
+      return { bg: "var(--teal-light)", border: "1px solid rgba(var(--brand-rgb),0.24)", color: "var(--primary-teal)", icon: <Check size={20} /> };
     }
-    return { bg: "var(--teal-light)", border: "1px solid rgba(7,140,145,0.24)", color: "var(--primary-teal)", icon: <Check size={20} /> };
+    return { bg: "var(--teal-light)", border: "1px solid rgba(var(--brand-rgb),0.24)", color: "var(--primary-teal)", icon: <Check size={20} /> };
   };
 
   const statusColor = getStatusColor();

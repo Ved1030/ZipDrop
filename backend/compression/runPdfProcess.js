@@ -1,11 +1,12 @@
 const { spawn } = require('node:child_process');
+const { managedSpawn, jobs } = require('../utils/jobContext');
 const path = require('node:path');
 
-function runPdfProcess(command, args, { env, signal, timeout, stdin }) {
+function runPdfProcess(command, args, { env, signal = jobs.getStore()?.signal, timeout, stdin }) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(signal.reason);
     const windows = process.platform === 'win32';
-    const child = spawn(command, args, {
+    const child = managedSpawn(command, args, {
       env: { ...process.env, ...env }, detached: !windows, windowsHide: true,
       stdio: [stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     });
@@ -56,6 +57,7 @@ function runPdfProcess(command, args, { env, signal, timeout, stdin }) {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
       await termination;
+      failure ||= child.jobError;
       if (failure) reject(failure);
       else if (code !== 0) reject(new Error(`PDF compressor exited with code ${code}: ${stderr}`));
       else resolve({ stdout, stderr, code });

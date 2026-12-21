@@ -160,7 +160,7 @@ export default function CompressImageTool({
       breadcrumbs={breadcrumbItems}
       backHref="/compression"
       icon={<ImageIcon size={28} strokeWidth={2} />}
-      title="Compress Image"
+      title={toolId.startsWith("compress-image-to-") && defaultTargetKb ? `Compress Image to ${defaultTargetKb} KB` : "Compress Image"}
       description={workspaceCopy?.intro ?? "Pick a target size or quality level, upload your image and download the result. No login, no watermark."}
     />
   );
@@ -284,7 +284,7 @@ export default function CompressImageTool({
                     gap: "12px",
                     padding: "12px 16px",
                     background: quality === opt.value ? "var(--teal-light)" : "var(--bg-card)",
-                    border: quality === opt.value ? "1px solid rgba(7,140,145,0.24)" : "1px solid var(--border)",
+                    border: quality === opt.value ? "1px solid rgba(var(--brand-rgb),0.24)" : "1px solid var(--border)",
                     borderRadius: "10px",
                     cursor: compressing ? "not-allowed" : "pointer",
                     opacity: compressing ? 0.5 : 1,
@@ -329,7 +329,7 @@ export default function CompressImageTool({
       <ToolInfoBlock
         title="Compression Options"
         items={[
-          "Target Size: Set exact KB limit (50, 100, 200, 500 KB, or custom)",
+          "Target Size: Request a KB ceiling (50, 100, 200, 500 KB, or custom); results vary",
           "Quality Level: Low (smallest), Recommended (balanced), High (best quality)",
           "Supports JPG, PNG, and WEBP formats",
           "Maximum file size: 50 MB",
@@ -339,7 +339,7 @@ export default function CompressImageTool({
       <ToolInfoBlock
         title="How it works"
         items={[
-          "Target size mode tries multiple quality levels to hit your KB limit",
+          "Target size mode tries quality settings toward your KB limit without guaranteeing it",
           "Quality mode uses fixed quality settings per format",
           "PNG uses optimized compression with oxipng when available",
           "JPG uses progressive encoding for web display",
@@ -354,9 +354,9 @@ export default function CompressImageTool({
     <ToolInfoBlock
       title="Privacy & Security"
       items={workspaceCopy?.privacy ?? [
-        "Images are processed securely and returned to your browser",
-        "No permanent storage",
-        "Files are not shared with third parties",
+        "Images are uploaded to ZipDrop's backend for compression.",
+        "Temporary-file cleanup is attempted after processing; failed cleanup can be retried.",
+        "Sharing the result is optional and uses a separate expiring code.",
       ]}
       variant="privacy"
     />
@@ -387,7 +387,7 @@ export default function CompressImageTool({
 
   const footer = (
     <p style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)" }}>
-      Images are processed securely and returned to your browser. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

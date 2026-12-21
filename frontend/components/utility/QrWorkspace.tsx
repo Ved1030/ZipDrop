@@ -305,7 +305,7 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
       <section className={`zd-tool-card ${ui.panel}`} aria-labelledby="qr-workspace">
         <header className={ui.identity}>
           <span className={ui.brandIcon}><QrCode size={24} aria-hidden="true"/></span>
-          <div><h1>{title}</h1><p>{description}</p></div>
+          <div><h2 style={{fontSize:"1.25rem",fontWeight:750,lineHeight:1.2}}>{title}</h2><p>{description}</p></div>
         </header>
         <div className={ui.heading}>
           <h2 id="qr-workspace">Choose QR Code Type</h2>
@@ -441,7 +441,7 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
     </div>
     <section className="zd-tool-info-row" aria-label="Tool information">
       <ToolInfoBlock title="How it works" items={["Use a dark foreground and a light background.","Keep a four-module quiet margin.","Use high error correction when adding a logo."]} variant="notes"/>
-      <ToolInfoBlock title="Privacy & Security" items={["QR codes are generated in your browser.","Uploaded files are used only to create the QR code share.","Reset the workspace when finished to clear the current selection."]} variant="privacy"/>
+      <ToolInfoBlock title="Privacy & Security" items={["Text and URL QR codes are generated in your browser.","File QR codes upload the selected file for sharing until its access expires.","Reset clears the current selection; it does not cancel an existing share."]} variant="privacy"/>
     </section>
   </>;
 }

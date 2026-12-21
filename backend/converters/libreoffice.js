@@ -686,7 +686,7 @@ function runProcess(command, args, { timeoutMs, profileDir, outputPath, collectR
     };
 
     try {
-      proc = spawn(command, args, {
+      proc = require('../utils/jobContext').managedSpawn(command, args, {
         env,
         windowsHide: true,
         detached: !IS_WINDOWS,
@@ -701,6 +701,7 @@ function runProcess(command, args, { timeoutMs, profileDir, outputPath, collectR
     let stdout = "";
     let stderr = "";
     let settled = false;
+    let terminationError;
     let sampler = null;
     let samplerInterval = null;
     const outputWatcher = createOutputWatcher(outputPath);
@@ -746,7 +747,7 @@ function runProcess(command, args, { timeoutMs, profileDir, outputPath, collectR
       const error = new Error(`${cmdName} timed out after ${Math.round(timeoutMs / 1000)}s`);
       error.timedOut = true;
       error.stderr = stderr;
-      settle(reject, error);
+      terminationError = error;
     }, timeoutMs);
 
     proc.on("spawn", () => {
@@ -785,6 +786,7 @@ function runProcess(command, args, { timeoutMs, profileDir, outputPath, collectR
       subprocessTimings.closeEventReceived = process.hrtime.bigint();
       subprocessTimings.totalDurationMs =
         Number(subprocessTimings.closeEventReceived - subprocessTimings.spawnInitiated) / 1_000_000;
+      if (proc.jobError || terminationError) return settle(reject, proc.jobError || terminationError);
       settle(resolve, {
         code,
         signal,

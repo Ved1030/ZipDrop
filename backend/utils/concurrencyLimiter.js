@@ -1,263 +1,74 @@
-/**
- * Concurrency Limiter
- * Limits simultaneous execution of heavy operations to prevent memory exhaustion
- */
+const { jobs, drainChildren } = require('./jobContext');
+const { integer, operationalLog } = require('../services/backendSecurity');
+const failure = (message, code, status = 503) => Object.assign(new Error(message), { code, status, retryAfter: 15 });
 
 class ConcurrencyLimiter {
   constructor(options = {}) {
-    this.maxConcurrent = options.maxConcurrent || 1;
-    this.queue = [];
-    this.running = 0;
-    this.timeout = options.timeout || 300000; // 5 minutes default
-    this.name = options.name || 'limiter';
+    this.maxConcurrent = options.maxConcurrent ?? 1;
+    this.maxQueue = options.maxQueue ?? integer('PROCESSING_QUEUE_CAPACITY', 2, 0);
+    this.queueTimeout = options.queueTimeout ?? integer('PROCESSING_QUEUE_WAIT_MS', 30000);
+    this.timeout = options.timeout ?? integer('PROCESSING_TIMEOUT_MS', 600000);
+    this.name = options.name || 'processing'; this.running = 0; this.queue = [];
+    if (![this.maxConcurrent, this.queueTimeout, this.timeout].every(n => Number.isSafeInteger(n) && n > 0) || !Number.isSafeInteger(this.maxQueue) || this.maxQueue < 0) throw new Error('Invalid processing limits');
   }
-
-  /**
-   * Execute a function with concurrency limiting
-   * @param {Function} fn - Async function to execute, receives AbortSignal as argument
-   * @param {AbortSignal} [signal] - Optional abort signal for cancellation
-   * @returns {Promise} Result of the function
-   */
-  async run(fn, signal) {
+  run(fn, signal = jobs.getStore()?.signal) {
     return new Promise((resolve, reject) => {
-      const task = { fn, resolve, reject, startTime: Date.now(), aborted: false, completed: false, started: false, slotReleased: false, abortHandler: null, signal };
-      this.queue.push(task);
-      
-      // Handle external abort signal
-      if (signal) {
-        if (signal.aborted) {
-          task.aborted = true;
-          this._removeTaskFromQueue(task);
-          reject(new Error('Operation aborted'));
-          return;
-        }
-        task.abortHandler = () => {
-          if (!task.completed && !task.aborted) {
-            task.aborted = true;
-            if (task.started) {
-              // If already running, we can't stop it but we can reject the promise
-              // The slot will be released when the operation actually finishes
-              this._settleCaller(task, new Error('Operation aborted'), true);
-            } else {
-              this._removeTaskFromQueue(task);
-              this._settleCaller(task, new Error('Operation aborted'), true);
-            }
-          }
-        };
-        signal.addEventListener('abort', task.abortHandler, { once: true });
+      if (signal?.aborted) return reject(signal.reason || failure('Operation aborted', 'JOB_ABORTED', 408));
+      if (this.running >= this.maxConcurrent && this.queue.length >= this.maxQueue) {
+        operationalLog('queue_full', this.name); return reject(failure('Processing capacity is full. Try again shortly.', 'QUEUE_FULL'));
       }
-      
-      // Process queue asynchronously to allow abort to be handled before task starts
-      setImmediate(() => this.processQueue());
+      const task = { fn, resolve, reject, signal, controller: new AbortController(), started: false, slotReleased: false };
+      task.abort = () => {
+        task.controller.abort(signal?.reason || failure('Operation aborted', 'JOB_ABORTED', 408));
+        if (!task.started) { this._remove(task); reject(task.controller.signal.reason); }
+      };
+      signal?.addEventListener('abort', task.abort, { once: true });
+      if (this.running < this.maxConcurrent) void this._start(task);
+      else {
+        this.queue.push(task);
+        task.waitTimer = setTimeout(() => {
+          this._remove(task); operationalLog('queue_timeout', this.name);
+          reject(failure('Processing queue wait timed out. Try again shortly.', 'QUEUE_TIMEOUT'));
+        }, this.queueTimeout);
+      }
     });
   }
-
-  _removeTaskFromQueue(task) {
-    const index = this.queue.indexOf(task);
-    if (index !== -1) {
-      this.queue.splice(index, 1);
-    }
+  _remove(task) {
+    const index = this.queue.indexOf(task); if (index >= 0) this.queue.splice(index, 1);
+    clearTimeout(task.waitTimer); task.signal?.removeEventListener('abort', task.abort);
   }
-
   _releaseSlot(task) {
-    // Only release if the task was actually running
-    if (task.started && !task.slotReleased) {
-      task.slotReleased = true;
-      this.running--;
-      this.processQueue();
-    }
+    if (task.started && !task.slotReleased) { task.slotReleased = true; this.running--; this.processQueue(); }
   }
-
-  _settleCaller(task, result, isError) {
-    if (task.callerSettled) return;
-    task.callerSettled = true;
-
-    // Clean up abort handler
-    if (task.abortHandler && task.signal) {
-      task.signal.removeEventListener('abort', task.abortHandler);
-    }
-
-    if (isError) {
-      task.reject(result);
-    } else {
-      task.resolve(result);
-    }
+  processQueue() {
+    while (this.running < this.maxConcurrent && this.queue.length) void this._start(this.queue.shift());
   }
-
-  async processQueue() {
-    if (
-      this.running >= this.maxConcurrent ||
-      this.queue.length === 0
-    ) {
-      return;
-    }
-
-    const task = this.queue.shift();
-
-    if (task.aborted) {
-      this.processQueue();
-      return;
-    }
-
-    this.running++;
-    task.started = true;
-    task.callerSettled = false;
-
-    let timeoutId = null;
-
-    const settleCaller = (result, isError) => {
-      if (task.callerSettled) return;
-      task.callerSettled = true;
-
-      // Clean up abort handler
-      if (task.abortHandler && task.signal) {
-        task.signal.removeEventListener('abort', task.abortHandler);
-      }
-
-      if (isError) {
-        task.reject(result);
-      } else {
-        task.resolve(result);
-      }
-    };
-
-    timeoutId = setTimeout(() => {
-      settleCaller(
-        new Error(
-          `${this.name} operation timed out after ${this.timeout}ms`
-        ),
-        true
-      );
-
-      // IMPORTANT:
-      // Do not release the slot here.
-      // The actual operation may still be running.
+  async _start(task) {
+    clearTimeout(task.waitTimer); this.running++; task.started = true;
+    const context = { signal: task.controller.signal, children: new Set() };
+    const timer = setTimeout(() => {
+      operationalLog('processing_timeout', this.name);
+      task.controller.abort(failure('Processing timed out', 'PROCESSING_TIMEOUT', 504));
     }, this.timeout);
-
-    try {
-      // Pass AbortSignal to task function if it accepts one
-      const result = await task.fn(task.signal);
-      settleCaller(result, false);
-    } catch (err) {
-      settleCaller(err, true);
-    } finally {
-      clearTimeout(timeoutId);
-
-      task.completed = true;
-
-      // Release the slot only when the actual operation settles.
+    let result, error;
+    try { result = await jobs.run(context, () => task.fn(context.signal)); }
+    catch (err) { error = err; }
+    finally {
+      await drainChildren(context); clearTimeout(timer);
+      task.signal?.removeEventListener('abort', task.abort);
+      error = task.controller.signal.aborted ? task.controller.signal.reason : error;
       this._releaseSlot(task);
     }
+    if (error) task.reject(error); else task.resolve(result);
   }
-
-
-  /**
-   * Get current queue status
-   * @returns {Object} Status info
-   */
-  getStatus() {
-    return {
-      name: this.name,
-      maxConcurrent: this.maxConcurrent,
-      running: this.running,
-      queued: this.queue.length,
-    };
-  }
-
-  /**
-   * Clear the queue (rejects all waiting tasks)
-   */
+  getStatus() { return { name: this.name, maxConcurrent: this.maxConcurrent, running: this.running, queued: this.queue.length, maxQueue: this.maxQueue, queueTimeout: this.queueTimeout, timeout: this.timeout }; }
   clear() {
-    for (const task of this.queue) {
-      if (!task.completed && !task.aborted) {
-        task.aborted = true;
-        // Clean up abort handler
-        if (task.abortHandler && task.signal) {
-          task.signal.removeEventListener('abort', task.abortHandler);
-        }
-        this._settleCaller(task, new Error(`${this.name} queue cleared`), true);
-      }
-    }
-    this.queue = [];
+    for (const task of [...this.queue]) { this._remove(task); task.reject(failure('Processing queue cleared', 'QUEUE_CLEARED')); }
   }
 }
-
-// Create limiters for different heavy operations
-const limiters = {
-  // Background removal - very memory intensive (AI model)
-  backgroundRemoval: new ConcurrencyLimiter({
-    maxConcurrent: 1, // Only 1 at a time to prevent OOM
-    timeout: 300000, // 5 minutes
-    name: 'background-removal',
-  }),
-
-  // PDF to DOCX conversion - memory intensive
-  pdfToDocx: new ConcurrencyLimiter({
-    maxConcurrent: 2,
-    timeout: 300000,
-    name: 'pdf-to-docx',
-  }),
-
-  // LibreOffice conversions - CPU intensive, spawns processes
-  libreoffice: new ConcurrencyLimiter({
-    maxConcurrent: 1,
-    timeout: 300000,
-    name: 'libreoffice',
-  }),
-
-  // PDF compression - can be memory intensive for large PDFs
-  pdfCompression: new ConcurrencyLimiter({
-    maxConcurrent: 2,
-    timeout: 300000,
-    name: 'pdf-compression',
-  }),
-
-  // Image compression - moderate memory usage
-  imageCompression: new ConcurrencyLimiter({
-    maxConcurrent: 3,
-    timeout: 180000,
-    name: 'image-compression',
-  }),
-
-  // PDF to image - memory intensive for high DPI
-  pdfToImage: new ConcurrencyLimiter({
-    maxConcurrent: 2,
-    timeout: 300000,
-    name: 'pdf-to-image',
-  }),
-
-  // Generic processing jobs - conservative limit for all processing
-  processing: new ConcurrencyLimiter({
-    maxConcurrent: 2,
-    timeout: 600000, // 10 minutes
-    name: 'processing',
-  }),
-};
-
-/**
- * Get a limiter by name
- * @param {string} name - Limiter name
- * @returns {ConcurrencyLimiter}
- */
-function getLimiter(name) {
-  return limiters[name];
-}
-
-/**
- * Get status of all limiters
- * @returns {Object} Status of all limiters
- */
-function getAllLimiterStatus() {
-  const status = {};
-  for (const [name, limiter] of Object.entries(limiters)) {
-    status[name] = limiter.getStatus();
-  }
-  return status;
-}
-
-module.exports = {
-  ConcurrencyLimiter,
-  limiters,
-  getLimiter,
-  getAllLimiterStatus,
-};
+const settings = { backgroundRemoval: [1, 300000], pdfToDocx: [2, 300000], libreoffice: [1, 300000], pdfCompression: [2, 300000], imageCompression: [3, 180000], pdfToImage: [2, 300000], processing: [2, 600000] };
+const limiters = Object.fromEntries(Object.entries(settings).map(([name, [count, timeout]]) => {
+  const prefix = name.replace(/[A-Z]/g, c => '_' + c).toUpperCase();
+  return [name, new ConcurrencyLimiter({ name, maxConcurrent: integer(`${prefix}_CONCURRENCY`, count), timeout: integer(`${prefix}_TIMEOUT_MS`, timeout) })];
+}));
+module.exports = { ConcurrencyLimiter, limiters, getLimiter: name => limiters[name], getAllLimiterStatus: () => Object.fromEntries(Object.entries(limiters).map(([name, limiter]) => [name, limiter.getStatus()])) };

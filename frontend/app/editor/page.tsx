@@ -54,7 +54,7 @@ export default async function EditorPage({searchParams}:{searchParams:Promise<Ed
     <Suspense
       fallback={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "var(--editor-workspace)" }}>
-          <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid #078C91", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+          <div style={{ width: 40, height: 40, border: "2px solid var(--teal-light)", borderTop: "2px solid var(--primary-teal)", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
         </div>
       }
     >

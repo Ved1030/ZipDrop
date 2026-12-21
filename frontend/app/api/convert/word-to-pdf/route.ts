@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 
-const MAX_FILE_SIZE = 100 * 1024 * 1024;
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 async function proxyConversion(formData: FormData, endpoint: string, outputFilename: string, contentType: string) {
   try {
@@ -17,7 +17,7 @@ async function proxyConversion(formData: FormData, endpoint: string, outputFilen
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: "File too large. Maximum size is 100 MB." },
+        { error: "File too large. The backend conversion limit is 50 MiB." },
         { status: 413 }
       );
     }

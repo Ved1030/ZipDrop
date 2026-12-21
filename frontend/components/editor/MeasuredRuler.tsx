@@ -32,8 +32,8 @@ export default function MeasuredRuler() {
   },[]);
   return <div id="ruler" ref={ruler} aria-label="Document ruler in centimetres" style={{height:24,position:'relative',overflow:'hidden',flexShrink:0,background:'var(--editor-workspace)',borderBottom:'1px solid var(--border)'}}>
     <div data-ruler-page style={{position:'absolute',left:metrics.left,width:metrics.width,height:24,borderLeft:'1px solid var(--border)',borderRight:'1px solid var(--border)'}}>
-      <div style={{position:'absolute',left:0,width:metrics.start,height:24,background:'rgba(32,43,54,.06)'}}/>
-      <div style={{position:'absolute',right:0,width:metrics.end,height:24,background:'rgba(32,43,54,.06)'}}/>
+      <div style={{position:'absolute',left:0,width:metrics.start,height:24,background:'rgba(var(--text-primary-rgb),.06)'}}/>
+      <div style={{position:'absolute',right:0,width:metrics.end,height:24,background:'rgba(var(--text-primary-rgb),.06)'}}/>
       {Array.from({length:Math.ceil(metrics.width/(37.795*metrics.scale))},(_,i)=><span key={i} style={{position:'absolute',left:i*37.795*metrics.scale,fontSize:10,color:'var(--text-muted)',height:8,borderLeft:'1px solid var(--border)',top:8,paddingLeft:3}}>{i}</span>)}
     </div>
   </div>;

@@ -23,7 +23,7 @@ import {
 } from "@/utils/analytics";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MiB, matching backend ingestion and conversion
 
 const breadcrumbItems = [
   { name: "Conversion Tools", href: "/conversion" },
@@ -62,7 +62,7 @@ export default function WordToPdfPage() {
       return "Please select a Word document (DOCX or DOC).";
     }
     if (f.size > MAX_FILE_SIZE) {
-      return `File is too large. Maximum size is ${formatBytes(MAX_FILE_SIZE)}.`;
+      return "File is too large. The conversion limit is 50 MiB.";
     }
     return null;
   };
@@ -196,7 +196,7 @@ export default function WordToPdfPage() {
           icon={<FileText size={48} />}
           accept=".docx,.doc"
           maxFileSize={MAX_FILE_SIZE}
-          formatBytes={formatBytes}
+          formatBytes={() => "50 MiB"}
           onFileSelect={(files) => handleFileSelect(files?.[0] ?? null)}
           disabled={converting}
           dragActive={dragActive}
@@ -253,7 +253,7 @@ export default function WordToPdfPage() {
 
   const footer = (
     <p style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)" }}>
-      Files are processed securely and deleted after conversion. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

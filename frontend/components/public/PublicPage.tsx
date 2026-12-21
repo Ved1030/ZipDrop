@@ -48,7 +48,7 @@ export default function PublicPage({
       <style jsx global>{`
         .zd-public-page {
           min-height: calc(100vh - 72px);
-          background: linear-gradient(180deg, #f8fcfd 0%, #ffffff 48%, #f7fbfc 100%);
+          background: linear-gradient(180deg, var(--bg-main) 0%, #ffffff 48%, var(--bg-main) 100%);
           color: var(--text-primary);
         }
         .zd-public-container {
@@ -83,7 +83,7 @@ export default function PublicPage({
           border-radius: 16px;
           background: var(--teal-light);
           color: var(--primary-teal);
-          box-shadow: 0 8px 22px rgba(7, 140, 145, .12);
+          box-shadow: 0 8px 22px rgba(var(--brand-rgb),.12);
         }
         .zd-public-eyebrow {
           margin: 0 0 8px;
@@ -118,10 +118,10 @@ export default function PublicPage({
         .zd-public-section > p { margin: 0; color: var(--text-secondary); line-height: 1.75; }
         .zd-public-card {
           padding: 26px;
-          border: 1px solid rgba(7, 140, 145, .13);
+          border: 1px solid rgba(var(--brand-rgb),.13);
           border-radius: 18px;
           background: rgba(255, 255, 255, .92);
-          box-shadow: 0 12px 32px rgba(30, 80, 90, .07);
+          box-shadow: 0 12px 32px rgba(var(--brand-rgb),.07);
         }
         .zd-public-card h2 { margin-top: 0; }
         .zd-public-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
@@ -160,9 +160,9 @@ export default function PublicPage({
           cursor: pointer;
           transition: background .18s ease, box-shadow .18s ease, transform .18s ease;
         }
-        .zd-public-button:hover { background: var(--primary-teal-hover); box-shadow: 0 8px 18px rgba(7, 140, 145, .2); transform: translateY(-1px); }
+        .zd-public-button:hover { background: var(--primary-teal-hover); box-shadow: 0 8px 18px rgba(var(--brand-rgb),.2); transform: translateY(-1px); }
         .zd-public-button.secondary { background: #fff; color: var(--text-primary); border-color: var(--border); }
-        .zd-public-button.secondary:hover { color: var(--primary-teal); border-color: rgba(7, 140, 145, .35); }
+        .zd-public-button.secondary:hover { color: var(--primary-teal); border-color: rgba(var(--brand-rgb),.35); }
         .zd-form { display: flex; flex-direction: column; gap: 16px; }
         .zd-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
         .zd-form-field { display: flex; flex-direction: column; gap: 7px; }
@@ -172,7 +172,7 @@ export default function PublicPage({
         }
         .zd-form-field input, .zd-form-field select { min-height: 46px; }
         .zd-form-field textarea { min-height: 132px; resize: vertical; line-height: 1.5; }
-        .zd-form-field input:focus, .zd-form-field select:focus, .zd-form-field textarea:focus { border-color: var(--primary-teal); box-shadow: 0 0 0 3px rgba(7, 140, 145, .12); }
+        .zd-form-field input:focus, .zd-form-field select:focus, .zd-form-field textarea:focus { border-color: var(--primary-teal); box-shadow: 0 0 0 3px rgba(var(--brand-rgb),.12); }
         .zd-form-hint { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
         .zd-form-notice { margin: 0; padding: 12px 14px; border-radius: 10px; background: #fff8e9; color: #795c1e; font-size: 13px; line-height: 1.5; }
         .zd-form-notice.success { background: #edf9f6; color: #12675f; }

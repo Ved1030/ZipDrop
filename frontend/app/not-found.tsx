@@ -165,7 +165,7 @@ export default function NotFound() {
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.borderColor = "var(--primary-teal)";
-                      e.currentTarget.style.boxShadow = "0 4px 16px rgba(7,140,145,0.1)";
+                      e.currentTarget.style.boxShadow = "0 4px 16px rgba(var(--brand-rgb),0.1)";
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.borderColor = "var(--border)";
@@ -177,7 +177,7 @@ export default function NotFound() {
                       height: 40,
                       borderRadius: "10px",
                       background: "var(--teal-light)",
-                      border: "1px solid rgba(7,140,145,0.24)",
+                      border: "1px solid rgba(var(--brand-rgb),0.24)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",

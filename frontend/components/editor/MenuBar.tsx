@@ -239,7 +239,7 @@ export default function MenuBar({
               background: menuBg,
               border: `1px solid ${shellBorder}`,
               borderRadius: 4,
-              boxShadow: "0 2px 8px rgba(32,43,54,0.10), 0 8px 24px rgba(32,43,54,0.06)",
+              boxShadow: "0 2px 8px rgba(var(--text-primary-rgb),0.10), 0 8px 24px rgba(var(--text-primary-rgb),0.06)",
               padding: 6,
               zIndex: 400,
             }}
@@ -295,7 +295,7 @@ export default function MenuBar({
                 background: menuBg,
                 border: `1px solid ${shellBorder}`,
                 borderRadius: 4,
-                boxShadow: "0 2px 8px rgba(32,43,54,0.10), 0 8px 24px rgba(32,43,54,0.06)",
+                boxShadow: "0 2px 8px rgba(var(--text-primary-rgb),0.10), 0 8px 24px rgba(var(--text-primary-rgb),0.06)",
                 padding: 4,
                 zIndex: 400,
               }}

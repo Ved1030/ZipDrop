@@ -77,7 +77,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
     name: "Conversion Tools",
     description: "Convert between PDF, Word, Excel, PowerPoint, images and other formats.",
     icon: RefreshCw,
-    iconColor: "#07999A",
+    iconColor: "var(--primary-teal)",
     iconBg: "var(--teal-light)",
     status: "completed",
     viewAllHref: "/conversion",
@@ -149,7 +149,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
       {
         title: "Organize PDF",
         tools: [
-          { id: "merge-pdf", name: "Merge PDF", description: "Combine multiple PDFs into one document", href: "/pdf/merge", available: true, icon: Plus, iconColor: "#078C91" },
+          { id: "merge-pdf", name: "Merge PDF", description: "Combine multiple PDFs into one document", href: "/pdf/merge", available: true, icon: Plus, iconColor: "var(--primary-teal)" },
           { id: "split-pdf", name: "Split PDF", description: "Split PDF into separate files by page range or page count", href: "/pdf/split", available: true, icon: Scissors, iconColor: "#E45B55" },
           { id: "organize-pdf", name: "Organize PDF Pages", description: "Reorder, rotate, delete pages", href: "/pdf/organize", available: true, icon: LayoutGrid, iconColor: "#E45B55" },
           { id: "delete-pdf-pages", name: "Delete PDF Pages", description: "Remove unwanted pages from PDF", href: "/pdf-tools/delete-pages", available: true, icon: Minus, iconColor: "#E45B55" },
@@ -168,8 +168,8 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
       {
         title: "Secure PDF",
         tools: [
-          { id: "protect-pdf", name: "Protect PDF", description: "Add password protection to PDF", href: "/pdf/protect", available: true, icon: Lock, iconColor: "#078C91" },
-          { id: "unlock-pdf", name: "Unlock PDF", description: "Remove password from PDF", href: "/pdf/unlock", available: true, icon: Unlock, iconColor: "#078C91" },
+          { id: "protect-pdf", name: "Protect PDF", description: "Add password protection to PDF", href: "/pdf/protect", available: true, icon: Lock, iconColor: "var(--primary-teal)" },
+          { id: "unlock-pdf", name: "Unlock PDF", description: "Remove password from PDF", href: "/pdf/unlock", available: true, icon: Unlock, iconColor: "var(--primary-teal)" },
         ],
       },
       {
@@ -348,21 +348,21 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
         title: "File Utilities",
         tools: [
           ...utilityTools.filter(({id})=>["file-hash","file-type-detector","metadata-viewer"].includes(id)).map(({id,title,description,href})=>
-            ({id,name:title,description,href,available:true,icon:id==="file-hash"?Hash:id==="file-type-detector"?Search:Eye,iconColor:"#07999A"})),
+            ({id,name:title,description,href,available:true,icon:id==="file-hash"?Hash:id==="file-type-detector"?Search:Eye,iconColor:"var(--primary-teal)"})),
         ],
       },
       {
         title: "Generators",
         tools: [
           ...utilityTools.filter(({id}) => id==="password-generator"||id==="qr-generator").map(({id,title,description,href}) =>
-            ({id,name:title,description,href,available:true,icon:id==="password-generator"?Key:QrCode,iconColor:"#07999A"})),
+            ({id,name:title,description,href,available:true,icon:id==="password-generator"?Key:QrCode,iconColor:"var(--primary-teal)"})),
         ],
       },
       {
         title: "Encoders and Decoders",
         tools: [
           ...utilityTools.filter(({id}) => id.startsWith("url-")||id.startsWith("base64-")).map(({id,title,description,href}) =>
-            ({id,name:title,description,href,available:true,icon:id.startsWith("url") ? Link2 : FileCode,iconColor:"#07999A"})),
+            ({id,name:title,description,href,available:true,icon:id.startsWith("url") ? Link2 : FileCode,iconColor:"var(--primary-teal)"})),
         ],
       },
     ],

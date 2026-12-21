@@ -52,7 +52,7 @@ export default function UnifiedToolPage({
     <ToolInfoBlock
       title="Privacy & Security"
       items={[
-        "Your selected input is used only to produce the requested result.",
+        "Processing location varies by tool; check its file-handling notes.",
         "No account is required to use this tool.",
         "Reset the page when finished to clear the current selection.",
       ]}

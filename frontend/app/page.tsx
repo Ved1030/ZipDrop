@@ -169,10 +169,10 @@ function ShareReceivePanels() {
       className="share-receive-layout"
       style={{
         width: "100%",
-        maxWidth: "1280px",
-        display: "flex",
-        gap: "24px",
-        flexWrap: "wrap",
+        maxWidth: "960px",
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        gap: "16px",
         alignItems: "stretch",
         justifyContent: "center",
         padding: "0 24px",
@@ -372,6 +372,7 @@ export default function Home() {
       />
 
       <main
+        className="homepage-main"
         style={{
           position: "relative",
           zIndex: 1,

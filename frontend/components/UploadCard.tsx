@@ -44,10 +44,10 @@ export default function UploadCard() {
       className="glass-card share-panel-card share-upload-card"
       style={{
         width: "100%",
-        padding: "clamp(20px, 2.6vh, 28px)",
+        padding: "20px",
         display: "flex",
         flexDirection: "column",
-        gap: "clamp(16px, 2.2vh, 20px)",
+        gap: "12px",
         animation: "fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards",
       }}
     >
@@ -55,7 +55,7 @@ export default function UploadCard() {
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <div style={{
             width: 36, height: 36, borderRadius: "10px", background: "var(--teal-light)",
-            border: "1px solid rgba(7,140,145,0.24)", display: "flex", alignItems: "center",
+            border: "1px solid rgba(var(--brand-rgb),0.24)", display: "flex", alignItems: "center",
             justifyContent: "center", color: "var(--primary-teal)",
           }}>
             <ShareArrow />

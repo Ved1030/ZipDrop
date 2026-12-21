@@ -75,7 +75,7 @@ export default function ZDEditorDrawer({ file, onClose, onResend }: Props) {
         className={`zd-overlay ${zd_isOpen ? 'zd-active' : ''}`} 
         onClick={() => { set_zd_isOpen(false); setTimeout(onClose, 300); }}
         style={{
-          position: 'fixed', inset: 0, background: 'rgba(32,43,54,0.30)', 
+          position: 'fixed', inset: 0, background: 'rgba(var(--text-primary-rgb),0.30)',
           zIndex: 499, backdropFilter: 'blur(10px)', opacity: zd_isOpen ? 1 : 0, transition: 'opacity 0.3s'
         }}
       />

@@ -272,7 +272,7 @@ export default function E2EETextShare() {
             fontWeight: 500
           }}>
             <LockIcon size={14} />
-            <span>End-to-end encrypted — Only you and the recipient can read this text</span>
+            <span>End-to-end encrypted — Decryption requires the complete link and its secret</span>
           </div>
 
           {/* Share Code */}

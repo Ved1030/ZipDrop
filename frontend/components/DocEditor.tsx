@@ -187,12 +187,12 @@ export default function DocEditor({
   }
 
   const btnClass = (active?: boolean) =>
-    `px-2 py-1 text-xs rounded ${active ? "bg-[#E5EAEE] text-[#202B36]" : "text-[#647180] hover:bg-[#DDF5F2]"} transition-colors`;
+    `px-2 py-1 text-xs rounded ${active ? "bg-[#E5EAEE] text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:bg-[var(--teal-light)]"} transition-colors`;
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#F7F9FA]">
-        <div className="text-[#647180] text-sm">Loading document...</div>
+        <div className="text-[var(--text-secondary)] text-sm">Loading document...</div>
       </div>
     );
   }
@@ -200,9 +200,9 @@ export default function DocEditor({
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#F7F9FA] gap-4">
-        <p className="text-[#647180] text-sm">Could not load document content.</p>
-        <p className="text-[#8190A0] text-xs max-w-md text-center">{error}</p>
-        <a href={fileUrl} download className="text-[#078C91] underline text-sm">
+        <p className="text-[var(--text-secondary)] text-sm">Could not load document content.</p>
+        <p className="text-[var(--text-muted)] text-xs max-w-md text-center">{error}</p>
+        <a href={fileUrl} download className="text-[var(--primary-teal)] underline text-sm">
           Download original
         </a>
       </div>
@@ -213,13 +213,13 @@ export default function DocEditor({
     <div className="h-screen flex flex-col bg-[#F7F9FA]">
       {/* TOP BAR */}
       <div className="flex items-center gap-3 px-4 h-12 bg-white border-b border-[#E5EAEE] shrink-0">
-        <span className="text-[#078C91] font-bold text-sm tracking-tight">ZipDrop</span>
-        <span className="text-xs text-[#8190A0] mx-1">/</span>
-        <span className="text-sm text-[#202B36] font-medium truncate max-w-[240px]">{filename}</span>
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-[#078C91] bg-[#DDF5F2] px-1.5 py-0.5 rounded border border-[#DDF5F2] leading-none">
+        <span className="text-[var(--primary-teal)] font-bold text-sm tracking-tight">ZipDrop</span>
+        <span className="text-xs text-[var(--text-muted)] mx-1">/</span>
+        <span className="text-sm text-[var(--text-primary)] font-medium truncate max-w-[240px]">{filename}</span>
+        <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--primary-teal)] bg-[var(--teal-light)] px-1.5 py-0.5 rounded border border-[var(--teal-light)] leading-none">
           Editable
         </span>
-        <button onClick={handleClose} className="ml-auto text-[#8190A0] hover:text-[#647180] text-lg leading-none">&times;</button>
+        <button onClick={handleClose} className="ml-auto text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-lg leading-none">&times;</button>
       </div>
 
       {/* TOOLBAR */}
@@ -227,7 +227,7 @@ export default function DocEditor({
         <select
           value={fontFamily}
           onChange={(e) => setFont(e.target.value)}
-          className="text-xs border border-[#E5EAEE] rounded px-1.5 py-1 text-[#202B36] bg-white w-24"
+          className="text-xs border border-[#E5EAEE] rounded px-1.5 py-1 text-[var(--text-primary)] bg-white w-24"
         >
           <option value="Arial">Arial</option>
           <option value="Helvetica">Helvetica</option>
@@ -239,7 +239,7 @@ export default function DocEditor({
         <select
           value={fontSize}
           onChange={(e) => setSize(e.target.value)}
-          className="text-xs border border-[#E5EAEE] rounded px-1.5 py-1 text-[#202B36] bg-white w-16"
+          className="text-xs border border-[#E5EAEE] rounded px-1.5 py-1 text-[var(--text-primary)] bg-white w-16"
         >
           {[8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 36, 48, 72].map((s) => (
             <option key={s} value={String(s)}>{s}</option>
@@ -272,27 +272,27 @@ export default function DocEditor({
         {/* RIGHT SIDEBAR */}
         <div className="w-64 shrink-0 bg-white border-l border-[#E5EAEE] p-4 overflow-y-auto flex flex-col gap-6">
           <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8190A0] mb-3">Collaborators</h3>
-            <div className="flex items-center gap-2 text-sm text-[#647180]">
-              <div className="w-7 h-7 rounded-full bg-[#DDF5F2] flex items-center justify-center text-[#078C91] text-xs font-semibold">Y</div>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3">Collaborators</h3>
+            <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+              <div className="w-7 h-7 rounded-full bg-[var(--teal-light)] flex items-center justify-center text-[var(--primary-teal)] text-xs font-semibold">Y</div>
               <span>You (owner)</span>
             </div>
           </div>
           <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8190A0] mb-3">Version Trail</h3>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3">Version Trail</h3>
             <div className="space-y-3">
               <div className="flex items-start gap-2">
-                <div className="w-2 h-2 rounded-full bg-[#078C91] mt-1.5 shrink-0" />
+                <div className="w-2 h-2 rounded-full bg-[var(--primary-teal)] mt-1.5 shrink-0" />
                 <div>
-                  <p className="text-xs text-[#202B36] font-medium">Current version</p>
-                  <p className="text-[11px] text-[#8190A0]">Edited just now</p>
+                  <p className="text-xs text-[var(--text-primary)] font-medium">Current version</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">Edited just now</p>
                 </div>
               </div>
               <div className="flex items-start gap-2">
                 <div className="w-2 h-2 rounded-full bg-gray-300 mt-1.5 shrink-0" />
                 <div>
-                  <p className="text-xs text-[#647180]">Original upload</p>
-                  <p className="text-[11px] text-[#8190A0]">Opened for editing</p>
+                  <p className="text-xs text-[var(--text-secondary)]">Original upload</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">Opened for editing</p>
                 </div>
               </div>
             </div>
@@ -302,7 +302,7 @@ export default function DocEditor({
 
       {/* BOTTOM BAR */}
       <div className="flex items-center justify-between px-4 h-10 bg-white border-t border-[#E5EAEE] shrink-0">
-        <span className="text-xs text-[#8190A0] flex items-center gap-1">
+        <span className="text-xs text-[var(--text-muted)] flex items-center gap-1">
           <span className={synced ? "text-[#25A653]" : "text-[#D97706]"}>&#x2713;</span>
           {synced ? "Synced" : "Unsaved changes"}
         </span>
@@ -310,13 +310,13 @@ export default function DocEditor({
           <button
             onClick={handleResend}
             disabled={sending}
-            className="text-xs px-3 py-1.5 rounded bg-[#078C91] text-white hover:bg-[#067A7E] font-medium disabled:opacity-50"
+            className="text-xs px-3 py-1.5 rounded bg-[var(--primary-teal)] text-white hover:bg-[var(--primary-teal-hover)] font-medium disabled:opacity-50"
           >
             {sending ? "Sending..." : "\u2191 Resend edited file"}
           </button>
           <button
             onClick={handleDownload}
-            className="text-xs px-3 py-1.5 rounded border border-[#E5EAEE] text-[#202B36] hover:bg-[#F7F9FA]"
+            className="text-xs px-3 py-1.5 rounded border border-[#E5EAEE] text-[var(--text-primary)] hover:bg-[#F7F9FA]"
           >
             {"\u2193"} Download edited
           </button>

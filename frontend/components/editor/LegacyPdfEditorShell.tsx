@@ -35,7 +35,7 @@ function isSignedPdf(bytes: ArrayBuffer): boolean {
 }
 
 function parseHexColor(value: string): { r: number; g: number; b: number } {
-  const hex = /^#?([0-9a-f]{6})$/i.exec(value || "#078c91")?.[1] || "078c91";
+  const hex = /^#?([0-9a-f]{6})$/i.exec(value || "#078C91")?.[1] || "078c91";
   return { r: parseInt(hex.slice(0, 2), 16) / 255, g: parseInt(hex.slice(2, 4), 16) / 255, b: parseInt(hex.slice(4, 6), 16) / 255 };
 }
 
@@ -120,7 +120,7 @@ function PdfPageView({
         const rect = event.currentTarget.getBoundingClientRect();
         onCanvasClick(pageNumber - 1, Math.max(0, (event.clientX - rect.left) / zoom), Math.max(0, (event.clientY - rect.top) / zoom));
       }}
-      style={{ position: "relative", width: size.width, height: size.height, margin: "0 auto 24px", background: "#fff", boxShadow: "0 2px 14px rgba(32,43,54,.14)", cursor: activeTool === "select" ? "default" : "crosshair" }}
+      style={{ position: "relative", width: size.width, height: size.height, margin: "0 auto 24px", background: "#fff", boxShadow: "0 2px 14px rgba(var(--text-primary-rgb),.14)", cursor: activeTool === "select" ? "default" : "crosshair" }}
     >
       {visible && <canvas ref={canvasRef} aria-label={`PDF page ${pageNumber}`} style={{ display: "block", width: "100%", height: "100%" }} />}
       {visible && <div ref={textLayerRef} className="zd-pdf-text-layer" aria-label={`Selectable text from PDF page ${pageNumber}`} />}

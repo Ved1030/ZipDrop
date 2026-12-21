@@ -190,7 +190,7 @@ export default function CompressPngPage() {
                   gap: "12px",
                   padding: "12px 16px",
                   background: mode === opt.value ? "var(--teal-light)" : "var(--bg-card)",
-                  border: mode === opt.value ? "1px solid rgba(7,140,145,0.24)" : "1px solid var(--border)",
+                  border: mode === opt.value ? "1px solid rgba(var(--brand-rgb),0.24)" : "1px solid var(--border)",
                   borderRadius: "10px",
                   cursor: compressing ? "not-allowed" : "pointer",
                   opacity: compressing ? 0.5 : 1,
@@ -298,7 +298,7 @@ export default function CompressPngPage() {
 
   const footer = (
     <p style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)" }}>
-      Files are processed securely and deleted after compression. No permanent storage.
+      This tool uploads files to ZipDrop for server processing. Temporary-file cleanup is attempted after processing.
     </p>
   );
 

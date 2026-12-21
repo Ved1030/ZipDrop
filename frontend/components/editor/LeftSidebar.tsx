@@ -94,8 +94,8 @@ export default function LeftSidebar({
               borderRadius: "2px",
               boxShadow:
                 idx === activePage
-                  ? "0 2px 8px rgba(7,140,145,0.20)"
-                  : "0 1px 3px rgba(32,43,54,0.10)",
+                  ? "0 2px 8px rgba(var(--brand-rgb),0.20)"
+                  : "0 1px 3px rgba(var(--text-primary-rgb),0.10)",
               cursor: "pointer",
               flexShrink: 0,
               position: "relative",

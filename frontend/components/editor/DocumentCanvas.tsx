@@ -400,7 +400,7 @@ const PaginatedDocumentCanvas = forwardRef<PaginatedEditorHandle, DocumentCanvas
       section.style.flexDirection = "column";
       section.style.flexShrink = "0";
       section.style.boxShadow = propsRef.current.showPageBreaks
-        ? "0 2px 8px rgba(32,43,54,0.14)"
+        ? "0 2px 8px rgba(var(--text-primary-rgb),0.14)"
         : "none";
 
       if (chrome.header) {
@@ -1225,7 +1225,7 @@ const PaginatedDocumentCanvas = forwardRef<PaginatedEditorHandle, DocumentCanvas
     useEffect(() => {
       pagesRef.current.forEach((page) => {
         page.section.style.marginBottom = `${showPageBreaks ? PAGE_GAP : 0}px`;
-        page.section.style.boxShadow = showPageBreaks ? "0 2px 8px rgba(32,43,54,0.14)" : "none";
+        page.section.style.boxShadow = showPageBreaks ? "0 2px 8px rgba(var(--text-primary-rgb),0.14)" : "none";
       });
     }, [showPageBreaks]);
 

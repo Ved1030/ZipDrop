@@ -20,6 +20,15 @@ function getExt(name: string) {
   return (name.split(".").pop() ?? "").toLowerCase();
 }
 
+function splitFileName(name: string) {
+  const separator = Math.max(name.lastIndexOf("/"), name.lastIndexOf("\\"));
+  const prefix = separator >= 0 ? name.slice(0, separator + 1) : "";
+  const baseName = name.slice(separator + 1);
+  const dot = baseName.lastIndexOf(".");
+  if (dot > 0) return { base: `${prefix}${baseName.slice(0, dot)}`, extension: baseName.slice(dot) };
+  return { base: `${prefix}${baseName}`, extension: "" };
+}
+
 function getFormatInfo(ext: string): {
   label: string;
   color: string;
@@ -184,6 +193,7 @@ function ForwardPopover({ file, onClose }: { file: ReceivedFile; onClose: () => 
 
 export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
   const ext = getExt(file.file_name);
+  const fileNameParts = splitFileName(file.file_name);
   const fmt = getFormatInfo(ext);
   const editorKind = getEditorKind(file);
   const [showPreview, setShowPreview] = useState(false);
@@ -279,7 +289,7 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
         background: "var(--bg-card)",
         border: "1px solid var(--border)",
         borderRadius: "16px",
-        overflow: "hidden",
+        overflow: "visible",
         marginBottom: "16px",
         boxShadow: "0 1px 2px rgba(var(--text-primary-rgb),0.04)",
       }}
@@ -324,18 +334,17 @@ export default function ZDReceivedFileCard({ file }: { file: ReceivedFile }) {
         {/* Name + size */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <p
+            className="received-file-name"
             style={{
               fontWeight: 500,
               color: "var(--text-primary)",
               fontSize: "13px",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              maxWidth: "100%",
+              minWidth: 0,
             }}
             title={file.file_name}
           >
-            {file.file_name}
+            <span className="received-file-name-base">{fileNameParts.base}</span>
+            {fileNameParts.extension && <span className="received-file-name-extension">{fileNameParts.extension}</span>}
           </p>
           <p style={{ fontSize: "11px", color: "var(--text-secondary)", marginTop: "2px" }}>
             {fmt.label} · {formatSize(file.file_size)}

@@ -177,7 +177,7 @@ export default function ReceiveCard() {
   const zipBlocked = zipDownloading || zipRetrySeconds > 0;
 
   return (
-    <div className="glass-card share-panel-card share-receive-card" style={{ width: "100%", padding: "20px", display: "flex", flexDirection: "column", gap: "12px", animation: "fadeInUp 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both" }}>
+    <div className="glass-card share-panel-card share-receive-card" style={{ width: "100%", padding: "20px", display: "flex", flexDirection: "column", gap: "16px", animation: "fadeInUp 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both" }}>
       <div className="share-card-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--blue-light)", border: "1px solid rgba(var(--brand-rgb),0.22)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--secondary-blue)", flexShrink: 0 }}><ReceiveHeaderIcon /></div>
@@ -218,7 +218,7 @@ export default function ReceiveCard() {
         </div>
       )}
       {fetched && files.length > 0 && (
-        <div className="animate-fadeIn" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+        <div className="animate-fadeIn share-received-content" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           <div className="divider" />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span className="section-label">{files.length} file{files.length !== 1 ? "s" : ""} received</span>

@@ -70,7 +70,7 @@ export default function UploadCard() {
 
       <div className="divider" />
 
-      <div style={{ display: "flex", gap: "4px", background: "var(--editor-workspace)", padding: "4px", borderRadius: "10px", border: "1px solid var(--border)" }}>
+      <div className="share-tabs" style={{ display: "flex", gap: "4px", background: "var(--editor-workspace)", padding: "4px", borderRadius: "10px", border: "1px solid var(--border)" }}>
         <button className={`tab-btn ${tab === "file" ? "active" : ""}`} onClick={() => setTab("file")} style={{ flex: 1 }} id="tab-share-files">
           <UploadTabIcon /><span style={{ marginLeft: "4px" }}>Upload Files</span>
         </button>

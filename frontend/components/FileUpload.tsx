@@ -341,9 +341,9 @@ export default function FileUpload() {
       </div>
 
       {files.length > 0 && (
-        <div className="animate-slideUp">
+        <div className="animate-slideUp share-uploaded-files">
           <p className="section-label" style={{ marginBottom: "8px" }}>{folderNames.length > 0 && <>{folderNames.join(", ")} · </>}{files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total</p>
-          <div className="file-list share-uploaded-list" aria-label="Selected files">
+          <div className={`file-list share-uploaded-list${files.length >= 3 ? " share-uploaded-list--three-rows" : ""}`} aria-label="Selected files">
             {files.map((file, index) => (
               <div key={`${file.relativePath}-${file.size}-${index}`} className="file-item">
                 <span style={{ color: /\.zip$/i.test(file.name) ? "var(--orange-highlight)" : "var(--primary-teal)", flexShrink: 0 }}>{/\.zip$/i.test(file.name) ? <ArchiveIcon /> : <FileIcon />}</span>

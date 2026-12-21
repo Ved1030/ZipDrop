@@ -2,8 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import HowItWorks from "@/components/home/HowItWorks";
-import UploadCard from "../components/UploadCard";
-import ReceiveCard from "../components/ReceiveCard";
+import ShareReceivePanels from "@/components/home/ShareReceivePanels";
 import Navbar from "../components/Navbar";
 import ZipDropLogo from "../components/brand/ZipDropLogo";
 import PopularTools from "../components/PopularTools";
@@ -156,31 +155,6 @@ function Hero() {
           </Link>
         ))}
       </nav>
-    </section>
-  );
-}
-
-/* ─── SHARE & RECEIVE PANELS ────────────── */
-
-function ShareReceivePanels() {
-  return (
-    <section
-      id="share-receive"
-      className="share-receive-layout"
-      style={{
-        width: "100%",
-        maxWidth: "960px",
-        display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-        gap: "16px",
-        alignItems: "stretch",
-        justifyContent: "center",
-        padding: "0 24px",
-        animation: "fadeInUp 0.6s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both",
-      }}
-    >
-      <UploadCard />
-      <ReceiveCard />
     </section>
   );
 }

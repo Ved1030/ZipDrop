@@ -428,8 +428,10 @@ export async function receiveP2P(
           if (message.type === "batch") { batchTotal = Number(message.totalBytes) || 0; fileCount = Number(message.files) || 0; batchTransferred = 0; transferStartedAt = performance.now(); onState("transferring"); }
           else if (message.type === "file-start") {
             current = { name: String(message.name || "file"), size: Number(message.size) || 0, mimeType: message.mimeType || "application/octet-stream", chunks: [], received: 0, nextChunk: 0, hasher: await createHasher() };
-            const storage = navigator.storage as StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> };
-            if (storage.getDirectory) {
+            const storage = typeof window !== "undefined" && window.isSecureContext && typeof navigator !== "undefined" && navigator.storage
+              ? navigator.storage as StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> }
+              : undefined;
+            if (storage?.getDirectory) {
               try {
                 const root = await storage.getDirectory(); const directory = await root.getDirectoryHandle("zipdrop-p2p", { create: true });
                 const safeName = `${String(message.fileIndex || 0).padStart(4, "0")}-${current.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 180)}`;

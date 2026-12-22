@@ -214,10 +214,10 @@ export default function E2EEReceiveCard({}: E2EEReceiveCardProps) {
 
   const openFileSink = async (fileName: string, mimeType: string) => {
     const e2eeWindow = window as E2EEWindow;
-    const picker = e2eeWindow.showSaveFilePicker;
-    if (!picker || e2eeWindow.__ZIPDROP_DISABLE_FS_ACCESS__) return null;
+    if (!e2eeWindow.showSaveFilePicker || e2eeWindow.__ZIPDROP_DISABLE_FS_ACCESS__) return null;
     try {
-      const handle = await picker({
+      // Keep the Window receiver intact for browsers that require it for File System Access APIs.
+      const handle = await e2eeWindow.showSaveFilePicker({
         suggestedName: fileName,
         types: [{ description: mimeType, accept: { [mimeType]: [`.${fileName.split(".").pop() || "bin"}`] } }],
       });

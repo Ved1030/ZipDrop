@@ -34,7 +34,7 @@ function loadScript(src: string) {
   });
 }
 function isAbortError(error: unknown) {
-  return error instanceof Error && error.name === "AbortError";
+  return typeof error === "object" && error !== null && "name" in error && (error as { name?: unknown }).name === "AbortError";
 }
 function driveLimitMessage() {
   return "Drive imports are limited to 1 GB per file.";
@@ -280,7 +280,7 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
       focusTarget.current = "dialog";
       setPickerOpen(false);
       if (e instanceof Error && e.message === "Selection cancelled.") { setBusy(false); setStatus(""); setDrivePhase("cancelled"); restorePageContext("dialog"); return; }
-      setError(e instanceof Error ? e.message : "Drive import failed.");
+      setError(driveErrorMessage(e, "Drive import failed."));
       setBusy(false); setDrivePhase("failed"); restorePageContext("dialog");
     } finally {
       if (operationController.current === requestController) operationController.current = null;
@@ -320,6 +320,49 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
 }
 type DriveProgress = (loadedBytes: number, totalBytes: number) => void;
 type StorageManagerWithDirectory = StorageManager & { getDirectory?: () => Promise<any> };
+type DriveStorageFailureKind = "unavailable" | "quota";
+
+class DriveStorageError extends Error {
+  readonly kind: DriveStorageFailureKind;
+  readonly canFallbackToMemory: boolean;
+
+  constructor(message: string, kind: DriveStorageFailureKind, canFallbackToMemory: boolean) {
+    super(message);
+    this.name = "DriveStorageError";
+    this.kind = kind;
+    this.canFallbackToMemory = canFallbackToMemory;
+  }
+}
+
+function opfsUnavailableMessage() {
+  return "Temporary browser storage is unavailable. Use Chrome or another supported browser, or try a smaller file.";
+}
+
+function opfsQuotaMessage() {
+  return "There is not enough temporary browser storage for this file. Free some browser storage and try again.";
+}
+
+function toDriveStorageError(error: unknown, canFallbackToMemory: boolean) {
+  if (error instanceof DriveStorageError) return error;
+  const name = error instanceof DOMException ? error.name : error instanceof Error ? error.name : "";
+  if (name === "QuotaExceededError") return new DriveStorageError(opfsQuotaMessage(), "quota", canFallbackToMemory);
+  return new DriveStorageError(opfsUnavailableMessage(), "unavailable", canFallbackToMemory);
+}
+
+function getOpfsStorage() {
+  if (typeof window === "undefined" || !window.isSecureContext || typeof navigator === "undefined" || !navigator.storage) return null;
+  const storage = navigator.storage as StorageManagerWithDirectory;
+  return typeof storage.getDirectory === "function" ? storage : null;
+}
+
+function driveErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof DriveStorageError) return error.message;
+  if (error instanceof DOMException && error.name === "QuotaExceededError") return opfsQuotaMessage();
+  if (error instanceof Error && /illegal invocation|failed to execute|not supported|invalid state|networkerror|operation is insecure/i.test(error.message)) {
+    return opfsUnavailableMessage();
+  }
+  return error instanceof Error && error.message ? error.message : fallback;
+}
 
 function largeDriveFallbackMessage() {
   return "This browser cannot safely import Drive files over 100 MiB. Use a browser with temporary file storage support.";
@@ -327,26 +370,62 @@ function largeDriveFallbackMessage() {
 
 async function readDriveResponse(response: Response, fileName: string, mimeType: string, signal: AbortSignal, onProgress: DriveProgress) {
   const contentLength = Number(response.headers.get("Content-Length") || 0);
-  const storage = typeof navigator !== "undefined" ? navigator.storage as StorageManagerWithDirectory : null;
+  const storage = getOpfsStorage();
   if (storage?.getDirectory) {
-    return readDriveResponseToOpfs(response, fileName, mimeType, signal, onProgress, storage.getDirectory);
+    try {
+      if (contentLength > 0 && typeof storage.estimate === "function") {
+        try {
+          const estimate = await storage.estimate();
+          const available = typeof estimate.quota === "number" && typeof estimate.usage === "number" ? estimate.quota - estimate.usage : null;
+          if (available !== null && available < contentLength) throw new DriveStorageError(opfsQuotaMessage(), "quota", true);
+        } catch (error) {
+          if (isAbortError(error) || error instanceof DriveStorageError) throw error;
+          // Storage estimates are advisory and can be unavailable in private browsing. Continue
+          // and let the OPFS write report a real quota error if one occurs.
+        }
+      }
+      return await readDriveResponseToOpfs(response, fileName, mimeType, signal, onProgress, storage);
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      if (error instanceof DriveStorageError && error.canFallbackToMemory && contentLength <= GOOGLE_DRIVE_MEMORY_FALLBACK_BYTES) {
+        return readDriveResponseToMemory(response, fileName, mimeType, signal, onProgress, contentLength);
+      }
+      throw error instanceof DriveStorageError ? error : toDriveStorageError(error, false);
+    }
   }
   if (contentLength > GOOGLE_DRIVE_MEMORY_FALLBACK_BYTES) throw new Error(largeDriveFallbackMessage());
   return readDriveResponseToMemory(response, fileName, mimeType, signal, onProgress, contentLength);
 }
 
-async function readDriveResponseToOpfs(response: Response, fileName: string, mimeType: string, signal: AbortSignal, onProgress: DriveProgress, getDirectory: () => Promise<any>) {
+async function readDriveResponseToOpfs(response: Response, fileName: string, mimeType: string, signal: AbortSignal, onProgress: DriveProgress, storage: StorageManagerWithDirectory) {
   let directory: any;
   let tempName = "";
   let writable: any;
   let closed = false;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let streamStarted = false;
+  const cancelReader = () => { void reader?.cancel(signal.reason).catch(() => undefined); };
   try {
-    directory = await (await getDirectory()).getDirectoryHandle(GOOGLE_DRIVE_TEMP_DIRECTORY, { create: true });
+    signal.throwIfAborted();
+    try {
+      // Keep the StorageManager receiver intact. Passing storage.getDirectory as a callback
+      // causes Chrome to throw "Illegal invocation" in production.
+      directory = await (await storage.getDirectory!()).getDirectoryHandle(GOOGLE_DRIVE_TEMP_DIRECTORY, { create: true });
+    } catch (error) {
+      throw toDriveStorageError(error, true);
+    }
     tempName = `import-${typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
-    const handle = await directory.getFileHandle(tempName, { create: true });
-    writable = await handle.createWritable();
-    const reader = response.body?.getReader();
+    let handle: any;
+    try {
+      handle = await directory.getFileHandle(tempName, { create: true });
+      writable = await handle.createWritable();
+    } catch (error) {
+      throw toDriveStorageError(error, true);
+    }
+    reader = response.body?.getReader();
     if (!reader) throw new Error("This browser could not stream the Drive download safely.");
+    streamStarted = true;
+    signal.addEventListener("abort", cancelReader, { once: true });
     const totalBytes = Number(response.headers.get("Content-Length") || 0);
     let loadedBytes = 0;
     let lastProgressAt = 0;
@@ -374,8 +453,16 @@ async function readDriveResponseToOpfs(response: Response, fileName: string, mim
     return new File([storedFile], fileName, { type: mimeType || storedFile.type, lastModified: Date.now() });
   } catch (error) {
     if (!closed && writable) await writable.abort().catch(() => undefined);
-    throw error;
+    if (isAbortError(error)) throw error;
+    if (error instanceof DriveStorageError) throw new DriveStorageError(error.message, error.kind, error.canFallbackToMemory && !streamStarted);
+    if (streamStarted && error instanceof DOMException && error.name === "QuotaExceededError") throw new DriveStorageError(opfsQuotaMessage(), "quota", false);
+    if (streamStarted) {
+      if (error instanceof Error && [driveLimitMessage(), "The Drive download was incomplete. Please try again."].includes(error.message)) throw error;
+      throw new Error("The Drive download was interrupted. Please try again.");
+    }
+    throw toDriveStorageError(error, true);
   } finally {
+    signal.removeEventListener("abort", cancelReader);
     if (directory && tempName) await directory.removeEntry(tempName).catch(() => undefined);
   }
 }

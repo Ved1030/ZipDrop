@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { removeBackground } from "@/utils/api";
 import styles from "./image-editor.module.css";
-import { paintTeethWhitening, type TeethStroke } from "@/lib/image/teethWhitening";
+import type { TeethStroke } from "@/lib/image/teethWhitening";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 
 type Tool = "adjust" | "crop" | "resize" | "flip" | "filters" | "effects" | "teeth" | "text" | "draw" | "shapes" | "stickers" | "frames" | "watermark" | "background";
@@ -52,6 +52,8 @@ interface ImageEditorProps {
 export default function ImageEditor({ pageTitle = "Image Editor", pageDescription = "Crop, adjust, filter and annotate your image without leaving the page.", backHref = "/conversion?category=image-tools", backLabel = "Back to image tools", recommendationToolId = "image-editor" }: ImageEditorProps) {
   const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const teethBaseRef = useRef<{ canvas: HTMLCanvasElement; image: HTMLImageElement; key: string } | null>(null);
+  const [paintTeethWhitening, setPaintTeethWhitening] = useState<typeof import("@/lib/image/teethWhitening").paintTeethWhitening | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const drawingRef = useRef<Point[]>([]);
@@ -115,7 +117,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
   const [watermarkSize, setWatermarkSize] = useState(22);
   const [watermarkBold, setWatermarkBold] = useState(true);
   const [watermarkItalic, setWatermarkItalic] = useState(false);
-  const [teethIntensity, setTeethIntensity] = useState(75);
+  const [teethIntensity, setTeethIntensity] = useState(40);
   const [teethSoftness, setTeethSoftness] = useState(60);
   const [teethBrushSize, setTeethBrushSize] = useState(48);
   const [teethMode, setTeethMode] = useState<"brush" | "erase">("brush");
@@ -123,7 +125,21 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
   const [teethActive, setTeethActive] = useState<TeethStroke | null>(null);
   const [teethCursor, setTeethCursor] = useState<Point | null>(null);
   const teethFrame = useRef<number | null>(null);
-  useEffect(() => () => { if (teethFrame.current !== null) cancelAnimationFrame(teethFrame.current); }, []);
+  useEffect(() => () => {
+    if (teethFrame.current !== null) {
+      cancelAnimationFrame(teethFrame.current);
+      teethFrame.current = null;
+    }
+  }, [tool]);
+  useEffect(() => {
+    if (paintTeethWhitening || (tool !== "teeth" && !teethStrokes.length && !teethActive)) return;
+    let cancelled = false;
+    import("@/lib/image/teethWhitening").then(
+      module => { if (!cancelled) setPaintTeethWhitening(() => module.paintTeethWhitening); },
+      () => { if (!cancelled) setStatus("Could not load Teeth Whitener. Please try opening it again."); },
+    );
+    return () => { cancelled = true; };
+  }, [tool, teethStrokes.length, teethActive, paintTeethWhitening]);
 
   const snapshot = useCallback((): Snapshot => snapshotFor({ adjustments, rotation, flipX, flipY, crop, output, objects, drawPaths, teethStrokes, teethIntensity, teethSoftness, selectedFilter, filterIntensity, sourceMode }), [adjustments, rotation, flipX, flipY, crop, output, objects, drawPaths, teethStrokes, teethIntensity, teethSoftness, selectedFilter, filterIntensity, sourceMode]);
   const restoreSource = useCallback((mode: "original" | "removed") => {
@@ -135,7 +151,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
     setSourceMode(mode);
   }, []);
   const commit = useCallback((next: Partial<Snapshot>) => { if (JSON.stringify({ ...snapshot(), ...next }) === JSON.stringify(snapshot())) return; setHistory((items) => [...items.slice(-99), snapshot()]); setFuture([]); if (next.adjustments) setAdjustments(next.adjustments); if (typeof next.rotation === "number") setRotation(next.rotation); if (typeof next.flipX === "boolean") setFlipX(next.flipX); if (typeof next.flipY === "boolean") setFlipY(next.flipY); if (next.crop) { setCrop(next.crop); setCropDraft(next.crop); } if (next.output) setOutput(next.output); if (next.objects) setObjects(next.objects); if (next.drawPaths) setDrawPaths(next.drawPaths); if (next.teethStrokes) setTeethStrokes(next.teethStrokes); if (next.selectedFilter !== undefined) setSelectedFilter(next.selectedFilter); if (typeof next.filterIntensity === "number") setFilterIntensity(next.filterIntensity); if (next.sourceMode && next.sourceMode !== sourceMode) restoreSource(next.sourceMode); }, [restoreSource, snapshot, sourceMode]);
-  const restore = useCallback((s: Snapshot) => { if (s.sourceMode !== sourceMode) restoreSource(s.sourceMode); setAdjustments(s.adjustments); setRotation(s.rotation); setFlipX(s.flipX); setFlipY(s.flipY); setCrop(s.crop); setCropDraft(s.crop); setOutput(s.output); setObjects(s.objects); setDrawPaths(s.drawPaths || []); setTeethStrokes(s.teethStrokes || []); setTeethIntensity(s.teethIntensity ?? 75); setTeethSoftness(s.teethSoftness ?? 60); setTeethActive(null); teethDrawingRef.current = []; setSelectedFilter(s.selectedFilter || "none"); setFilterIntensity(s.filterIntensity ?? 100); setSourceMode(s.sourceMode); }, [restoreSource, sourceMode]);
+  const restore = useCallback((s: Snapshot) => { if (s.sourceMode !== sourceMode) restoreSource(s.sourceMode); setAdjustments(s.adjustments); setRotation(s.rotation); setFlipX(s.flipX); setFlipY(s.flipY); setCrop(s.crop); setCropDraft(s.crop); setOutput(s.output); setObjects(s.objects); setDrawPaths(s.drawPaths || []); setTeethStrokes(s.teethStrokes || []); setTeethIntensity(s.teethIntensity ?? 40); setTeethSoftness(s.teethSoftness ?? 60); setTeethActive(null); teethDrawingRef.current = []; setSelectedFilter(s.selectedFilter || "none"); setFilterIntensity(s.filterIntensity ?? 100); setSourceMode(s.sourceMode); }, [restoreSource, sourceMode]);
 
   const loadFile = useCallback((nextFile: File) => {
     if (!nextFile.type.startsWith("image/")) { setStatus("Please choose a PNG, JPEG, WEBP, GIF or SVG image."); return; }
@@ -180,28 +196,44 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
     return () => { cancelled = true; };
   }, [file, loadFile]);
 
-  const draw = useCallback(() => {
+  const draw = useCallback((forceEdits = false) => {
     const canvas = canvasRef.current; const image = imageRef.current; if (!canvas || !image) return;
     const previewCrop = tool === "crop" ? { x: 0, y: 0, width: 1, height: 1 } : crop;
-    const targetW = Math.max(1, Math.round(output.width * previewCrop.width)); const targetH = Math.max(1, Math.round(output.height * previewCrop.height)); canvas.width = targetW; canvas.height = targetH;
+    const targetW = Math.max(1, Math.round(output.width * previewCrop.width)); const targetH = Math.max(1, Math.round(output.height * previewCrop.height)); if (canvas.width !== targetW || canvas.height !== targetH) { canvas.width = targetW; canvas.height = targetH; }
     const ctx = canvas.getContext("2d"); if (!ctx) return; ctx.clearRect(0, 0, targetW, targetH); ctx.save();
+    const baseKey = tool === "teeth" ? JSON.stringify([targetW, targetH, previewCrop, rotation, flipX, flipY, adjustments, selectedFilter, filterIntensity, compare && !forceEdits]) : "";
+    const cached = teethBaseRef.current;
+    if (baseKey && cached?.image === image && cached.key === baseKey) {
+      ctx.drawImage(cached.canvas, 0, 0);
+      ctx.restore();
+    } else {
     ctx.translate(targetW / 2, targetH / 2); ctx.rotate((rotation * Math.PI) / 180); ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
     const sourceX = image.naturalWidth * previewCrop.x; const sourceY = image.naturalHeight * previewCrop.y; const sourceW = image.naturalWidth * previewCrop.width; const sourceH = image.naturalHeight * previewCrop.height;
     const brightness = 100 + adjustments.brightness + adjustments.exposure * 0.7 + adjustments.highlights * 0.25 + adjustments.shadows * 0.25; const contrast = 100 + adjustments.contrast + adjustments.sharpen * 0.2; const saturation = 100 + adjustments.saturation;
     const temperature = adjustments.temperature * 0.12; const tint = Math.abs(adjustments.tint) / 500;
-    const filterValue = compare ? "none" : filters.find((f) => f.value === selectedFilter)?.value || "none";
+    const filterValue = compare && !forceEdits ? "none" : filters.find((f) => f.value === selectedFilter)?.value || "none";
     const intensity = filterIntensity / 100;
     ctx.filter = `${filterValue === "none" ? "" : filterValue.replace(/([0-9.]+)/g, (value) => String(Number(value) * intensity))} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) hue-rotate(${temperature}deg) sepia(${tint}) blur(${adjustments.blur / 10}px)`;
     const rotated = Math.abs(rotation % 180) === 90; const drawW = rotated ? targetH : targetW; const drawH = rotated ? targetW : targetH; ctx.drawImage(image, sourceX, sourceY, sourceW, sourceH, -drawW / 2, -drawH / 2, drawW, drawH); ctx.restore();
     if (adjustments.vignette) { const gradient = ctx.createRadialGradient(targetW / 2, targetH / 2, Math.min(targetW, targetH) * .2, targetW / 2, targetH / 2, Math.max(targetW, targetH) * .7); gradient.addColorStop(0, "transparent"); gradient.addColorStop(1, `rgba(0,0,0,${adjustments.vignette / 200})`); ctx.fillStyle = gradient; ctx.fillRect(0, 0, targetW, targetH); }
-    if (!compare) {
+    if (baseKey) {
+      const base = cached?.canvas ?? document.createElement("canvas");
+      base.width = targetW; base.height = targetH;
+      base.getContext("2d")?.drawImage(canvas, 0, 0);
+      teethBaseRef.current = { canvas: base, image, key: baseKey };
+    } else if (teethBaseRef.current) {
+      teethBaseRef.current.canvas.width = teethBaseRef.current.canvas.height = 0;
+      teethBaseRef.current = null;
+    }
+    }
+    if (!compare || forceEdits) {
       const strokes = [...teethStrokes, ...(teethActive ? [teethActive] : [])].map(stroke =>
         stroke.pending ? { ...stroke, intensity: teethIntensity, softness: teethSoftness } : stroke);
-      paintTeethWhitening(ctx, targetW, targetH, strokes);
+      if (strokes.length) paintTeethWhitening?.(ctx, targetW, targetH, strokes);
     }
     drawPaths.forEach((path) => { if (path.points.length < 2) return; ctx.save(); ctx.strokeStyle = path.color; ctx.lineWidth = path.size; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); path.points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y)); ctx.stroke(); ctx.restore(); });
     objects.forEach((object) => { ctx.save(); ctx.translate(object.x * targetW, object.y * targetH); ctx.rotate((object.rotate * Math.PI) / 180); ctx.globalAlpha = object.opacity; ctx.scale(object.scale, object.scale); if (object.kind === "draw") { const points = object.points || []; if (points.length > 1) { ctx.strokeStyle = object.color || "#078c91"; ctx.lineWidth = object.size || 6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y)); ctx.stroke(); } } else if (object.kind === "text" || object.kind === "watermark") { ctx.fillStyle = object.color || "#078c91"; ctx.font = `${object.italic ? "italic " : ""}${object.bold ? "700" : "600"} ${object.fontSize || (object.kind === "watermark" ? 22 : 42)}px ${object.fontFamily || "Space Grotesk"}`; ctx.textAlign = object.align || "center"; ctx.fillText(object.text || "", 0, 0); } else if (object.kind === "sticker") { ctx.font = "56px sans-serif"; ctx.textAlign = "center"; ctx.fillText(object.emoji || "✨", 0, 0); } else { ctx.fillStyle = object.color || "#078c91"; if (object.shape === "circle") { ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.fill(); } else if (object.shape === "star") { ctx.font = "90px sans-serif"; ctx.textAlign = "center"; ctx.fillText("★", 0, 30); } else ctx.fillRect(-60, -40, 120, 80); } ctx.restore(); });
-  }, [adjustments, compare, crop, drawPaths, filterIntensity, flipX, flipY, objects, output, rotation, selectedFilter, teethStrokes, teethActive, teethIntensity, teethSoftness, tool]);
+  }, [adjustments, compare, crop, drawPaths, filterIntensity, flipX, flipY, objects, output, rotation, selectedFilter, teethStrokes, teethActive, teethIntensity, teethSoftness, tool, paintTeethWhitening]);
   useEffect(() => { draw(); }, [draw]);
   useEffect(() => { const onResize = () => { if (fit) setPan({ x: 0, y: 0 }); }; window.addEventListener("resize", onResize); return () => window.removeEventListener("resize", onResize); }, [fit]);
 
@@ -244,13 +276,13 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
     commit({ teethStrokes: teethStrokes.map(stroke => stroke.pending ? { ...stroke, intensity: teethIntensity, softness: teethSoftness, pending: false } : stroke) });
     setCompare(false);
   };
-  const onCanvasPointer = (event: React.PointerEvent<HTMLCanvasElement>) => { event.stopPropagation(); if (tool === "teeth") { if (event.button !== 0 && event.pointerType !== "touch") return; event.preventDefault(); const point = teethPoint(event); teethDrawingRef.current = [point]; setTeethCursor(point); setCompare(false); setTeethActive({ points: [point], normalized: true, sizeFraction: teethBrushSize / event.currentTarget.width, size: teethBrushSize, intensity: teethIntensity, softness: teethSoftness, erase: teethMode === "erase", pending: true }); event.currentTarget.setPointerCapture(event.pointerId); return; } if (tool === "draw") { const rect = event.currentTarget.getBoundingClientRect(); const point = { x: ((event.clientX - rect.left) / rect.width) * event.currentTarget.width, y: ((event.clientY - rect.top) / rect.height) * event.currentTarget.height }; drawingRef.current.push(point); event.currentTarget.setPointerCapture(event.pointerId); return; } if (tool === "crop") return; const point = objectPoint(event); const hit = hitObject(point); if (hit) { setSelectedObject(hit.id); setObjectAction({ type: "move", id: hit.id, start: point, base: hit, baseObjects: objects }); event.currentTarget.setPointerCapture(event.pointerId); } else { setSelectedObject(null); if (zoom > 100) { setPanning({ x: event.clientX - pan.x, y: event.clientY - pan.y }); event.currentTarget.setPointerCapture(event.pointerId); } } };
+  const onCanvasPointer = (event: React.PointerEvent<HTMLCanvasElement>) => { event.stopPropagation(); if (tool === "teeth") { if (event.button !== 0 && event.pointerType !== "touch") return; event.preventDefault(); const point = teethPoint(event); teethDrawingRef.current = [point]; setTeethCursor(point); setCompare(false); setTeethActive({ points: [point], normalized: true, sizeFraction: teethBrushSize / Math.max(1, event.currentTarget.getBoundingClientRect().width), size: teethBrushSize, intensity: teethIntensity, softness: teethSoftness, erase: teethMode === "erase", pending: true }); event.currentTarget.setPointerCapture(event.pointerId); return; } if (tool === "draw") { const rect = event.currentTarget.getBoundingClientRect(); const point = { x: ((event.clientX - rect.left) / rect.width) * event.currentTarget.width, y: ((event.clientY - rect.top) / rect.height) * event.currentTarget.height }; drawingRef.current.push(point); event.currentTarget.setPointerCapture(event.pointerId); return; } if (tool === "crop") return; const point = objectPoint(event); const hit = hitObject(point); if (hit) { setSelectedObject(hit.id); setObjectAction({ type: "move", id: hit.id, start: point, base: hit, baseObjects: objects }); event.currentTarget.setPointerCapture(event.pointerId); } else { setSelectedObject(null); if (zoom > 100) { setPanning({ x: event.clientX - pan.x, y: event.clientY - pan.y }); event.currentTarget.setPointerCapture(event.pointerId); } } };
   const onCanvasMove = (event: React.PointerEvent<HTMLCanvasElement>) => { if (tool === "teeth") { const point = teethPoint(event); setTeethCursor(point); if (teethDrawingRef.current.length) { teethDrawingRef.current.push(point); updateTeethPreview(); } return; } if (tool === "draw" && drawingRef.current.length) { const rect = event.currentTarget.getBoundingClientRect(); const point = { x: ((event.clientX - rect.left) / rect.width) * event.currentTarget.width, y: ((event.clientY - rect.top) / rect.height) * event.currentTarget.height }; const ctx = event.currentTarget.getContext("2d"); if (!ctx) return; const prev = drawingRef.current.at(-1)!; ctx.strokeStyle = brushColor; ctx.lineWidth = brushSize; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(point.x, point.y); ctx.stroke(); drawingRef.current.push(point); return; } if (panning && !objectAction) { setPan({ x: event.clientX - panning.x, y: event.clientY - panning.y }); return; } if (!objectAction) return; const point = objectPoint(event); const dx = point.x - objectAction.start.x; const dy = point.y - objectAction.start.y; const next = objectAction.base; const updated = objectAction.type === "move" ? { ...next, x: Math.max(0, Math.min(1, next.x + dx)), y: Math.max(0, Math.min(1, next.y + dy)) } : objectAction.type === "resize" ? { ...next, scale: Math.max(.2, Math.min(6, next.scale * (1 + dx * 2))) } : { ...next, rotate: next.rotate + Math.atan2(point.y - next.y, point.x - next.x) * 180 / Math.PI - Math.atan2(objectAction.start.y - next.y, objectAction.start.x - next.x) * 180 / Math.PI }; setObjects(objectAction.baseObjects.map((object) => object.id === next.id ? updated : object)); };
   const endDrawing = () => { if (teethDrawingRef.current.length && teethActive) { const points = teethDrawingRef.current; teethDrawingRef.current = []; setTeethActive(null); if (teethFrame.current !== null) { cancelAnimationFrame(teethFrame.current); teethFrame.current = null; } commit({ teethStrokes: [...teethStrokes, { ...teethActive, points, intensity: teethIntensity, softness: teethSoftness }] }); return; } if (drawingRef.current.length) { const points = drawingRef.current; drawingRef.current = []; const before = snapshot(); setHistory((items) => [...items.slice(-29), before]); setFuture([]); setObjects((items) => [...items, { id: Date.now(), kind: "draw", x: 0, y: 0, scale: 1, rotate: 0, opacity: 1, color: brushColor, size: brushSize, points }]); } else if (objectAction) { const before = snapshotFor({ adjustments, rotation, flipX, flipY, crop, output, objects: objectAction.baseObjects, drawPaths, teethStrokes, selectedFilter, filterIntensity, sourceMode }); setHistory((items) => [...items.slice(-29), before]); setFuture([]); setObjectAction(null); } else if (panning) setPanning(null); };
   // The pointer listeners intentionally follow the active drag callbacks.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!objectAction) return; const move = (event: PointerEvent) => onCanvasMove(event as unknown as React.PointerEvent<HTMLCanvasElement>); const up = () => endDrawing(); window.addEventListener("pointermove", move); window.addEventListener("pointerup", up, { once: true }); return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }; }, [objectAction]);
-  const download = () => { const canvas = canvasRef.current; if (!canvas) return; const mime = format === "png" ? "image/png" : `image/${format}`; const link = document.createElement("a"); link.download = `${file?.name.replace(/\.[^.]+$/, "") || "zipdrop-edit"}.${format === "jpeg" ? "jpg" : format}`; link.href = canvas.toDataURL(mime, format === "png" ? undefined : quality); link.click(); };
+  const download = () => { const canvas = canvasRef.current; if (!canvas) return; draw(true); const mime = format === "png" ? "image/png" : `image/${format}`; const link = document.createElement("a"); link.download = `${file?.name.replace(/\.[^.]+$/, "") || "zipdrop-edit"}.${format === "jpeg" ? "jpg" : format}`; link.href = canvas.toDataURL(mime, format === "png" ? undefined : quality); link.click(); if (compare) draw(); };
   const backgroundRemoval = async () => { if (!file || !imageRef.current) return; setStatus("Removing background…"); try { const previous = snapshot(); const result = await removeBackground(file); const nextFile = new File([result.blob], file.name.replace(/\.[^.]+$/, "") + ".png", { type: "image/png" }); const url = URL.createObjectURL(nextFile); sourceUrlsRef.current.push(url); const img = new Image(); img.onload = () => { backgroundSourceRef.current = { ...backgroundSourceRef.current, removed: { file: nextFile, url, image: img } }; setHistory((items) => [...items.slice(-29), previous]); setFuture([]); imageRef.current = img; setFile(nextFile); setSourceMode("removed"); setOutput({ width: img.naturalWidth, height: img.naturalHeight }); setCrop({ x: 0, y: 0, width: 1, height: 1 }); setCropDraft({ x: 0, y: 0, width: 1, height: 1 }); setStatus("Background removed. You can continue editing locally."); }; img.onerror = () => setStatus("The processed image could not be decoded."); img.src = url; } catch (error) { setStatus(error instanceof Error ? error.message : "Background removal failed. The original image was kept."); } };
   const cropPoint = (event: { clientX: number; clientY: number }): Point => { const stage = canvasRef.current?.parentElement; const rect = stage?.getBoundingClientRect(); if (!rect) return { x: 0, y: 0 }; return { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) }; };
   const beginCrop = (event: React.PointerEvent<HTMLDivElement>) => { if (tool !== "crop") return; const point = cropPoint(event); setCropAction({ type: "draw", start: point, base: cropDraft }); event.currentTarget.setPointerCapture(event.pointerId); };

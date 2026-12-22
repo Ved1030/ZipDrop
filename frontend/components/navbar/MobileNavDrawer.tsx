@@ -14,6 +14,7 @@ import {
   MAIN_NAV_ITEMS,
   TOOLS_NAV_ITEM,
   isNavItemActive,
+  isVisibleInToolMenu,
   toolCategoryForPath,
   type NavItem,
 } from "./navigation";
@@ -165,7 +166,13 @@ function buildMobileCategories(): MobileToolCategory[] {
     seenHrefs.add(tool.href);
   }
 
-  return categories.filter((category) => category.groups.length > 0);
+  return categories.map((category) => ({
+    ...category,
+    groups: category.groups.map((group) => ({
+      ...group,
+      tools: group.tools.filter(isVisibleInToolMenu),
+    })),
+  })).filter((category) => category.groups.length > 0);
 }
 
 export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {

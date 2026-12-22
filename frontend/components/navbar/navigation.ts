@@ -66,6 +66,10 @@ export function matchesToolPath(pathname: string, href: string) {
   return !href.includes("#") && (pathname === href || pathname.startsWith(`${href}/`));
 }
 
+export function isVisibleInToolMenu(tool: { id: string }) {
+  return tool.id !== "add-text-to-image";
+}
+
 export function toolCategoryForPath(pathname: string | null): string | undefined {
   if (!pathname) return;
   const section = TOOL_CATEGORY_ROUTES.find(([href]) => matchesToolPath(pathname, href));

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ToolCategory, Tool, ToolGroup } from "@/data/toolCategories";
 import { TOOL_REGISTRY } from "@/config/toolRegistry";
-import { matchesToolPath, toolCategoryForPath } from "./navigation";
+import { isVisibleInToolMenu, matchesToolPath, toolCategoryForPath } from "./navigation";
 
 interface ToolColumnsProps {
   category: ToolCategory;
@@ -81,7 +81,7 @@ function ToolColumn({ group, activeTool, onNavigate }: { group: ToolGroup; activ
         </h4>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-        {group.tools.map((tool) => (
+        {group.tools.filter(isVisibleInToolMenu).map((tool) => (
           <ToolItem key={tool.id} tool={tool} active={tool === activeTool} onNavigate={onNavigate} />
         ))}
       </div>

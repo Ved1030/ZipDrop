@@ -5,7 +5,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import Script from "next/script";
 import SiteFooter from "@/components/SiteFooter";
-import SiteSeoAutoContent from "@/components/seo/SiteSeoAutoContent";
+import SiteSeoAutoContent from "@/components/seo/DeferredSiteSeoAutoContent";
 import AutoProcessedFileShareCta from "@/components/seo/ProcessedFileShareCta";
 import InternalTrafficMarker from "@/components/analytics/InternalTrafficMarker";
 import {
@@ -211,7 +211,6 @@ export default function RootLayout({
     <html lang="en" className={inter.variable}>
       <head>
         {/* ✅ Google Analytics */}
-        <link rel="manifest" href="/manifest.webmanifest" />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-N4017QP0HN"
           strategy="lazyOnload"

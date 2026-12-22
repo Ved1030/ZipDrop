@@ -60,12 +60,7 @@ export default function ShareReceivePanels() {
   const style = {
     width: "100%",
     maxWidth: "960px",
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "16px",
-    alignItems: "stretch",
     justifyContent: "center",
-    padding: "0 24px",
     animation: "fadeInUp 0.6s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both",
     ...(shareHeight ? { "--share-card-height": `${shareHeight}px` } : {}),
   } as CSSProperties;

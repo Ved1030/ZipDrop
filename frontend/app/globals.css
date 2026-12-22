@@ -791,6 +791,11 @@ body:has(.homepage-main) {
    within the desktop row. The previous max-height caused upload details to
    paint outside the card and over the sections below it. */
 .share-receive-layout {
+  display: grid;
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline: 24px;
+  gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   min-width: 0;
@@ -4700,7 +4705,7 @@ a, button, input, select, textarea {
   html, body { overflow-x: hidden !important; position: relative !important; }
   img, video, canvas, table, iframe, object, embed { max-width: 100% !important; height: auto !important; }
   /* force every layout grid to a single column on phones, overriding any inline grid */
-  [class*="grid"], .tools-grid, .what-grid, .formats-grid, .guides-grid,
+  .tools-grid, .what-grid, .formats-grid, .guides-grid,
   .footer-grid, .zd-tool-workspace, .zd-tool-options-grid, .zd-rec-grid {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 10px !important;
@@ -5563,4 +5568,58 @@ button.zd-primary-action{background:var(--primary-teal,#0A7A80);border-color:var
   .zd-pdf-to-word-page .zd-post-actions {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Keep card widths intrinsic to the viewport on phones and tablets. */
+@media (max-width: 1023px) {
+  .share-receive-layout {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start !important;
+    gap: 18px;
+    padding-inline: 16px !important;
+  }
+  .share-receive-layout > .share-panel-card {
+    width: 100%;
+    min-width: 0;
+    height: auto !important;
+    max-height: none;
+    align-self: start;
+  }
+}
+@media (max-width: 959px) {
+  .zd-tool-workspace { min-width: 0; width: 100%; gap: 16px; }
+  .zd-tool-workspace > .zd-tool-upload-card,
+  .zd-tool-workspace > .zd-tool-control-card,
+  .zd-tool-workspace > .zd-tool-result-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+  .zd-tool-workspace > .zd-tool-upload-card { order: 1; }
+  .zd-tool-workspace > .zd-tool-control-card { order: 2; }
+  .zd-tool-workspace > .zd-tool-workspace-after { order: 3; }
+  .zd-tool-workspace > .zd-tool-result-card { order: 4; }
+  .zd-tool-workspace .zd-tool-settings,
+  .zd-tool-workspace .zd-tool-result-inner { padding: 0; border: 0; box-shadow: none; background: transparent; }
+  .zd-tool-workspace .zd-tool-action { width: 100%; }
+  .zd-tool-workspace .zd-tool-action > button { max-width: 100%; }
+}
+@media (max-width: 767px) {
+  .share-receive-layout .upload-sources {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .share-receive-layout .upload-sources button,
+  .share-receive-layout .share-tabs button { min-width: 0 !important; margin-bottom: 0; white-space: nowrap; }
+  .share-receive-layout .share-card-header { gap: 8px; }
+  .share-receive-layout .share-card-header > :first-child { min-width: 0; }
+  .share-import-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; min-width: 0; }
 }

@@ -219,8 +219,9 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
           .addView(new p.DocsView().setIncludeFolders(folders).setSelectFolderEnabled(folders))
           .enableFeature(p.Feature.SUPPORT_DRIVES);
         if (multiple) builder.enableFeature(p.Feature.MULTISELECT_ENABLED);
-        const width = Math.max(280, window.innerWidth - 24);
-        const height = Math.max(320, window.innerHeight - 24);
+        const viewport = window.visualViewport;
+        const width = Math.max(1, Math.floor((viewport?.width ?? window.innerWidth) - 24));
+        const height = Math.max(1, Math.floor((viewport?.height ?? window.innerHeight) - 24));
         picker.current = builder.setOrigin(window.location.origin).setSize(Math.min(width, 1050), Math.min(height, 700)).setCallback((r: any) => { if (r.action === p.Action.PICKED) resolve(r.docs.map((d: any) => ({id:d.id,name:d.name,mimeType:d.mimeType}))); else if (r.action === p.Action.CANCEL) reject(new Error("Selection cancelled.")); }).build();
         setDrivePhase("picker");
         setPickerOpen(true);

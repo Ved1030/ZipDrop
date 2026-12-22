@@ -10,9 +10,9 @@ interface ZipDropLogoProps {
 }
 
 const SIZE_DIMENSIONS: Record<LogoSize, { width: number; height: number }> = {
-  small: { width: 125, height: 48 },
-  medium: { width: 190, height: 72 },
-  large: { width: 320, height: 122 },
+  small: { width: 125, height: 33 },
+  medium: { width: 190, height: 49 },
+  large: { width: 320, height: 83 },
 };
 
 export default function ZipDropLogo({
@@ -23,7 +23,7 @@ export default function ZipDropLogo({
 
   return (
     <Image
-      src="/zipdrop-logo.webp"
+      src="/branding/zipdrop-wordmark.webp"
       alt="ZipDrop"
       width={width}
       height={height}

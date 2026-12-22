@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og-image.png"] },
 };
 
-const structuredData = { "@context": "https://schema.org", "@type": "AboutPage", name: "About ZipDrop", description: DESCRIPTION, url: `${SITE_URL}/about`, mainEntity: { "@type": "Organization", name: "ZipDrop", url: SITE_URL, logo: `${SITE_URL}/zipdrop-logo.webp`, email: CONTACT_EMAIL, contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CONTACT_EMAIL, availableLanguage: "English" } } };
+const structuredData = { "@context": "https://schema.org", "@type": "AboutPage", name: "About ZipDrop", description: DESCRIPTION, url: `${SITE_URL}/about`, mainEntity: { "@type": "Organization", name: "ZipDrop", url: SITE_URL, logo: `${SITE_URL}/branding/zipdrop-icon-512.png`, email: CONTACT_EMAIL, contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CONTACT_EMAIL, availableLanguage: "English" } } };
 
 const MISSION_VISUAL = [
   { Icon: CloudUpload, label: "Share", description: "Transfer files and text across devices.", color: "var(--primary-teal)" },

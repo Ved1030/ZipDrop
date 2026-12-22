@@ -80,13 +80,14 @@ export const metadata: Metadata = {
 
   icons: {
     icon: [
-      { url: "/favicon.ico?v=20261212-favicon3", sizes: "48x48", type: "image/x-icon" },
-      { url: "/favicon-16x16.png?v=20261212-favicon3", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png?v=20261212-favicon3", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-48x48.png?v=20261212-favicon3", sizes: "48x48", type: "image/png" },
+      { url: "/favicon.ico?v=brand1", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: "/favicon-16x16.png?v=brand1", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png?v=brand1", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48x48.png?v=brand1", sizes: "48x48", type: "image/png" },
+      { url: "/branding/zipdrop-icon-96.png?v=brand1", sizes: "96x96", type: "image/png" },
     ],
-    shortcut: "/favicon-32x32.png?v=20261212-favicon3",
-    apple: "/apple-touch-icon.png?v=20261212-favicon3",
+    shortcut: "/favicon-32x32.png?v=brand1",
+    apple: "/apple-touch-icon.png?v=brand1",
   },
 
   openGraph: {
@@ -147,9 +148,9 @@ export default function RootLayout({
     description: BRAND_DESCRIPTION,
     logo: {
       "@type": "ImageObject",
-      url: `${SITE_URL}/zipdrop-logo.webp`,
-      width: 400,
-      height: 134,
+      url: `${SITE_URL}/branding/zipdrop-icon-512.png`,
+      width: 512,
+      height: 512,
     },
     contactPoint: {
       "@type": "ContactPoint",

@@ -21,19 +21,14 @@ export const BrandLogo = forwardRef<HTMLImageElement, BrandLogoProps>(
       <span style={{ display: "inline-flex", alignItems: "center", gap: showText ? 10 : 0 }}>
         <img
           ref={ref}
-          src="/favicon.ico"
+          src={showText ? "/branding/zipdrop-wordmark.webp" : "/branding/zipdrop-icon.webp"}
           alt="ZipDrop"
           width={size}
           height={size}
-          style={logoStyle}
+          style={showText ? { ...logoStyle, width: size * 3.88, height: size, maxWidth: "100%" } : logoStyle}
           className={className}
           {...props}
         />
-        {showText && (
-          <span style={{ fontSize: size * 0.55, fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.02em", lineHeight: 1 }}>
-            ZipDrop
-          </span>
-        )}
       </span>
     );
   }

@@ -2,6 +2,7 @@
 
 import { ReactNode, DragEvent, ChangeEvent, useRef, useCallback, useState } from "react";
 import { UploadSources, UploadDropContent } from "../UploadSources";
+import { cleanupImportedFile, getImportedFileCleanup, transferImportedFileCleanup } from "@/utils/importedFileLifecycle";
 
 interface ToolUploadAreaProps {
   label: string;
@@ -38,14 +39,31 @@ export default function ToolUploadArea({
   const inputRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const importedFilesRef = useRef<File[]>([]);
+  const releaseImportedFiles = useCallback(() => {
+    importedFilesRef.current.forEach(file => { void cleanupImportedFile(file); });
+    importedFilesRef.current = [];
+  }, []);
   const selectImported = (files: File[]) => {
-    if (disabled) return;
-    if (!multiple && files.length > 1) { setError("Select one file at a time."); return; }
-    if (maxFileSize && files.some(file => file.size > maxFileSize)) { setError(`File exceeds the maximum size${formatBytes ? ` of ${formatBytes(maxFileSize)}` : ""}.`); return; }
-    if (accept && files.some(file => !accept.split(",").map(s => s.trim().toLowerCase()).some(rule => rule.startsWith(".") ? file.name.toLowerCase().endsWith(rule) : rule.endsWith("/*") ? file.type.toLowerCase().startsWith(rule.slice(0,-1)) : file.type.toLowerCase() === rule))) { setError("This file type is not supported."); return; }
+    const disposeRejectedImports = () => { files.forEach(file => { void cleanupImportedFile(file); }); };
+    if (disabled) { disposeRejectedImports(); return; }
+    if (!multiple && files.length > 1) { disposeRejectedImports(); setError("Select one file at a time."); return; }
+    if (maxFileSize && files.some(file => file.size > maxFileSize)) { disposeRejectedImports(); setError(`File exceeds the maximum size${formatBytes ? ` of ${formatBytes(maxFileSize)}` : ""}.`); return; }
+    if (accept && files.some(file => !accept.split(",").map(s => s.trim().toLowerCase()).some(rule => rule.startsWith(".") ? file.name.toLowerCase().endsWith(rule) : rule.endsWith("/*") ? file.type.toLowerCase().startsWith(rule.slice(0,-1)) : file.type.toLowerCase() === rule))) { disposeRejectedImports(); setError("This file type is not supported."); return; }
     setError("");
+    releaseImportedFiles();
     const transfer = new DataTransfer();
-    files.slice(0, multiple ? files.length : 1).forEach(file => transfer.items.add(file));
+    const selected = files.slice(0, multiple ? files.length : 1);
+    selected.forEach(file => transfer.items.add(file));
+    const transferred = Array.from(transfer.files);
+    transferred.forEach((file, index) => {
+      transferImportedFileCleanup(selected[index], file);
+      const relativePath = (selected[index] as File & { relativePath?: string }).relativePath;
+      if (relativePath && !(file as File & { relativePath?: string }).relativePath) {
+        Object.defineProperty(file, "relativePath", { configurable: true, value: relativePath });
+      }
+    });
+    importedFilesRef.current = transferred.filter(file => Boolean(getImportedFileCleanup(file)));
     onFileSelect(transfer.files);
   };
 
@@ -72,17 +90,20 @@ export default function ToolUploadArea({
     e.stopPropagation();
     setDragActive?.(false);
     if (!disabled && e.dataTransfer.files.length > 0) {
+      releaseImportedFiles();
       onFileSelect(e.dataTransfer.files);
     }
-  }, [disabled, onFileSelect, setDragActive]);
+  }, [disabled, onFileSelect, releaseImportedFiles, setDragActive]);
 
   const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
+      releaseImportedFiles();
       onFileSelect(e.target.files);
     } else {
+      releaseImportedFiles();
       onFileSelect(null);
     }
-  }, [onFileSelect]);
+  }, [onFileSelect, releaseImportedFiles]);
 
   return (
     <div className="universal-upload">

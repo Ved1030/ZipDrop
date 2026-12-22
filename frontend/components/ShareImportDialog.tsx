@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, Download, Link2, X } from "lucide-react";
 import GoogleDriveIcon from "./GoogleDriveIcon";
 import { MAX_GOOGLE_DRIVE_IMPORT_BYTES } from "@/lib/sharePolicy";
+import { cleanupImportedFiles, registerImportedFileCleanup } from "@/utils/importedFileLifecycle";
 
 type Mode = "url" | "drive";
 type DriveItem = { id: string; name: string; mimeType: string; size?: string };
@@ -199,6 +200,7 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
     pickerScrollPosition.current = { x: window.scrollX, y: window.scrollY };
     focusTarget.current = "dialog";
     setBusy(true); setError(""); setStatus("Connecting to Google Drive…"); setDrivePhase("authorizing");
+    const imported: File[] = [];
     try {
       const { clientId, apiKey: key, projectNumber: appId } = driveConfig;
       const g = window as GoogleWindow;
@@ -229,7 +231,6 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
       focusTarget.current = "dialog";
       setPickerOpen(false);
       setDrivePhase("importing");
-      const imported: File[] = [];
       const visited = new Set<string>();
       async function collect(item: DriveItem, prefix = "", depth = 0) {
         requestController.signal.throwIfAborted();
@@ -274,6 +275,7 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
       setDrivePhase("completed");
       onFiles(imported); onClose();
     } catch (e) {
+      await cleanupImportedFiles(imported);
       if (isAbortError(e)) return;
       picker.current?.dispose();
       picker.current = null;
@@ -402,6 +404,7 @@ async function readDriveResponseToOpfs(response: Response, fileName: string, mim
   let tempName = "";
   let writable: any;
   let closed = false;
+  let handedOff = false;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   let streamStarted = false;
   const cancelReader = () => { void reader?.cancel(signal.reason).catch(() => undefined); };
@@ -450,7 +453,15 @@ async function readDriveResponseToOpfs(response: Response, fileName: string, mim
     const storedFile = await handle.getFile();
     if (storedFile.size !== loadedBytes) throw new Error("The Drive download was incomplete. Please try again.");
     onProgress(loadedBytes, totalBytes || loadedBytes);
-    return new File([storedFile], fileName, { type: mimeType || storedFile.type, lastModified: Date.now() });
+    const importedFile = new File([storedFile], fileName, { type: mimeType || storedFile.type, lastModified: Date.now() });
+    let cleaned = false;
+    registerImportedFileCleanup(importedFile, async () => {
+      if (cleaned) return;
+      cleaned = true;
+      await directory.removeEntry(tempName).catch(() => undefined);
+    });
+    handedOff = true;
+    return importedFile;
   } catch (error) {
     if (!closed && writable) await writable.abort().catch(() => undefined);
     if (isAbortError(error)) throw error;
@@ -463,7 +474,7 @@ async function readDriveResponseToOpfs(response: Response, fileName: string, mim
     throw toDriveStorageError(error, true);
   } finally {
     signal.removeEventListener("abort", cancelReader);
-    if (directory && tempName) await directory.removeEntry(tempName).catch(() => undefined);
+    if (!handedOff && directory && tempName) await directory.removeEntry(tempName).catch(() => undefined);
   }
 }
 

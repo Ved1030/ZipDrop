@@ -6,6 +6,7 @@ import { UploadSources, UploadDropContent } from "./UploadSources";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 import { startP2PSender, type P2PProgress, type P2PReceiverSummary, type P2PState } from "@/utils/p2p";
+import { cleanupImportedFile, cleanupImportedFiles } from "@/utils/importedFileLifecycle";
 
 interface UploadedFile {
   file_name: string;
@@ -122,6 +123,7 @@ function formatRemaining(ms: number) {
 
 export default function FileUpload() {
   const [files, setFiles] = useState<ShareFile[]>([]);
+  const filesRef = useRef<ShareFile[]>([]);
   const [code, setCode] = useState("");
   const [links, setLinks] = useState<UploadedFile[]>([]);
   const [loading, setLoading] = useState(false);
@@ -141,6 +143,7 @@ export default function FileUpload() {
   const folderInputRef = useRef<HTMLInputElement>(null);
   const uploadController = useRef<AbortController | null>(null);
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+  filesRef.current = files;
   const overLimit = totalSize > MAX_SHARE_BYTES;
   const setFolderInputRef = useCallback((node: HTMLInputElement | null) => {
     folderInputRef.current = node;
@@ -150,7 +153,11 @@ export default function FileUpload() {
     input.setAttribute("directory", "");
     input.webkitdirectory = true;
   }, []);
-  useEffect(() => () => { uploadController.current?.abort(); directCancel.current?.(); }, []);
+  useEffect(() => () => {
+    uploadController.current?.abort();
+    directCancel.current?.();
+    void cleanupImportedFiles(filesRef.current);
+  }, []);
   useEffect(() => { setPortalReady(true); }, []);
   useEffect(() => {
     if (!directDialog) return;
@@ -201,7 +208,11 @@ export default function FileUpload() {
     setError("");
   }, []);
 
-  const removeFile = (index: number) => setFiles((prev) => prev.filter((_, i) => i !== index));
+  const removeFile = (index: number) => {
+    const removed = files[index];
+    if (!loading) void cleanupImportedFile(removed);
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
@@ -295,10 +306,9 @@ export default function FileUpload() {
       } catch (error) {
         setError(error instanceof Error ? error.message : "Direct transfer could not be completed.");
         setDirectState("disconnected");
-      } finally {
-        setLoading(false);
       }
-    } catch (err) { setError(err instanceof Error ? err.message : "Direct transfer could not be started."); setDirectState("disconnected"); setLoading(false); }
+    } catch (err) { setError(err instanceof Error ? err.message : "Direct transfer could not be started."); setDirectState("disconnected"); }
+    finally { await cleanupImportedFiles(files); setLoading(false); }
   };
 
   const cancelDirectTransfer = () => { directCancel.current?.(); directCancel.current = null; setCode(""); setDirectState(null); setDirectProgress(null); setDirectReceivers([]); setDirectDialog(false); setLoading(false); };

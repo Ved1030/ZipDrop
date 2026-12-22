@@ -31,6 +31,7 @@ import {
   trackRelatedToolClicked,
   getFileSizeBucket,
 } from "@/utils/analytics";
+import { cleanupImportedFiles } from "@/utils/importedFileLifecycle";
 
 /* Backward compatibility - re-export for existing imports */
 export const trackEvent = (eventName: string) => {
@@ -65,40 +66,44 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
   // for larger standard server uploads. This does not alter the P2P threshold
   // or any WebRTC signalling/transfer path.
   const standardFiles = Array.from(formData.values()).filter((value): value is File => typeof File !== "undefined" && value instanceof File);
-  if (totalSize > 80 * 1024 * 1024) {
-    const result = await uploadStandardChunked(standardFiles, onProgress, signal);
+  try {
+    if (totalSize > 80 * 1024 * 1024) {
+      const result = await uploadStandardChunked(standardFiles, onProgress, signal);
+      trackEvent("file_upload");
+      trackEvent("code_generated");
+      trackFileUploadE2EE(fileCount, totalSize);
+      trackCodeGenerated("share");
+      return result;
+    }
+
+    const result = await new Promise<{ code: string; expiresAt?: string; files?: Array<{ file_name: string; file_url: string; file_size: number }> }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API}/api/upload`);
+      const abort = () => xhr.abort();
+      signal?.addEventListener("abort", abort, { once: true });
+      xhr.onloadend = () => signal?.removeEventListener("abort", abort);
+      xhr.onabort = () => reject(new DOMException("Upload cancelled.", "AbortError"));
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
+      xhr.onload = () => {
+        let data;
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch { data = null; }
+        if (xhr.status >= 200 && xhr.status < 300 && isShareCode(data?.code)) resolve(data);
+        else reject(new Error(sharingErrorMessage(xhr.status, data, "send")));
+      };
+      xhr.onerror = () => reject(new Error(sharingErrorMessage(0, null, "send")));
+      xhr.send(formData);
+    });
+
     trackEvent("file_upload");
     trackEvent("code_generated");
     trackFileUploadE2EE(fileCount, totalSize);
     trackCodeGenerated("share");
     return result;
+  } finally {
+    await cleanupImportedFiles(standardFiles);
   }
-
-  const result = await new Promise<{ code: string; expiresAt?: string; files?: Array<{ file_name: string; file_url: string; file_size: number }> }>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API}/api/upload`);
-    const abort = () => xhr.abort();
-    signal?.addEventListener("abort", abort, { once: true });
-    xhr.onloadend = () => signal?.removeEventListener("abort", abort);
-    xhr.onabort = () => reject(new DOMException("Upload cancelled.", "AbortError"));
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
-    xhr.onload = () => {
-      let data;
-      try {
-        data = JSON.parse(xhr.responseText);
-      } catch { data = null; }
-      if (xhr.status >= 200 && xhr.status < 300 && isShareCode(data?.code)) resolve(data);
-      else reject(new Error(sharingErrorMessage(xhr.status, data, "send")));
-    };
-    xhr.onerror = () => reject(new Error(sharingErrorMessage(0, null, "send")));
-    xhr.send(formData);
-  });
-
-  trackEvent("file_upload");
-  trackEvent("code_generated");
-  trackFileUploadE2EE(fileCount, totalSize);
-  trackCodeGenerated("share");
-  return result;
 };
 
 /* E2EE Upload (Client-side encrypted) */

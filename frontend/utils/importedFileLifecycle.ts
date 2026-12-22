@@ -2,11 +2,14 @@
 
 type Cleanup = () => void | Promise<void>;
 type ImportedFile = File & { __zipdropCleanup?: Cleanup };
+type Refresh = () => Promise<File>;
+const refreshByFile = new WeakMap<File, Refresh>();
 
 const cleanupByFile = new WeakMap<File, Cleanup>();
 const cleanupPromiseByFile = new WeakMap<File, Promise<void>>();
 
-export function registerImportedFileCleanup(file: File, cleanup: Cleanup) {
+export function registerImportedFileCleanup(file: File, cleanup: Cleanup, refresh?: Refresh) {
+  if (refresh) refreshByFile.set(file, refresh);
   cleanupByFile.set(file, cleanup);
   try {
     Object.defineProperty(file, "__zipdropCleanup", { configurable: true, value: cleanup });
@@ -14,6 +17,19 @@ export function registerImportedFileCleanup(file: File, cleanup: Cleanup) {
     // WeakMap registration is sufficient when File objects reject custom properties.
   }
   return file;
+}
+
+export async function refreshImportedFile(file: File): Promise<File> {
+  const refresh = refreshByFile.get(file);
+  if (!refresh) return file;
+  try {
+    const fresh = await refresh();
+    // Small multipart uploads can use an independent copy. Keep large files disk-backed.
+    const content = fresh.size <= 80 * 1024 * 1024 ? await fresh.arrayBuffer() : fresh;
+    return new File([content], file.name, { type: file.type, lastModified: file.lastModified });
+  } catch {
+    throw new Error("The imported file is no longer available. Please import it again.");
+  }
 }
 
 export function getImportedFileCleanup(file: File | undefined | null) {
@@ -25,6 +41,8 @@ export function transferImportedFileCleanup(source: File | undefined | null, tar
   const cleanup = getImportedFileCleanup(source);
   if (!cleanup || !target) return target;
   cleanupByFile.set(target, cleanup);
+  const refresh = source && refreshByFile.get(source);
+  if (refresh) refreshByFile.set(target, refresh);
   try {
     Object.defineProperty(target, "__zipdropCleanup", { configurable: true, value: cleanup });
   } catch {

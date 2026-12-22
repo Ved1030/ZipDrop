@@ -31,7 +31,6 @@ import {
   trackRelatedToolClicked,
   getFileSizeBucket,
 } from "@/utils/analytics";
-import { cleanupImportedFiles } from "@/utils/importedFileLifecycle";
 
 /* Backward compatibility - re-export for existing imports */
 export const trackEvent = (eventName: string) => {
@@ -66,7 +65,7 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
   // for larger standard server uploads. This does not alter the P2P threshold
   // or any WebRTC signalling/transfer path.
   const standardFiles = Array.from(formData.values()).filter((value): value is File => typeof File !== "undefined" && value instanceof File);
-  try {
+  {
     if (totalSize > 80 * 1024 * 1024) {
       const result = await uploadStandardChunked(standardFiles, onProgress, signal);
       trackEvent("file_upload");
@@ -101,8 +100,6 @@ export const uploadFile = async (formData: FormData, onProgress?: (percent: numb
     trackFileUploadE2EE(fileCount, totalSize);
     trackCodeGenerated("share");
     return result;
-  } finally {
-    await cleanupImportedFiles(standardFiles);
   }
 };
 

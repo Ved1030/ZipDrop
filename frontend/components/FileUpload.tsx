@@ -6,7 +6,7 @@ import { UploadSources, UploadDropContent } from "./UploadSources";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 import { startP2PSender, type P2PProgress, type P2PReceiverSummary, type P2PState } from "@/utils/p2p";
-import { cleanupImportedFile, cleanupImportedFiles } from "@/utils/importedFileLifecycle";
+import { cleanupImportedFile, cleanupImportedFiles, refreshImportedFile } from "@/utils/importedFileLifecycle";
 
 interface UploadedFile {
   file_name: string;
@@ -266,7 +266,10 @@ export default function FileUpload() {
     setLoading(true); setError(""); setProgress(0); setCode(""); setLinks([]); setExpiresAt(null);
     try {
       const formData = new FormData();
-      files.forEach((file) => formData.append("files", file, file.relativePath));
+      for (const file of files) {
+        controller.signal.throwIfAborted();
+        formData.append("files", await refreshImportedFile(file), file.relativePath);
+      }
       const data = await uploadFile(formData, setProgress, controller.signal);
       setCode(data.code);
       setLinks(data.files || []);
@@ -308,7 +311,7 @@ export default function FileUpload() {
         setDirectState("disconnected");
       }
     } catch (err) { setError(err instanceof Error ? err.message : "Direct transfer could not be started."); setDirectState("disconnected"); }
-    finally { await cleanupImportedFiles(files); setLoading(false); }
+    finally { setLoading(false); }
   };
 
   const cancelDirectTransfer = () => { directCancel.current?.(); directCancel.current = null; setCode(""); setDirectState(null); setDirectProgress(null); setDirectReceivers([]); setDirectDialog(false); setLoading(false); };

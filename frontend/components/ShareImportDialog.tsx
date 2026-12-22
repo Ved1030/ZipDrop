@@ -459,7 +459,7 @@ async function readDriveResponseToOpfs(response: Response, fileName: string, mim
       if (cleaned) return;
       cleaned = true;
       await directory.removeEntry(tempName).catch(() => undefined);
-    });
+    }, () => handle.getFile());
     handedOff = true;
     return importedFile;
   } catch (error) {

@@ -6,7 +6,7 @@ import {AppWindow, AudioLines, CalendarDays, Check, Contact, Copy, Download, Eye
 import {defaultQrSettings,generateQr,QR_LIMIT,type QrInput,type QrSettings,type UrlMode} from "@/lib/utility/qr";
 import {MAX_SHARE_BYTES} from "@/lib/sharePolicy";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
-import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
+import { ToolSettingsSidebar, ToolWorkspaceAction, ToolWorkspaceTarget, ToolWorkspaceInformation } from "@/components/tool/ToolWorkspaceFrame";
 import {downloadBlob} from "./files";
 import {styles,Toggle} from "./UtilityWorkspace";
 import ui from "./qrWorkspace.module.css";
@@ -300,10 +300,9 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
   const contentFields=fields[mode] ?? [["url","URL","url"]];
   const primaryPatterns=["square","rounded","dots","extra-rounded"] as const;
   return <>
-    <UnifiedToolHeader backHref="/utility-tools" backLabel="Utility Tools" icon={<QrCode size={22} aria-hidden="true"/>} title={title} description={description}/>
-    <div className={ui.workspace}>
-      <section className={`zd-tool-card ${ui.panel}`} aria-labelledby="qr-workspace">
-        <header className={ui.identity}>
+    <div className={`${ui.workspace} zw-flow`}>
+      <section className={`zd-tool-card ${ui.panel} zw-primary`} aria-labelledby="qr-workspace">
+        <header className={`${ui.identity} zw-qr-identity`}>
           <span className={ui.brandIcon}><QrCode size={24} aria-hidden="true"/></span>
           <div><h2 style={{fontSize:"1.25rem",fontWeight:750,lineHeight:1.2}}>{title}</h2><p>{description}</p></div>
         </header>
@@ -356,14 +355,14 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
       {error&&<p role="alert" className={styles.error}>{error}</p>}
       </section>
 
-      </section>
-      <aside className={`zd-tool-card ${ui.panel}`} aria-labelledby="qr-design">
+      <ToolWorkspaceTarget/></section>
+      <ToolSettingsSidebar className={`zd-tool-card ${ui.panel}`} title="QR Settings">
         <h2 id="qr-design" className={ui.panelTitle}><SlidersHorizontal size={18} aria-hidden="true" />Customize &amp; Generate</h2>
         <div className={ui.switcher} role="group" aria-label="QR workspace view">
           <button type="button" aria-pressed={view==="customize"} onClick={()=>selectView("customize")}><SlidersHorizontal size={15} aria-hidden="true"/> Customize</button>
           <button type="button" aria-pressed={view==="preview"} onClick={()=>selectView("preview")}><Eye size={15} aria-hidden="true"/> Preview</button>
         </div>
-        <div className={ui.designGrid} data-view={view}>
+        <div className={`${ui.designGrid} zw-qr-design`} data-view={view}>
           <section className={ui.controls} ref={controlsRef} tabIndex={-1} aria-label="Design controls">
             <fieldset className={ui.control}><legend>QR Color</legend>
               <div className={ui.swatches}>
@@ -418,7 +417,7 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
               <Toggle label="Transparent background" checked={design.transparent} onChange={value=>customize("transparent",value)}/>
             </details>
           </section>
-          <section className={ui.output} ref={outputRef} tabIndex={-1} aria-label="QR code preview">
+          <ToolWorkspaceAction><section className={ui.output} ref={outputRef} tabIndex={-1} aria-label="QR code preview">
             <div className={ui.preview}>
               {preview?<Image unoptimized src={preview} alt="Generated QR code" width={design.size} height={design.size}/>:<div><QrCode size={38} aria-hidden="true"/><p>{populated&&!error?"Generating preview…":"Your QR code will appear here."}</p></div>}
             </div>
@@ -435,13 +434,13 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
             </div>
             {notice&&<p role="status">{notice}</p>}
             {warnings.map(warning=><p className={ui.warning} key={warning}>{warning}</p>)}
-          </section>
+          </section></ToolWorkspaceAction>
         </div>
-      </aside>
+      </ToolSettingsSidebar>
     </div>
-    <section className="zd-tool-info-row" aria-label="Tool information">
+    <ToolWorkspaceInformation>
       <ToolInfoBlock title="How it works" items={["Use a dark foreground and a light background.","Keep a four-module quiet margin.","Use high error correction when adding a logo."]} variant="notes"/>
       <ToolInfoBlock title="Privacy & Security" items={["Text and URL QR codes are generated in your browser.","File QR codes upload the selected file for sharing until its access expires.","Reset clears the current selection; it does not cancel an existing share."]} variant="privacy"/>
-    </section>
+    </ToolWorkspaceInformation>
   </>;
 }

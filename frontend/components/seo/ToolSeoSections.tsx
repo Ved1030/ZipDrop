@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Archive,
   ArrowLeftRight,
@@ -7,17 +7,20 @@ import {
   BookOpen,
   CircleHelp,
   Download,
-  Eye,
+  CircleCheck,
+  ClipboardList,
   FileInput,
   FileOutput,
   FileText,
+  FileUp,
+  GripVertical,
   Image as ImageIcon,
   Lightbulb,
   ListChecks,
   Settings2,
+  SlidersHorizontal,
   ShieldCheck,
   Type,
-  Upload,
   Wrench,
 } from "lucide-react";
 import { FAQAccordion } from "@/components/FAQ";
@@ -80,8 +83,41 @@ function linkIcon(href: string) {
   return FileText;
 }
 
-function stepIcon(index: number) {
-  return [Upload, Settings2, Eye, Download][index % 4];
+function stepPresentation(step: string) {
+  const text = step.trim();
+  const subject = text.match(/\b(PDF|DOCX|Word|Excel|PNG|JPG|WEBP|SVG|CSV|ZIP|QR|text|files?)\b/i)?.[0];
+  if (/^(drag|reorder|arrange)\b/i.test(text)) {
+    return /file|row|order|page/i.test(text)
+      ? { title: "Arrange Files", Icon: GripVertical }
+      : { title: "Adjust Controls", Icon: SlidersHorizontal };
+  }
+  const action = text.match(/^(?:choose|click|press|select)\s+(?:the\s+)?(merge|convert|compress|split|extract|generate|download)\b/i)?.[1];
+  if (action) {
+    const title = action[0].toUpperCase() + action.slice(1).toLowerCase();
+    return { title: /download/i.test(text) && action.toLowerCase() !== "download" ? `${title} & Download` : title, Icon: CircleCheck };
+  }
+  if (/^(upload|add|open|paste|enter|type|select a file|choose a file)\b/i.test(text)) {
+    const input = subject ? (subject.toLowerCase() === "text" ? "Text" : subject) : "Input";
+    return { title: /^(paste|enter|type)/i.test(text) ? `Enter ${input}` : `${/^upload/i.test(text) ? "Upload" : "Add"} ${input}`, Icon: FileUp };
+  }
+  if (/^(download|save|export)\b/i.test(text)) return { title: "Download Result", Icon: Download };
+  if (/^(convert|compress|merge|split|extract|rotate|delete|protect|unlock|generate|create|process|run)\b/i.test(text)) {
+    const verb = text.match(/^\w+/)?.[0] ?? "Process";
+    return { title: `${verb[0].toUpperCase()}${verb.slice(1).toLowerCase()} & ${/download/i.test(text) ? "Download" : "Review"}`, Icon: CircleCheck };
+  }
+  if (/^(choose|select|set|adjust|configure|enable|use|specify)\b/i.test(text)) {
+    return { title: "Configure Settings", Icon: SlidersHorizontal };
+  }
+  if (/^(review|check|inspect|preview|verify|copy)\b/i.test(text)) {
+    return { title: "Review Result", Icon: ClipboardList };
+  }
+  return { title: text.split(/[.!?;,]/)[0].split(/\s+/).slice(0, 4).join(" "), Icon: Settings2 };
+}
+
+// Keep every instruction visible while presenting the workflow in three stages.
+function instructionGroups(steps: readonly string[]) {
+  if (steps.length <= 3) return steps.map(step => [step]);
+  return [[steps[0]], steps.slice(1, -1), [steps[steps.length - 1]]];
 }
 
 export default function ToolSeoSections({
@@ -106,8 +142,7 @@ export default function ToolSeoSections({
   const relatedLinks = links.map(getLink);
   const featuredRelatedLinks = relatedLinks.slice(0, 3);
   const additionalRelatedLinks = relatedLinks.slice(3);
-  const stepColumns = Math.max(1, steps.length);
-  const tabletStepColumns = Math.min(stepColumns, 2);
+  const groups = instructionGroups(steps);
 
   return (
     <div className={styles.section}>
@@ -119,20 +154,18 @@ export default function ToolSeoSections({
         {intro ? <p className={styles.stepText} style={{ margin: "0 0 14px" }}>{intro}</p> : null}
         <ol
           className={styles.steps}
-          style={{
-            "--step-columns": stepColumns,
-            "--step-columns-tablet": tabletStepColumns,
-          } as CSSProperties}
+          data-tool-steps
         >
-          {steps.map((step, index) => {
-            const Icon = stepIcon(index);
+          {groups.map((group, index) => {
+            const { title, Icon } = stepPresentation(group[0]);
             return (
-              <li key={step} className={styles.step}>
+              <li key={group[0]} className={styles.step} data-tone={index}>
                 <div className={styles.stepTop}>
-                  <span className={styles.stepNumber}>{index + 1}</span>
-                  <Icon className={styles.stepIcon} size={18} aria-hidden="true" />
+                  <span className={styles.stepIcon}><Icon size={25} strokeWidth={1.8} aria-hidden="true" /></span>
+                  <span className={styles.stepNumber}>Step {String(index + 1).padStart(2, "0")}</span>
                 </div>
-                <p className={styles.stepText}>{step}</p>
+                <h3 className={styles.stepTitle}>{title}</h3>
+                {group.map((step, part) => <p key={part} className={styles.stepText}>{step}</p>)}
               </li>
             );
           })}

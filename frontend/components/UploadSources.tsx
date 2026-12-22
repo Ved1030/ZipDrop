@@ -13,10 +13,11 @@ export function UploadSources({ onFiles, onFolder, onImport, disabled = false, d
   return <>
     <div className="upload-sources">
       <button type="button" disabled={disabled} onClick={onFiles}><File size={16}/>Files</button>
-      {onFolder && <button type="button" disabled={disabled} onClick={onFolder}><Folder size={16}/>Folder</button>}
+      {onFolder && <button type="button" className="upload-source-folder" disabled={disabled} onClick={onFolder}><Folder size={16}/>Folder</button>}
       {drive && <button type="button" disabled={disabled} onClick={() => setMode("drive")}><DriveIcon/>Google Drive</button>}
       {url && <button type="button" disabled={disabled} onClick={() => setMode("url")}><Link2 size={16}/>From URL</button>}
     </div>
+    {onFolder && <button type="button" className="zw-folder-link" disabled={disabled} onClick={onFolder}><Folder size={15}/>Choose folder</button>}
     {mode && <ShareImportDialog mode={mode} onClose={() => setMode(null)} onFiles={onImport} multiple={multiple} folders={folders}/>}
   </>;
 }

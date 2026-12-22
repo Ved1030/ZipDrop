@@ -8,6 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteSeoAutoContent from "@/components/seo/DeferredSiteSeoAutoContent";
 import AutoProcessedFileShareCta from "@/components/seo/ProcessedFileShareCta";
 import InternalTrafficMarker from "@/components/analytics/InternalTrafficMarker";
+import ToolPageHost from "@/components/tool/ToolPageHost";
 import {
   AUTHORS,
   BRAND_DESCRIPTION,
@@ -255,9 +256,11 @@ export default function RootLayout({
             crossOrigin="anonymous"
           />
         )}
-        {children}
-        <SiteSeoAutoContent />
-        <AutoProcessedFileShareCta />
+        <ToolPageHost>
+          {children}
+          <SiteSeoAutoContent />
+          <AutoProcessedFileShareCta />
+        </ToolPageHost>
         <SiteFooter />
         {process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE !== "1" && (
           <>

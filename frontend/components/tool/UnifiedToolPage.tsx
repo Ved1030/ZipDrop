@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import AddToHomeScreenTip from "@/components/AddToHomeScreenTip";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
+import { ToolWorkspaceFrame, ToolSettingsSidebar, ToolWorkspaceInformation } from "./ToolWorkspaceFrame";
 
 interface UnifiedToolPageProps {
   header: ReactNode;
@@ -62,19 +63,20 @@ export default function UnifiedToolPage({
   return (
     <main className={`zd-tool-shell${toolClass}${className ? ` ${className}` : ""}`}>
       <div className="zd-tool-container">
+        <ToolWorkspaceFrame hasSettings={hasControls}>
         {header}
 
-        <div className={`zd-tool-workspace${result ? " zd-tool-workspace--with-result" : ""}${workspaceAfter ? " zd-tool-workspace--with-after" : ""}${hasControls ? " zd-tool-workspace--settings" : " zd-tool-workspace--single"}`}>
+        <div className={`zd-tool-workspace zw-flow${result ? " zd-tool-workspace--with-result" : ""}${workspaceAfter ? " zd-tool-workspace--with-after" : ""}${hasControls ? " zd-tool-workspace--settings" : " zd-tool-workspace--single"}`}>
           {hasControls ? <>
-            <section className="zd-tool-card zd-tool-upload-card" aria-label="File workspace">
+            <section className="zd-tool-card zd-tool-upload-card zw-primary" aria-label="File workspace">
               {upload}
             </section>
-            <aside className="zd-tool-card zd-tool-control-card" aria-label="Tool controls">
-              <div className="zd-tool-settings">{controls}</div>
+            <aside className="zd-tool-card zd-tool-control-card zw-controls-wrap" aria-label="Tool controls">
+              <ToolSettingsSidebar><div className="zd-tool-settings">{controls}</div></ToolSettingsSidebar>
               <div className="zd-tool-action">{action}</div>
             </aside>
           </> : (
-            <section className="zd-tool-card zd-tool-upload-card zd-tool-upload-card--single" aria-label="File workspace">
+            <section className="zd-tool-card zd-tool-upload-card zd-tool-upload-card--single zw-primary" aria-label="File workspace">
               {upload}
               <div className="zd-tool-action">{action}</div>
             </section>
@@ -88,11 +90,12 @@ export default function UnifiedToolPage({
             </div>
           )}
         </div>
+        </ToolWorkspaceFrame>
 
-        <section className="zd-tool-info-row" aria-label="Tool information">
+        <ToolWorkspaceInformation>
           <div className="zd-tool-info-panel">{defaultInstructions}</div>
           <div className="zd-tool-info-panel">{defaultPrivacy}</div>
-        </section>
+        </ToolWorkspaceInformation>
 
         {toolId && <RecommendedTools toolId={toolId} />}
         <AddToHomeScreenTip />

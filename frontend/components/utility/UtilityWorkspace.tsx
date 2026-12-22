@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Settings2 } from "lucide-react";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 import styles from "../text/text.module.css";
+import { ToolSettingsSidebar, ToolWorkspaceTarget, ToolWorkspaceInformation } from "@/components/tool/ToolWorkspaceFrame";
 
 export { styles };
 
@@ -19,17 +20,17 @@ export function UtilityWorkspace({ tip, settings, children, result, className }:
   className?: string;
 }) {
   return <>
-  <div className={`${styles.workspace}${className ? ` ${className}` : ""}`}>
-    <section className={`zd-tool-card ${styles.workCard}`}>{children}</section>
-    <aside className={`zd-tool-card ${styles.settings}`} aria-label="Tool settings">
+  <div className={`${styles.workspace} zw-flow${className ? ` ${className}` : ""}`}>
+    <section className={`zd-tool-card ${styles.workCard} zw-primary`}>{children}<ToolWorkspaceTarget/></section>
+    <ToolSettingsSidebar className={`zd-tool-card ${styles.settings}`} title="Tool Settings">
       {settings}
-    </aside>
+    </ToolSettingsSidebar>
     {result ? <section className={`zd-tool-card ${styles.fullResult}`} aria-label="Results">{result}</section> : null}
   </div>
-  <section className="zd-tool-info-row" aria-label="Tool information">
+  <ToolWorkspaceInformation>
     <ToolInfoBlock title="How it works" items={[tip]} variant="notes" />
     <ToolInfoBlock title="Privacy & Security" items={["Processing runs in your browser. Your input and results stay on this device."]} variant="privacy" />
-  </section>
+  </ToolWorkspaceInformation>
   </>;
 }
 
@@ -52,7 +53,7 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 }
 
 export function Statistics({entries}: {entries: [string, number | string][]}) {
-  return <div className={styles.stats}>
+  return <div className={`${styles.stats} zw-metrics`}>
     {entries.map(([label, value]) => <div key={label}><strong>{value.toLocaleString()}</strong><span>{label}</span></div>)}
   </div>;
 }

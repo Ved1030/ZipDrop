@@ -1,4 +1,5 @@
 "use client";
+import { ToolWorkspaceAction } from "@/components/tool/ToolWorkspaceFrame";
 
 import { useRef, useState } from "react";
 import { defaultPasswordOptions, generatePassphrases, generatePasswords } from "@/lib/utility/password";
@@ -81,7 +82,7 @@ export default function PasswordWorkspace({tip}: {tip: string}) {
         {[1, 2, 3, 5, 10].map(count => <option key={count} value={count}>{count}</option>)}
       </select>
     </label>
-    <div className={styles.toolbar}><button className={`btn-cyan ${styles.primary}`} type="button" onClick={() => void generate()}>Generate</button></div>
+    <ToolWorkspaceAction>    <div className={styles.toolbar}><button className={`btn-cyan ${styles.primary}`} type="button" onClick={() => void generate()}>Generate</button></div></ToolWorkspaceAction>
     {error && <p role="alert" className={styles.error}>{error}</p>}
   </>} className={extra.utilityWorkspace}>
     <h2>{phrase ? "Your passphrase" : "Your password"}</h2>

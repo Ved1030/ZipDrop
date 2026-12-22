@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import ZipDropLogo from "./brand/ZipDropLogo";
+import { createPortal } from "react-dom";
+import { useToolPageHost } from "./tool/ToolPageHost";
 import { MegaMenu, ToolsDropdownButton } from "./navbar/MegaMenu";
 import MobileNavDrawer from "./navbar/MobileNavDrawer";
 import {
@@ -17,6 +19,7 @@ import {
 } from "./navbar/navigation";
 
 export default function Navbar() {
+  const toolHost = useToolPageHost();
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
@@ -60,7 +63,7 @@ export default function Navbar() {
 
   const StartIcon = GET_STARTED_NAV_ITEM.icon;
 
-  return (
+  const header = (
     <header className="zd-site-header">
       <nav className="zd-main-nav" aria-label="Main navigation">
         <Link href="/" className="zd-nav-logo" aria-label="ZipDrop home">
@@ -140,4 +143,6 @@ export default function Navbar() {
       <MobileNavDrawer open={isMobileMenuOpen} onClose={closeMobileMenu} />
     </header>
   );
+  return toolHost?.active && toolHost.desktop && toolHost.navbar
+    ? createPortal(header, toolHost.navbar) : header;
 }

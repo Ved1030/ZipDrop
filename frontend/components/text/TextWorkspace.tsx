@@ -8,6 +8,7 @@ import { defaults, type DiffRow, type Options, type Result } from "../../lib/tex
 import { inlineEdits } from "../../lib/text/compare";
 import { fields, type Field } from "./settings";
 import { essentials, modes, relevant } from "./workspaceModes";
+import { ToolSettingsSidebar, ToolWorkspaceAction, ToolWorkspaceTarget, ToolWorkspaceInformation } from "@/components/tool/ToolWorkspaceFrame";
 import ToolInfoBlock from "@/components/tool/ToolInfoBlock";
 import styles from "./text.module.css";
 
@@ -256,7 +257,7 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
       ["Words", "Characters", "Sentences", "Paragraphs", "Reading minutes", "Speaking minutes"].includes(name))
     : stats.slice(0,3);
   const secondaryStats = stats.filter(([name]) => !primaryStats.some(([primary]) => primary === name));
-  const statCards = (entries: typeof stats) => <div className={styles.stats}>{entries.map(([name,value]) =>
+  const statCards = (entries: typeof stats) => <div className={`${styles.stats} zw-metrics`}>{entries.map(([name,value]) =>
     <div key={name}><span className={styles.statIcon}>{metricIcon(name)}</span><strong>{value}</strong><span>{name}</span></div>)}</div>;
   const resultContent = <>
     <h2 className={styles.resultHeading}><BarChart3 size={18} aria-hidden="true" />{compare ? "Differences" : "Result"}</h2>
@@ -286,16 +287,17 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
     {outputTools}
   </>;
   return <>
-  <div className={`${styles.workspace} ${styles.textWorkspace}`}>
-    <section className={`zd-tool-card ${styles.workCard}`}>
+  <div className={`${styles.workspace} ${styles.textWorkspace} zw-flow`}>
+    <section className={`zd-tool-card ${styles.workCard} zw-primary`}>
       <div className={compare ? styles.compareInputs : styles.single}>{input(0,compare ? "Original" : "Input Text")}{compare && input(1,"Changed")}</div>
       {compare && <div className={styles.toolbar}>
         <button type="button" className={button} onClick={()=>{edit(modified,0);edit(text,1);}}><ArrowLeftRight size={15} aria-hidden="true" />Swap inputs</button>
         <button type="button" className={button} onClick={()=>{edit("",0);edit("",1);}}><Eraser size={15} aria-hidden="true" />Clear both</button>
       </div>}
+      <ToolWorkspaceTarget/>
       {!counting && <section className={`${styles.result}${!compare ? ` ${styles.editableResult}` : ""}`} aria-label="Results">{resultContent}</section>}
     </section>
-    <aside className={`zd-tool-card ${styles.settings}`} aria-label="Tool settings">
+    <ToolSettingsSidebar className={`zd-tool-card ${styles.settings}`} title="Text Options">
       {mode && <fieldset className={styles.modeGroup}>
         <legend>Mode</legend>
         {mode.cards.map(([value,title,description]) => <label key={value} className={styles.modeCard}>
@@ -334,7 +336,7 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
         <button className={button} type="button" onClick={()=>{setOptions({...baseOptions.current});setLayout("side");}}><Eraser size={15} aria-hidden="true" />Reset settings</button>
       </details>
       <p>Up to {formatSize(limit.bytes)}{compare ? " per side" : ""}. {size.large ? "Large input. Select Run to process." : "Updates as you type."}</p>
-      <div className={styles.toolbar}>
+      <ToolWorkspaceAction><div className={styles.toolbar}>
         <button type="button" className={`btn-cyan ${styles.primary}`}
           onClick={()=> counting && !size.large ? void copy() : search ? run("all") : run()}
           disabled={busy || size.largest>limit.bytes || (counting && !size.large && !result)
@@ -354,16 +356,16 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
         <button type="button" className={button} disabled={!history.length || busy} onClick={()=>{
           setResult(history.at(-1));setHistory(history.slice(0,-1));
         }}>Undo</button>
-      </div>}
+      </div>}</ToolWorkspaceAction>
       <p className={styles.status} aria-live="polite">{busy ? "Processing…" : notice}</p>
       {error && <p role="alert" className={styles.error}>{error}</p>}
-    </aside>
+    </ToolSettingsSidebar>
   </div>
   {counting && <section className={`zd-tool-card ${styles.countResults}`} aria-label="Live statistics">{resultContent}</section>}
-  <section className="zd-tool-info-row" aria-label="Tool information">
+  <ToolWorkspaceInformation>
     <ToolInfoBlock title="How it works" items={[tool.tip]} variant="notes" />
     <ToolInfoBlock title="Privacy & Security" items={["Text is processed locally in your browser.", "Your text is never uploaded to ZipDrop servers.", "No server-side text storage is required."]} variant="privacy" />
-  </section>
+  </ToolWorkspaceInformation>
   </>;
 }
 

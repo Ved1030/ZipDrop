@@ -7,6 +7,7 @@ import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import TextUtilityToolInformation from "@/components/seo/TextUtilityToolInformation";
 import CodecWorkspace from "@/components/utility/CodecWorkspace";
 import PasswordWorkspace from "@/components/utility/PasswordWorkspace";
+import { ToolWorkspaceFrame } from "@/components/tool/ToolWorkspaceFrame";
 import { getRegisteredTool } from "@/config/toolRegistry";
 import { utilityRecommendations, utilityRoot, utilityTools } from "@/config/utilityTools";
 import { toolMetadata } from "@/lib/seo";
@@ -55,13 +56,13 @@ export default async function UtilityToolPage({params}: Props) {
     return related ? [{href:related.href,label:related.name}] : [];
   });
   return <><Navbar /><main className="zd-tool-shell"><div className="zd-tool-container">
-    {id !== "qr-generator" && <UnifiedToolHeader backHref={utilityRoot} backLabel="Utility Tools" icon={<Icon size={22} />}
-      title={title} description={description} relatedLinks={[...relatedLinks, {href:utilityRoot,label:"All utility tools"}]} />}
+    <ToolWorkspaceFrame><UnifiedToolHeader backHref={utilityRoot} backLabel="Utility Tools" icon={<Icon size={22} />}
+      title={title} description={description} relatedLinks={[...relatedLinks, {href:utilityRoot,label:"All utility tools"}]} />
     {id === "password-generator" ? <PasswordWorkspace tip={tip} />
       : id === "qr-generator" ? <QrWorkspace title={title} description={description} />
       : id === "file-hash" || id === "file-type-detector" || id === "metadata-viewer"
         ? <FileWorkspace id={id==="file-type-detector"?"file-type":id==="metadata-viewer"?"metadata":id} tip={tip} />
-        : <CodecWorkspace id={id} tip={tip} />}
+        : <CodecWorkspace id={id} tip={tip} />}</ToolWorkspaceFrame>
     <RecommendedTools toolId={id} limit={8} />
     <TextUtilityToolInformation path={utilityTools.find(tool=>tool.id===id)!.href} />
   </div></main></>;

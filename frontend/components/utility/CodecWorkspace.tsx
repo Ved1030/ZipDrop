@@ -1,4 +1,5 @@
 "use client";
+import { ToolWorkspaceAction } from "@/components/tool/ToolWorkspaceFrame";
 
 import { useEffect, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
@@ -174,10 +175,10 @@ export default function CodecWorkspace({id, tip}: {id: CodecId; tip: string}) {
       </details>
     </>}
     <p>Input limit {limit.toLocaleString()} bytes.</p>
-    <div className={styles.toolbar}>
+    <ToolWorkspaceAction>    <div className={styles.toolbar}>
       <button type="button" className={`btn-cyan ${styles.primary}`} disabled={busy || (!activeInput && !activeFile)}
         onClick={() => {invalidate(); setRun(value => value + 1);}}>{action}</button>
-    </div>
+    </div></ToolWorkspaceAction>
     <p role="status" className={styles.status}>{busy ? "Processing…" : notice}</p>
     {error && <p role="alert" className={styles.error}>{error}</p>}
   </>;

@@ -5,6 +5,7 @@ import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import TextUtilityToolInformation from "@/components/seo/TextUtilityToolInformation";
 import TextWorkspace from "@/components/text/TextWorkspace";
+import { ToolWorkspaceFrame } from "@/components/tool/ToolWorkspaceFrame";
 import { textRoot, textTools } from "@/config/textTools";
 import { toolMetadata } from "@/lib/seo";
 import { getTextUtilityContent } from "@/data/textUtilityToolContent";
@@ -52,10 +53,10 @@ export default async function TextToolPage({params}:Props) {
   const related = textTools.filter((entry)=>tool.recommendedTools.slice(0,3).some((id)=>id===entry.id));
   const Icon = tool.category==="Text Analysis" ? Hash : tool.category==="Text Formatting" ? Type : Search;
   return <><Navbar/><main className="zd-tool-shell"><div className="zd-tool-container">
-    <UnifiedToolHeader backHref={textRoot} backLabel="Text Tools" icon={<Icon size={22}/>} title={tool.title}
+    <ToolWorkspaceFrame><UnifiedToolHeader backHref={textRoot} backLabel="Text Tools" icon={<Icon size={22}/>} title={tool.title}
       description={tool.description} relatedLinks={[...related.slice(0,2).map((item)=>({href:item.href,label:item.title})),
         {href:textRoot,label:"All text tools"}]}/>
-    <TextWorkspace key={tool.id} tool={tool} />
+    <TextWorkspace key={tool.id} tool={tool} /></ToolWorkspaceFrame>
     <RecommendedTools toolId={tool.id}/>
     <TextUtilityToolInformation path={tool.href}/>
   </div></main></>;

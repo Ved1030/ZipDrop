@@ -3,6 +3,7 @@
 import {useState} from "react";
 import {ArrowRight,FileCog,FileType,FileUp,Hash} from "lucide-react";
 import ToolUploadArea from "@/components/tool/ToolUploadArea";
+import { ToolWorkspaceAction } from "@/components/tool/ToolWorkspaceFrame";
 import {HASH_LIMIT,hashAlgorithms,type HashAlgorithm} from "@/lib/utility/hashing";
 import {METADATA_LIMIT} from "@/lib/utility/metadata";
 import type {UtilityResult} from "@/lib/utility/jobs";
@@ -100,10 +101,10 @@ export default function FileWorkspace({id,tip}:{id:FileUtility;tip:string}){
       <Toggle label="Highlight potentially sensitive fields" checked={highlight} onChange={setHighlight}/>
       <Toggle label="Show raw field names" checked={raw} onChange={setRaw}/>
     </>}
-    <div className={`${styles.toolbar}${hash?` ${extra.hashToolbar}`:""}`}><button type="button" className={`btn-cyan ${styles.primary}${hash?` ${extra.hashProcessButton}`:""}`}
+    <ToolWorkspaceAction>    <div className={`${styles.toolbar}${hash?` ${extra.hashToolbar}`:""}`}><button type="button" className={`btn-cyan ${styles.primary}${hash?` ${extra.hashProcessButton}`:""}`}
       disabled={!file||job.busy||(hash&&!algorithms.length)} onClick={process}>{action}</button>
       {job.busy&&<button type="button" className={button} onClick={()=>{job.reset();setNotice("Processing cancelled.");}}>Cancel</button>}
-    </div>
+    </div></ToolWorkspaceAction>
     {job.busy&&hash&&file&&file.size>0&&<progress max={file.size} value={job.progress} aria-label="Hash progress"/>}
     <p role="status" className={styles.status}>{job.busy
       ? hash&&file?.size ? `Processing… ${Math.floor(job.progress/file.size*100)}%`:"Processing…"

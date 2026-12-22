@@ -125,32 +125,14 @@ function Hero() {
       <nav
         className="zd-hero-links"
         aria-label="Popular ZipDrop tools"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: "8px 18px",
-          maxWidth: "560px",
-          marginTop: "2px",
-        }}
       >
         {[
-          { href: "/conversion", label: "File converter" },
+          { href: "/conversion", label: "File Converter" },
           { href: "/conversion/pdf-to-word", label: "PDF to Word" },
           { href: "/compression/pdf", label: "Compress PDF" },
-          { href: "/image-tools/background-remover", label: "Background remover" },
+          { href: "/editor", label: "File Editor" },
         ].map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            style={{
-              color: "var(--primary-teal)",
-              fontSize: "13px",
-              fontWeight: 600,
-              textDecoration: "underline",
-              textUnderlineOffset: "3px",
-            }}
-          >
+          <Link key={link.href} href={link.href}>
             {link.label}
           </Link>
         ))}

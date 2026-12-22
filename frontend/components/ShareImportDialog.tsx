@@ -86,6 +86,33 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
     if (mode !== "drive" || pickerOpen || !pickerScrollPosition.current) return;
     restorePageContext(focusTarget.current);
   }, [mode, pickerOpen, restorePageContext]);
+  useLayoutEffect(() => {
+    if (!pickerOpen) return;
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    body.classList.add("zipdrop-picker-open");
+    body.style.overflow = "hidden";
+    const viewport = window.visualViewport;
+    const update = () => {
+      const root = document.documentElement.style;
+      root.setProperty("--picker-vw", `${viewport?.width ?? window.innerWidth}px`);
+      root.setProperty("--picker-vh", `${viewport?.height ?? window.innerHeight}px`);
+      root.setProperty("--picker-vx", `${viewport?.offsetLeft ?? 0}px`);
+      root.setProperty("--picker-vy", `${viewport?.offsetTop ?? 0}px`);
+    };
+    update();
+    window.addEventListener("resize", update);
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      body.classList.remove("zipdrop-picker-open");
+      body.style.overflow = previousOverflow;
+      for (const key of ["--picker-vw", "--picker-vh", "--picker-vx", "--picker-vy"]) document.documentElement.style.removeProperty(key);
+    };
+  }, [pickerOpen]);
   const loadDriveConfig = useCallback(() => {
     const previous = configRequest.current;
     if (previous && !previous.controller.signal.aborted) return;
@@ -222,7 +249,8 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
         const viewport = window.visualViewport;
         const width = Math.max(1, Math.floor((viewport?.width ?? window.innerWidth) - 24));
         const height = Math.max(1, Math.floor((viewport?.height ?? window.innerHeight) - 24));
-        picker.current = builder.setOrigin(window.location.origin).setSize(Math.min(width, 1050), Math.min(height, 700)).setCallback((r: any) => { if (r.action === p.Action.PICKED) resolve(r.docs.map((d: any) => ({id:d.id,name:d.name,mimeType:d.mimeType}))); else if (r.action === p.Action.CANCEL) reject(new Error("Selection cancelled.")); }).build();
+        // Google documents a preferred size range of 566×350 to 1051×650.
+        picker.current = builder.setOrigin(window.location.origin).setSize(Math.max(566, Math.min(width, 1051)), Math.max(350, Math.min(height, 650))).setCallback((r: any) => { if (r.action === p.Action.PICKED) resolve(r.docs.map((d: any) => ({id:d.id,name:d.name,mimeType:d.mimeType}))); else if (r.action === p.Action.CANCEL) reject(new Error("Selection cancelled.")); }).build();
         setDrivePhase("picker");
         setPickerOpen(true);
         requestAnimationFrame(() => picker.current?.setVisible(true));
@@ -311,6 +339,7 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
         <button type="button" className="share-import-close" onClick={cancel} aria-label="Close import dialog"><X size={18} /></button>
       </div>
       <p className="share-import-description">{isUrl ? "Enter a direct download link to import a file." : "Choose files or folders using Google Drive."}</p>
+      {!isUrl && <p className="share-import-mobile-help">If the file list does not appear, try landscape orientation or open ZipDrop in your device’s browser.</p>}
       {isUrl && <div className="share-import-field">
         <label htmlFor="share-import-url">File URL</label>
         <div className="share-import-url-wrap"><Link2 className="share-import-url-icon" size={17} aria-hidden="true" /><input id="share-import-url" className="share-import-url" aria-label="File URL" type="url" value={url} onChange={e => { setUrl(e.target.value); if (error) setError(""); }} placeholder="https://example.com/file.pdf" disabled={busy} /></div>

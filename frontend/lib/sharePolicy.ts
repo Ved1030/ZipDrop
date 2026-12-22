@@ -1,4 +1,5 @@
 export const MAX_SHARE_BYTES = 1_000_000_000;
+export const MAX_GOOGLE_DRIVE_IMPORT_BYTES = 1_000_000_000;
 export const SHARE_CODE_MESSAGE = "Enter the four-character code to receive files.";
 
 export function isShareCode(value: unknown): value is string {

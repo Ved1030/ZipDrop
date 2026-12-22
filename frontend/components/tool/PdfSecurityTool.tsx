@@ -10,6 +10,7 @@ import ToolInfoBlock from "./ToolInfoBlock";
 import ToolActionButton from "./ToolActionButton";
 import { downloadBlob } from "../utility/files";
 import { Modes } from "../utility/UtilityWorkspace";
+import ToolUploadArea from "./ToolUploadArea";
 import css from "./pdfSecurity.module.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
@@ -105,11 +106,7 @@ export default function PdfSecurityTool({action}:{action:"protect"|"unlock"}){
     upload={<fieldset className={css.group} disabled={busy}>
       <legend>PDF file</legend>
       <input ref={input} className={css.hidden} type="file" aria-label="PDF file" accept="application/pdf,.pdf" onChange={e=>{select(e.target.files?.[0]);e.target.value="";}}/>
-      <button type="button" className={`drag-zone ${css.drop} ${dragging?"dragging":""}`} onClick={()=>input.current?.click()}
-        onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)}
-        onDrop={e=>{e.preventDefault();setDragging(false);select(e.dataTransfer.files[0]);}}>
-        <UploadCloud size={25}/><strong>Drag and drop a PDF here</strong><span>Choose file · max 50 MB</span>
-      </button>
+      <ToolUploadArea label="Drag & drop files here" icon={<UploadCloud/>} accept="application/pdf,.pdf" disabled={busy} dragActive={dragging} setDragActive={setDragging} onFileSelect={files=>select(files?.[0])}/>
       {file&&<div className={css.file}><FileText size={18}/><strong>{file.name}</strong><span>{(file.size/1024).toFixed(1)} KB</span>
         <button type="button" className="btn-ghost" onClick={()=>select(undefined)}>Remove</button></div>}
       <PasswordField label={protect?(mode==="restrict"?"Owner password":"Password"):(mode==="restrictions"?"Owner password":"Current password")} value={password} onChange={value=>{setPassword(value);clearResult();}}/>

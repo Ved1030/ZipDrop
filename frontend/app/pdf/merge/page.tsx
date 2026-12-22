@@ -1,6 +1,7 @@
 "use client";
 
 import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
+import ToolUploadArea from "@/components/tool/ToolUploadArea";
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import {
@@ -240,36 +241,7 @@ export default function MergePdfPage() {
         onChange={handleFileSelect}
       />
 
-      <div className="zd-tool-drop-wrap">
-        <div
-          className={`drag-zone ${dragActive ? "dragging" : ""}`}
-          onDragOver={handleZoneDragOver}
-          onDragLeave={handleZoneDragLeave}
-          onDrop={handleZoneDrop}
-          onClick={() => !merging && inputRef.current?.click()}
-          style={{ cursor: merging ? "not-allowed" : "pointer", opacity: merging ? 0.6 : 1 }}
-        >
-          <FileText size={48} style={{ color: dragActive ? "var(--primary-teal)" : "var(--text-muted)", transition: "color 0.2s ease" }} />
-          <p style={{ fontSize: "16px", fontWeight: 500, color: dragActive ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease" }}>
-            {dragActive ? "Release to drop PDFs" : "Drag & drop PDF files"}
-          </p>
-          <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>
-            or click to browse • PDF only • max {formatBytes(MAX_FILE_SIZE)} per file
-          </p>
-          <button
-            type="button"
-            className="zd-tool-browse-button"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              if (!merging) inputRef.current?.click();
-            }}
-            disabled={merging}
-          >
-            Choose Files
-          </button>
-        </div>
-      </div>
+      <ToolUploadArea label="Drag & drop files here" icon={<FileText/>} accept=".pdf,application/pdf" multiple disabled={merging} dragActive={dragActive} setDragActive={setDragActive} onFileSelect={files => addIncomingFiles(Array.from(files || []))}/>
 
       {error && (
         <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 16px", background: "var(--danger-light)", border: "1px solid rgba(214,69,69,0.20)", borderRadius: "10px" }}>

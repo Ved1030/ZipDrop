@@ -1,4 +1,5 @@
 "use client";
+import ToolUploadArea from "@/components/tool/ToolUploadArea";
 
 import UnlockPdfLink from "@/components/tool/UnlockPdfLink";
 
@@ -614,14 +615,6 @@ const getErrorMessage = (err: unknown): string => {
   const upload = (
     <>
       <div className="zd-tool-drop-wrap">
-        <div
-          className={`drag-zone ${dragActive ? "dragging" : ""}`}
-          onDragOver={handleZoneDragOver}
-          onDragLeave={handleZoneDragLeave}
-          onDrop={handleZoneDrop}
-          onClick={() => !uploadDisabled && inputRef.current?.click()}
-          style={{ cursor: uploadDisabled ? "not-allowed" : "pointer", opacity: uploadDisabled ? 0.6 : 1 }}
-        >
           <input
             ref={inputRef}
             type="file"
@@ -630,14 +623,7 @@ const getErrorMessage = (err: unknown): string => {
             disabled={uploadDisabled}
             onChange={handleFileSelect}
           />
-          <FileText size={48} style={{ color: dragActive ? "var(--primary-teal)" : "var(--text-muted)", transition: "color 0.2s ease" }} />
-          <p style={{ fontSize: "16px", fontWeight: 500, color: dragActive ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease" }}>
-            {dragActive ? "Release to drop PDF" : "Drag & drop a PDF"}
-          </p>
-          <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>
-            or click to browse • PDF only • max {formatBytes(MAX_FILE_SIZE)}
-          </p>
-        </div>
+        <ToolUploadArea label="Drag & drop files here" icon={<FileText/>} accept=".pdf,application/pdf" disabled={uploadDisabled} dragActive={dragActive} setDragActive={setDragActive} maxFileSize={MAX_FILE_SIZE} formatBytes={formatBytes} onFileSelect={files => { if (files?.[0]) acceptFile(files[0]); }}/>
       </div>
 
       {error && (

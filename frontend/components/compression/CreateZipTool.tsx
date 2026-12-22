@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Archive, FilePlus2, FolderPlus, Settings, Trash2 } from "lucide-react";
+import { Archive, Settings, Trash2 } from "lucide-react";
+import { UploadSources, UploadCapabilities, UploadDropContent } from "../UploadSources";
 import Navbar from "@/components/Navbar";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
@@ -145,24 +146,19 @@ export default function CreateZipTool() {
     <>
       <input ref={fileInputRef} type="file" multiple hidden onChange={(event) => onFilesSelected(event.target.files)} />
       <input ref={(element) => { folderInputRef.current = element; if (element) element.setAttribute("webkitdirectory", ""); }} type="file" multiple hidden onChange={(event) => onFilesSelected(event.target.files)} />
+      <UploadSources multiple folders disabled={processing} onFiles={() => fileInputRef.current?.click()} onFolder={() => folderInputRef.current?.click()} onImport={files => { const transfer = new DataTransfer(); files.forEach(file => transfer.items.add(file)); onFilesSelected(transfer.files); }}/>
       <div
-        className={`drag-zone ${dragActive ? "dragging" : ""}`}
+        className={`drag-zone universal-drop ${dragActive ? "dragging" : ""}`}
+        role="button" tabIndex={processing ? -1 : 0} onKeyDown={e => { if (!processing && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fileInputRef.current?.click(); } }}
         onClick={() => fileInputRef.current?.click()}
         onDragOver={(event) => { event.preventDefault(); setDragActive(true); }}
         onDragLeave={(event) => { event.preventDefault(); setDragActive(false); }}
         onDrop={onDrop}
         style={{ cursor: processing ? "not-allowed" : "pointer", opacity: processing ? 0.65 : 1 }}
       >
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "30px 20px", textAlign: "center" }}>
-          <Archive size={46} style={{ color: "var(--primary-teal)" }} />
-          <p style={{ margin: 0, fontWeight: 600, color: "var(--text-primary)" }}>{dragActive ? "Release to add files" : "Drag & drop files or folders here"}</p>
-          <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13 }}>or click to browse files</p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-            <button type="button" className="btn-ghost zd-zip-picker-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); fileInputRef.current?.click(); }} disabled={processing}><FilePlus2 size={16} /> Choose Files</button>
-            <button type="button" className="btn-ghost zd-zip-picker-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); folderInputRef.current?.click(); }} disabled={processing}><FolderPlus size={16} /> Choose Folder</button>
-          </div>
-        </div>
+        <UploadDropContent/>
       </div>
+      <UploadCapabilities multiple folders/>
       {files.length > 0 && (
         <div style={{ marginTop: 16, display: "grid", gap: 8, maxHeight: 280, overflowY: "auto" }}>
           {files.map((item) => <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 9 }}><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }} title={item.path}>{item.path}</span><span style={{ color: "var(--text-muted)", fontSize: 11 }}>{formatArchiveBytes(item.file.size)}</span><button type="button" className="btn-ghost zd-zip-remove-button" aria-label={`Remove ${item.path}`} onClick={() => setFiles((current) => current.filter((candidate) => candidate.id !== item.id))} disabled={processing}><Trash2 size={15} /></button></div>)}

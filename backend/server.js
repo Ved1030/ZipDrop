@@ -864,6 +864,8 @@ startServer();
 const upload = createToolUploads({ maxConcurrent: MAX_CONCURRENT_UPLOADS, mergeFileCount: MAX_FILE_COUNT });
 
 app.use("/editor/import", require("./routes/editorImport")(upload));
+app.use("/imports/url", require("./routes/urlImport").router);
+app.use("/config/google-drive", require("./routes/googleDriveConfig").router);
 
 /* --------------------------------
    Streaming Upload Handler

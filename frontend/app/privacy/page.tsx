@@ -117,6 +117,7 @@ export default function PrivacyPage() {
                 <li><strong>Technical data:</strong> IP address, browser and device type, and requested pages. This may be recorded in server logs at our hosting provider.</li>
                 <li><strong>Analytics data:</strong> aggregated page views and performance measurements from Vercel Analytics and Speed Insights, and visit data from Google Analytics (which uses cookies).</li>
               </ul>
+              <p>If you choose Google Drive import, Google handles authorization and the browser uses a temporary access token to retrieve the files you select. ZipDrop does not permanently store that token. If you import a URL, ZipDrop&apos;s server fetches the public download link and streams the file to your browser. Sharing begins when you select Upload &amp; Share.</p>
               <p>ZipDrop has no user accounts, so file sharing does not require a name, email address or password. If you choose to send feedback or contact support, we collect the details you provide in that form (such as your name, email address, category and message) and forward them through our Google Apps Script integration so we can respond and improve the service. We retain those submissions only for as long as needed for support, security and product-improvement purposes.</p>
             </PrivacyCard>
 

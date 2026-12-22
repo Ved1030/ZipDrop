@@ -1,6 +1,7 @@
 "use client";
 
-import { ReactNode, DragEvent, ChangeEvent, useRef, useCallback } from "react";
+import { ReactNode, DragEvent, ChangeEvent, useRef, useCallback, useState } from "react";
+import { UploadSources, UploadCapabilities, UploadDropContent } from "../UploadSources";
 
 interface ToolUploadAreaProps {
   label: string;
@@ -16,12 +17,11 @@ interface ToolUploadAreaProps {
   setDragActive?: (active: boolean) => void;
   children?: ReactNode;
   browseLabel?: string;
+  folders?: boolean;
+  imports?: boolean;
 }
 
 export default function ToolUploadArea({
-  label,
-  subLabel,
-  icon,
   accept,
   multiple = false,
   maxFileSize,
@@ -32,8 +32,22 @@ export default function ToolUploadArea({
   setDragActive,
   children,
   browseLabel = "Choose Files",
+  folders = false,
+  imports = true,
 }: ToolUploadAreaProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const selectImported = (files: File[]) => {
+    if (disabled) return;
+    if (!multiple && files.length > 1) { setError("Select one file at a time."); return; }
+    if (maxFileSize && files.some(file => file.size > maxFileSize)) { setError(`File exceeds the maximum size${formatBytes ? ` of ${formatBytes(maxFileSize)}` : ""}.`); return; }
+    if (accept && files.some(file => !accept.split(",").map(s => s.trim().toLowerCase()).some(rule => rule.startsWith(".") ? file.name.toLowerCase().endsWith(rule) : rule.endsWith("/*") ? file.type.toLowerCase().startsWith(rule.slice(0,-1)) : file.type.toLowerCase() === rule))) { setError("This file type is not supported."); return; }
+    setError("");
+    const transfer = new DataTransfer();
+    files.slice(0, multiple ? files.length : 1).forEach(file => transfer.items.add(file));
+    onFileSelect(transfer.files);
+  };
 
   const handleClick = useCallback(() => {
     if (!disabled) {
@@ -57,10 +71,10 @@ export default function ToolUploadArea({
     e.preventDefault();
     e.stopPropagation();
     setDragActive?.(false);
-    if (e.dataTransfer.files.length > 0) {
+    if (!disabled && e.dataTransfer.files.length > 0) {
       onFileSelect(e.dataTransfer.files);
     }
-  }, [onFileSelect, setDragActive]);
+  }, [disabled, onFileSelect, setDragActive]);
 
   const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -70,14 +84,15 @@ export default function ToolUploadArea({
     }
   }, [onFileSelect]);
 
-  const maxSizeText = maxFileSize && formatBytes
-    ? ` (max ${formatBytes(maxFileSize)})`
-    : "";
-
   return (
+    <div className="universal-upload">
+    <UploadSources onFiles={handleClick} onFolder={folders && multiple ? () => folderRef.current?.click() : undefined} onImport={selectImported} disabled={disabled} drive={imports} url={imports} multiple={multiple} folders={folders && multiple}/>
+    {folders && multiple && <input ref={folderRef} type="file" multiple hidden {...{webkitdirectory:""}} onChange={handleInputChange} disabled={disabled}/>}
     <div
-      className={`drag-zone ${dragActive ? "dragging" : ""}`}
+      className={`drag-zone universal-drop ${dragActive ? "dragging" : ""}`}
       onClick={handleClick}
+      role="button" tabIndex={disabled ? -1 : 0} aria-label={browseLabel} aria-disabled={disabled}
+      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleClick(); } }}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -93,48 +108,15 @@ export default function ToolUploadArea({
         accept={accept}
         multiple={multiple}
         style={{ display: "none" }}
+        onClick={event => event.stopPropagation()}
         onChange={handleInputChange}
         disabled={disabled}
       />
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "32px 24px", textAlign: "center" }}>
-        <div
-          style={{
-            width: "64px",
-            height: "64px",
-            borderRadius: "16px",
-            background: dragActive ? "var(--teal-light)" : "var(--bg-card)",
-            border: `2px dashed ${dragActive ? "var(--primary-teal)" : "var(--border)"}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: dragActive ? "var(--primary-teal)" : "var(--text-muted)",
-            transition: "all 0.2s ease",
-          }}
-        >
-          {icon}
-        </div>
-        <p style={{ fontSize: "16px", fontWeight: 500, color: dragActive ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease", margin: 0 }}>
-          {dragActive ? "Release to upload" : label}
-        </p>
-        {(subLabel || maxSizeText) && (
-          <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
-            {subLabel || ""}{maxSizeText}
-          </p>
-        )}
-        <button
-          type="button"
-          className="zd-tool-browse-button"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (!disabled) inputRef.current?.click();
-          }}
-          disabled={disabled}
-        >
-          {browseLabel}
-        </button>
-        {children}
-      </div>
+      <UploadDropContent />
+    </div>
+    <UploadCapabilities multiple={multiple} folders={folders && multiple} drive={imports} url={imports}/>
+    {error && <p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
+    {children}
     </div>
   );
 }

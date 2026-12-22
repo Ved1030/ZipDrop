@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { UploadSources, UploadCapabilities, UploadDropContent } from "./UploadSources";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 import { startP2PSender, type P2PProgress, type P2PReceiverSummary, type P2PState } from "@/utils/p2p";
@@ -23,7 +24,7 @@ function normaliseRelativePath(value: string): string | null {
 }
 
 function withRelativePath(file: File, relativePath?: string): ShareFile | null {
-  const safePath = normaliseRelativePath(relativePath || (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name);
+  const safePath = normaliseRelativePath(relativePath || (file as ShareFile).relativePath || (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name);
   if (!safePath) return null;
   Object.defineProperty(file, "relativePath", { configurable: true, value: safePath });
   return file as ShareFile;
@@ -132,7 +133,6 @@ export default function FileUpload() {
   const [remainingMs, setRemainingMs] = useState<number>(15 * 60 * 1000);
   const [directDialog, setDirectDialog] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
-  const [selectionMenu, setSelectionMenu] = useState(false);
   const [directState, setDirectState] = useState<P2PState | null>(null);
   const [directProgress, setDirectProgress] = useState<P2PProgress | null>(null);
   const [directReceivers, setDirectReceivers] = useState<P2PReceiverSummary[]>([]);
@@ -213,9 +213,7 @@ export default function FileUpload() {
     } else addFiles(Array.from(e.dataTransfer.files));
   }, [addFiles]);
 
-  const handleChooseFolder = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
+  const handleChooseFolder = useCallback(() => {
     const input = folderInputRef.current as (HTMLInputElement & { webkitdirectory?: boolean }) | null;
     if (!input) { setError("Folder selection is not supported in this browser. Drag the folder here instead."); return; }
     input.setAttribute("webkitdirectory", "");
@@ -228,31 +226,16 @@ export default function FileUpload() {
     input.click();
   }, []);
 
-  const handleChooseFiles = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const input = inputRef.current;
-    if (!input) return;
-    input.click();
-  }, []);
-
   const handleFileInputChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     addFiles(Array.from(event.currentTarget.files || []));
     event.currentTarget.value = "";
-    setSelectionMenu(false);
   }, [addFiles]);
 
   const handleFolderInputChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     addFiles(Array.from(event.currentTarget.files || []));
     event.currentTarget.value = "";
-    setSelectionMenu(false);
   }, [addFiles]);
 
-  const openSelectionMenu = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setSelectionMenu(true);
-  }, []);
 
   const copyCode = async () => {
     if (!code) return;
@@ -331,14 +314,11 @@ export default function FileUpload() {
     <div className="share-file-upload" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       <input ref={inputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFileInputChange} />
       <input {...folderInputAttributes} ref={setFolderInputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFolderInputChange} />
-      <div className={`drag-zone ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={openSelectionMenu} style={{ cursor: "pointer", position: "relative" }}>
-        <div style={{ color: dragging ? "var(--primary-teal)" : "var(--text-muted)", transition: "color 0.2s ease" }}><UploadIcon /></div>
-        <p style={{ fontSize: "14px", fontWeight: 500, color: dragging ? "var(--primary-teal)" : "var(--text-secondary)", transition: "color 0.2s ease", textAlign: "center" }}>{dragging ? "Release to drop files or folders" : "Drop files or folders here, or click to browse"}</p>
-        {selectionMenu && <div role="menu" aria-label="Choose what to browse" onClick={(event) => event.stopPropagation()} style={{ position: "absolute", zIndex: 4, left: "50%", bottom: 14, transform: "translateX(-50%)", display: "flex", gap: 6, padding: 6, borderRadius: 10, border: "1px solid rgba(var(--brand-rgb),0.24)", background: "var(--bg-card)", boxShadow: "0 8px 24px rgba(15, 58, 74, 0.14)" }}>
-          <button type="button" role="menuitem" className="btn-ghost" onClick={handleChooseFiles} style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "7px 10px", color: "var(--primary-teal)" }}><FileIcon size={15} />Files</button>
-          <button type="button" role="menuitem" className="btn-ghost" onClick={handleChooseFolder} style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "7px 10px", color: "var(--primary-teal)" }}><FolderIcon size={15} />Folder</button>
-        </div>}
-      </div>
+      <UploadSources onFiles={() => inputRef.current?.click()} onFolder={handleChooseFolder} onImport={addFiles} multiple folders/>
+      <button type="button" className={`drag-zone universal-drop ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={() => inputRef.current?.click()}>
+        <UploadDropContent />
+      </button>
+      <UploadCapabilities multiple folders />
 
       {files.length > 0 && (
         <div className="animate-slideUp share-uploaded-files">

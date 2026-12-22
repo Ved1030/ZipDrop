@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Archive, Settings, Trash2 } from "lucide-react";
-import { UploadSources, UploadCapabilities, UploadDropContent } from "../UploadSources";
+import { UploadSources, UploadDropContent } from "../UploadSources";
 import Navbar from "@/components/Navbar";
 import UnifiedToolPage from "@/components/tool/UnifiedToolPage";
 import UnifiedToolHeader from "@/components/tool/UnifiedToolHeader";
@@ -158,7 +158,6 @@ export default function CreateZipTool() {
       >
         <UploadDropContent/>
       </div>
-      <UploadCapabilities multiple folders/>
       {files.length > 0 && (
         <div style={{ marginTop: 16, display: "grid", gap: 8, maxHeight: 280, overflowY: "auto" }}>
           {files.map((item) => <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 9 }}><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }} title={item.path}>{item.path}</span><span style={{ color: "var(--text-muted)", fontSize: 11 }}>{formatArchiveBytes(item.file.size)}</span><button type="button" className="btn-ghost zd-zip-remove-button" aria-label={`Remove ${item.path}`} onClick={() => setFiles((current) => current.filter((candidate) => candidate.id !== item.id))} disabled={processing}><Trash2 size={15} /></button></div>)}

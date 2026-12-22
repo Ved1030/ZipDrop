@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { UploadSources, UploadCapabilities, UploadDropContent } from "./UploadSources";
+import { UploadSources, UploadDropContent } from "./UploadSources";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 import { startP2PSender, type P2PProgress, type P2PReceiverSummary, type P2PState } from "@/utils/p2p";
@@ -318,8 +318,6 @@ export default function FileUpload() {
       <button type="button" className={`drag-zone universal-drop ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={() => inputRef.current?.click()}>
         <UploadDropContent />
       </button>
-      <UploadCapabilities multiple folders />
-
       {files.length > 0 && (
         <div className="animate-slideUp share-uploaded-files">
           <p className="section-label" style={{ marginBottom: "8px" }}>{folderNames.length > 0 && <>{folderNames.join(", ")} · </>}{files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total</p>
@@ -359,7 +357,7 @@ export default function FileUpload() {
           return <div key={receiver.receiverId} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 10, background: "var(--editor-workspace)", border: "1px solid var(--border)" }}><div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Receiver {index + 1}</span><span style={{ color: receiver.state === "disconnected" ? "var(--danger)" : receiver.state === "completed" ? "var(--primary-teal)" : "var(--text-secondary)" }}>{directReceiverStateLabel(receiver.state)}</span></div>{receiverProgress && receiver.state === "transferring" && <span style={{ color: "var(--text-muted)" }}>{percent}% complete</span>}</div>;
         })}
       </div>}
-      <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
+      <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ marginTop: "4px", padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />
         {loading ? (<>{!directTransferCompleted && <div className="spinner" />}{directState ? (directTransferCompleted ? "Transfer complete — ready for another receiver" : directState === "waiting" ? "Waiting for receiver…" : directState === "connecting" ? "Connecting directly…" : "Transferring…") : `Uploading ${progress}%`}</>) : (<><UploadIcon />Upload &amp; Share</>)}
       </button>

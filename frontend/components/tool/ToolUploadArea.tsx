@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, DragEvent, ChangeEvent, useRef, useCallback, useState } from "react";
-import { UploadSources, UploadCapabilities, UploadDropContent } from "../UploadSources";
+import { UploadSources, UploadDropContent } from "../UploadSources";
 
 interface ToolUploadAreaProps {
   label: string;
@@ -114,7 +114,6 @@ export default function ToolUploadArea({
       />
       <UploadDropContent />
     </div>
-    <UploadCapabilities multiple={multiple} folders={folders && multiple} drive={imports} url={imports}/>
     {error && <p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
     {children}
     </div>

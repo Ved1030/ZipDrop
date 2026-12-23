@@ -4266,7 +4266,8 @@ function validateFeedbackSubmission(body) {
   if (!message) return { error: "Feedback message is required" };
   const email = cleanSubmissionEmail(body.email);
   if (email === null) return { error: "Please enter a valid email address" };
-  const name = cleanSubmissionText(body.name, { max: 120 });
+  const name = cleanSubmissionText(body.name, { required: true, max: 120 });
+  if (!name) return { error: "Name is required" };
   const tool = cleanSubmissionText(body.tool, { max: 120 });
   if (name === null || tool === null) return { error: "One or more fields are too long" };
   return { data: { rating, category, tool, name, email, message } };

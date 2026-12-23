@@ -344,6 +344,7 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
         <label htmlFor="share-import-url">File URL</label>
         <div className="share-import-url-wrap"><Link2 className="share-import-url-icon" size={17} aria-hidden="true" /><input id="share-import-url" className="share-import-url" aria-label="File URL" type="url" value={url} onChange={e => { setUrl(e.target.value); if (error) setError(""); }} placeholder="https://example.com/file.pdf" disabled={busy} /></div>
       </div>}
+      {!isUrl && <p className="share-import-description">Google authorization is optional. No ZipDrop account required. <a href="/privacy-policy">Privacy Policy</a></p>}
       {(busy || driveConfigLoading) && <p className="share-import-status" role="status">{status || "Loading…"}</p>}
       {error && <div className="share-import-error" role="alert"><AlertTriangle size={16} aria-hidden="true" /><span>{error}</span></div>}
       <div className="share-import-actions"><button type="button" className="share-import-cancel" onClick={cancel}>Cancel</button><button ref={dialogActionRef} type="submit" className="share-import-primary" disabled={busy || driveConfigLoading || (isUrl && !url.trim())}>{isUrl ? <Download size={17} aria-hidden="true" /> : <GoogleDriveIcon />}{isUrl ? "Import File" : "Choose from Drive"}</button></div>

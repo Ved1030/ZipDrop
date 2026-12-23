@@ -2,16 +2,19 @@ import Link from "next/link";
 import { CONVERSION_CONTENT } from "@/data/conversionContent";
 import { SITE_URL } from "@/lib/site";
 import ToolSeoSections from "@/components/seo/ToolSeoSections";
+import { getGoogleWorkspaceContent } from "@/data/googleWorkspaceContent";
 
 export default function ConversionInformation({ slug }: { slug: string }) {
  const c = CONVERSION_CONTENT[slug], path = "/conversion/" + slug;
+ const workspace = getGoogleWorkspaceContent(path);
+ const faqs = [...c.faqs, ...(workspace?.faqs ?? [])];
  const graph = [{
   "@type": "WebPage", "@id": SITE_URL + path + "#webpage", name: c.h1, description: c.intro, url: SITE_URL + path,
   isPartOf: { "@id": SITE_URL + "/#website" }, mainEntity: { "@id": SITE_URL + path + "#application" },
  }, {
   "@type": "SoftwareApplication", "@id": SITE_URL + path + "#application", name: c.h1, description: c.intro,
   url: SITE_URL + path, applicationCategory: "FileConverter", operatingSystem: "Web",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, featureList: [c.input + " input", c.output + " output", c.settings],
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, featureList: [c.input + " input", c.output + " output", c.settings, ...(workspace ? [workspace.feature] : [])],
  }, {
   "@type": "BreadcrumbList", itemListElement: [
    { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL + "/" },
@@ -19,7 +22,7 @@ export default function ConversionInformation({ slug }: { slug: string }) {
    { "@type": "ListItem", position: 3, name: c.h1, item: SITE_URL + path },
   ],
  }, {
-  "@type": "FAQPage", "@id": SITE_URL + path + "#faq", mainEntity: c.faqs.map(([question, answer]) => ({
+  "@type": "FAQPage", "@id": SITE_URL + path + "#faq", mainEntity: faqs.map(([question, answer]) => ({
    "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer },
   })),
  }];
@@ -37,7 +40,7 @@ export default function ConversionInformation({ slug }: { slug: string }) {
     settings={c.settings}
     limitations={c.limitations}
     processing={<>This conversion uploads the selected file to the backend. File, resource and processing limits apply; a local preview does not mean conversion is browser-only. <Link href="/privacy-policy">Read about file handling.</Link></>}
-    faqs={c.faqs}
+    faqs={faqs}
     links={c.links}
     relatedTitle="Related tools and guides"
     faqIdPrefix={`${slug}-conversion-faq`}

@@ -117,8 +117,16 @@ export default function PrivacyPage() {
                 <li><strong>Technical data:</strong> IP address, browser and device type, and requested pages. This may be recorded in server logs at our hosting provider.</li>
                 <li><strong>Analytics data:</strong> aggregated page views and performance measurements from Vercel Analytics and Speed Insights, and visit data from Google Analytics (which uses cookies).</li>
               </ul>
-              <p>If you choose Google Drive import, Google handles authorization and the browser uses a temporary access token to retrieve the files you select. ZipDrop does not permanently store that token. If you import a URL, ZipDrop&apos;s server fetches the public download link and streams the file to your browser. Sharing begins when you select Upload &amp; Share.</p>
+              <p>If you import a URL, ZipDrop&apos;s server fetches the public download link and streams the file to your browser. Sharing begins when you select Upload &amp; Share.</p>
               <p>ZipDrop has no user accounts, so file sharing does not require a name, email address or password. If you choose to send feedback or contact support, we collect the details you provide in that form (such as your name, email address, category and message) and forward them through our Google Apps Script integration so we can respond and improve the service. We retain those submissions only for as long as needed for support, security and product-improvement purposes.</p>
+            </PrivacyCard>
+
+            <PrivacyCard number="01A" title="Google Workspace Integration" icon={Share2}>
+              <p>Google authorization is optional. When you choose Google Drive, Google handles consent. ZipDrop requests the <code>drive.file</code> permission, which allows access to files used with the app, including creating, editing or deleting those files. The import flow reads file names, types, sizes and content and lists accessible contents of selected folders. Google Docs, Sheets and Slides are exported as DOCX, XLSX and PPTX respectively.</p>
+              <p>The browser holds the temporary access token in memory for the import and sends it to Google APIs to retrieve the files. The import code does not save the token in persistent browser storage. Imported files may use temporary browser storage, with cleanup requested when files are removed or no longer needed. Browser storage can persist until cleanup succeeds or you clear site data.</p>
+              <p>Files are used for the action you choose. Some tools send files to ZipDrop&apos;s backend for processing, and sharing can upload them to server storage or transfer them directly to a recipient. HTTPS protects server transfers. Server-stored shares use server-managed AES-256-GCM encryption and expire after 15 minutes by default; scheduled cleanup is separate from access expiry. Direct transfers use encrypted WebRTC transport.</p>
+              <p>You can revoke access in <a href="https://myaccount.google.com/permissions">your Google Account permissions</a>. To request deletion of data held by ZipDrop, email <a href={`mailto:${CONTACT_EMAIL}?subject=Google%20Workspace%20data%20deletion%20request`}>{CONTACT_EMAIL}</a> with enough information to identify the relevant share or submission. Revoking Google access does not itself delete copies already shared or processed.</p>
+              <p>ZipDrop&apos;s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">Limited Use requirements</a>. Google processes authorization and Drive requests under its own policies.</p>
             </PrivacyCard>
 
             <PrivacyCard number="02" title="Where your data is processed" icon={Globe2}>
@@ -199,7 +207,7 @@ export default function PrivacyPage() {
           <section className="privacy-contact" aria-label="Privacy contact">
             <div className="privacy-contact-icon"><Mail size={22} aria-hidden="true" /></div>
             <div><h2>Questions about privacy?</h2><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></div>
-            <div className="privacy-updated"><CalendarDays size={19} aria-hidden="true" /><span>Last updated: 19 December 2026</span></div>
+            <div className="privacy-updated"><CalendarDays size={19} aria-hidden="true" /><span>Last updated: 29 December 2026</span></div>
           </section>
         </div>
       </main>

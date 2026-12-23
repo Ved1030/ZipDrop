@@ -5041,6 +5041,10 @@ button.zd-primary-action{background:var(--primary-teal,#0A7A80);border-color:var
 .zd-about-page .zd-public-subtitle { margin: 14px auto 0; color: var(--text-primary); font-size: clamp(19px, 2.4vw, 25px); font-weight: 650; line-height: 1.35; }
 .zd-about-page .zd-public-hero > p:last-child { max-width: 760px; margin-top: 14px; font-size: 17px; }
 .zd-about-section { margin-top: 62px; }
+.zd-about-workspace-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; }
+.zd-about-workspace-icons > span { display: inline-flex; align-items: center; gap: 8px; color: var(--text-primary); font-size: 15px; font-weight: 600; }
+.zd-about-workspace-icons i { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--teal-light); }
+.zd-about-workspace-icons i svg { width: 19px; height: 19px; }
 .zd-about-mission { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr); align-items: center; gap: clamp(36px, 8vw, 100px); }
 .zd-about-kicker { margin: 0 0 8px; color: var(--primary-teal); font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 .zd-about-copy h2, .zd-about-section-heading h2, .zd-about-security h2, .zd-about-cta h2 { margin: 0; color: var(--text-primary); font-size: clamp(25px, 3vw, 32px); font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }

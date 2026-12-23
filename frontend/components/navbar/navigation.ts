@@ -63,7 +63,8 @@ const CATEGORY_IDS: Record<ToolCategoryId, string> = {
 };
 
 export function matchesToolPath(pathname: string, href: string) {
-  return !href.includes("#") && (pathname === href || pathname.startsWith(`${href}/`));
+  const path = href.split(/[?#]/, 1)[0];
+  return !href.includes("#") && Boolean(path) && (pathname === path || pathname.startsWith(`${path}/`));
 }
 
 export function isVisibleInToolMenu(tool: { id: string }) {

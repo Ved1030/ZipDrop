@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, X, type LucideIcon } from "lucide-react";
 import ZipDropLogo from "@/components/brand/ZipDropLogo";
 import { TOOL_CATEGORIES, type Tool } from "@/data/toolCategories";
@@ -177,8 +177,58 @@ function buildMobileCategories(): MobileToolCategory[] {
 
 export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const closeActionRef = useRef(onClose);
+  const openRef = useRef(open);
+  const afterCloseRef = useRef<(() => void) | null>(null);
+  const [present, setPresent] = useState(open);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    closeActionRef.current = onClose;
+    openRef.current = open;
+  }, [onClose, open]);
+  const closeDrawer = useCallback(() => closeActionRef.current(), []);
+  const finishClosing = useCallback(() => {
+    if (!openRef.current) setPresent(false);
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      afterCloseRef.current = null;
+      if (!present) {
+        setPresent(true);
+        return;
+      }
+      // Paint the offscreen position before transitioning a newly mounted drawer.
+      let secondFrame = 0;
+      const firstFrame = requestAnimationFrame(() => {
+        secondFrame = requestAnimationFrame(() => setVisible(true));
+      });
+      return () => {
+        cancelAnimationFrame(firstFrame);
+        cancelAnimationFrame(secondFrame);
+      };
+    }
+    setVisible(false);
+    if (!present) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishClosing();
+      return;
+    }
+    // transitionend normally completes closing; the timer covers cancelled
+    // transitions (for example, a viewport change while the drawer is closing).
+    const timer = window.setTimeout(finishClosing, 350);
+    return () => window.clearTimeout(timer);
+  }, [open, present, finishClosing]);
+
+  useEffect(() => {
+    if (present) return;
+    const action = afterCloseRef.current;
+    afterCloseRef.current = null;
+    action?.();
+  }, [present]);
   const previousPathnameRef = useRef(pathname);
   const routeCategory = toolCategoryForPath(pathname);
   const [hash, setHash] = useState("");
@@ -202,11 +252,11 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
     setToolsOpen(Boolean(routeCategory));
     setOpenCategories(routeCategory ? [routeCategory] : []);
     setOpenGroups([]);
-    onClose();
-  }, [pathname, onClose, routeCategory]);
+    closeDrawer();
+  }, [pathname, closeDrawer, routeCategory]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!present) return;
 
     const trigger = document.activeElement as HTMLElement | null;
     const previousBodyOverflow = document.body.style.overflow;
@@ -214,12 +264,12 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
 
-    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 0);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        closeDrawer();
         return;
       }
       if (event.key !== "Tab" || !drawerRef.current) return;
@@ -244,7 +294,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
 
     const desktopQuery = window.matchMedia("(min-width: 901px)");
     const handleViewportChange = (event: MediaQueryListEvent) => {
-      if (event.matches) onClose();
+      if (event.matches) closeDrawer();
     };
 
     document.addEventListener("keydown", handleKeyDown);
@@ -256,26 +306,40 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
       desktopQuery.removeEventListener?.("change", handleViewportChange);
       document.body.style.overflow = previousBodyOverflow;
       document.documentElement.style.overflow = previousHtmlOverflow;
-      if (trigger?.isConnected) trigger.focus();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [present, closeDrawer]);
+
+  const handleLinkCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+    if (!anchor || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
+    const url = new URL(anchor.href, window.location.href);
+    if (url.origin !== window.location.origin) return;
+    // Finish the exit before Next.js replaces this page's navbar and portal.
+    event.preventDefault();
+    afterCloseRef.current = () => router.push(url.pathname + url.search + url.hash);
+    closeDrawer();
+  }, [router, closeDrawer]);
 
   const handleNavClick = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>, item: NavItem) => {
-      onClose();
+      closeDrawer();
       if (!item.sectionId || pathname !== "/") return;
       const element = document.getElementById(item.sectionId);
       if (element) {
         event.preventDefault();
-        window.setTimeout(() => element.scrollIntoView({ behavior: "smooth" }), 60);
         const nextHash = item.href.includes("#") ? `#${item.href.split("#")[1]}` : "";
-        if (window.location.hash !== nextHash) {
-          window.history.replaceState(null, "", `${window.location.pathname}${nextHash}`);
-        }
-        setHash(nextHash);
+        afterCloseRef.current = () => {
+          element.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+          if (window.location.hash !== nextHash) {
+            window.history.replaceState(null, "", `${window.location.pathname}${nextHash}`);
+          }
+          setHash(nextHash);
+        };
       }
     },
-    [onClose, pathname],
+    [closeDrawer, pathname],
   );
 
   const toggleCategory = useCallback((id: string) => {
@@ -294,15 +358,16 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
   const HelpIcon = HELP_NAV_ITEM.icon;
   const StartIcon = GET_STARTED_NAV_ITEM.icon;
 
-  if (!open || typeof document === "undefined") return null;
-
-  return createPortal(
-    <div className="zd-mobile-nav-root">
-      <div className="zd-mobile-nav-overlay" onClick={onClose} aria-hidden="true" />
+  // Opening/closing only changes the shell. Keep the large tool tree stable so
+  // those updates do not compete with the compositor's slide transition.
+  const drawerContent = useMemo(() => (
       <div
         ref={drawerRef}
         id="zd-mobile-nav-drawer"
         className="zd-mobile-nav-drawer"
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && event.propertyName === "transform") finishClosing();
+        }}
         role="dialog"
         aria-modal="true"
         aria-label="Site navigation menu"
@@ -320,7 +385,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
             ref={closeRef}
             type="button"
             className="zd-mobile-nav-close"
-            onClick={onClose}
+            onClick={closeDrawer}
             aria-label="Close menu"
           >
             <X size={20} strokeWidth={2.4} aria-hidden="true" />
@@ -361,7 +426,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
                   <Link
                     href="/conversion"
                     className="zd-mobile-nav-all-tools"
-                    onClick={onClose}
+                    onClick={closeDrawer}
                     tabIndex={toolsOpen ? 0 : -1}
                   >
                     View all tools
@@ -437,7 +502,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
                                             key={`${group.id}-${tool.id}-${tool.href}`}
                                             tool={tool}
                                             active={isToolActive(pathname, tool.href)}
-                                            onClose={onClose}
+                                            onClose={closeDrawer}
                                             tabIndex={toolsOpen && categoryOpen && groupOpen ? 0 : -1}
                                           />
                                         ))}
@@ -468,7 +533,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
             <Link
               href={HELP_NAV_ITEM.href}
               className="zd-mobile-nav-link"
-              onClick={onClose}
+              onClick={closeDrawer}
             >
               <HelpIcon size={19} aria-hidden="true" />
               <span>Help</span>
@@ -487,6 +552,14 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
           </Link>
         </div>
       </div>
+  ), [ToolsIcon, HelpIcon, StartIcon, finishClosing, handleNavClick, closeDrawer, pathname, hash, toolsActive, toolsOpen, categories, openCategories, openGroups, toggleCategory, toggleGroup]);
+
+  if (!present || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div className="zd-mobile-nav-root" data-open={visible && open} onClickCapture={handleLinkCapture}>
+      <div className="zd-mobile-nav-overlay" onClick={closeDrawer} aria-hidden="true" />
+      {drawerContent}
     </div>,
     document.body,
   );

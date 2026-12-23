@@ -3939,14 +3939,6 @@ a, button, input, select, textarea {
 }
 
 /* === MOBILE NAVIGATION DRAWER === */
-@keyframes zdFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes zdDrawerIn {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
 .zd-mobile-nav-root {
   position: fixed;
   inset: 0;
@@ -3962,7 +3954,8 @@ a, button, input, select, textarea {
   position: absolute;
   inset: 0;
   background: rgba(15, 23, 42, 0.46);
-  animation: zdFadeIn 0.2s ease both;
+  opacity: 0;
+  transition: opacity 300ms ease;
   touch-action: none;
 }
 .zd-mobile-nav-drawer {
@@ -3980,8 +3973,12 @@ a, button, input, select, textarea {
   border-left: 1px solid var(--border);
   box-shadow: -8px 0 32px rgba(15, 23, 42, 0.14);
   overflow: hidden;
-  animation: zdDrawerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: translateX(100%);
+  transition: transform 300ms ease;
+  will-change: transform;
 }
+.zd-mobile-nav-root[data-open="true"] .zd-mobile-nav-drawer { transform: translateX(0); }
+.zd-mobile-nav-root[data-open="true"] .zd-mobile-nav-overlay { opacity: 1; }
 .zd-mobile-nav-root a,
 .zd-mobile-nav-root button {
   margin: 0 !important;
@@ -5797,8 +5794,8 @@ button.zd-primary-action{background:var(--primary-teal,#0A7A80);border-color:var
   .zw-nav-link[aria-current="page"] { background: var(--teal-light); color: #0a7a80; }
   .zw-nav-link[aria-current="page"] { box-shadow: inset 3px 0 #0a7a80; }
   .zw-page-layout :is(button,a,input,select,textarea):focus-visible { outline: 2px solid #0a7a80; outline-offset: 2px; }
-  .zw-page-main .zd-tool-shell { min-height: 0; padding: 0; background: transparent; }
-  .zw-page-main .zd-tool-container { width: 100%; max-width: none; padding: 0; margin: 0; }
+  .zw-page-host[data-active="true"] .zw-page-main .zd-tool-shell { min-height: 0; padding: 0; background: transparent; }
+  .zw-page-host[data-active="true"] .zw-page-main .zd-tool-container { width: 100%; max-width: none; padding: 0; margin: 0; }
   .zw-frame { display: block; min-width: 0; }
   .zw-frame .zw-flow { display: flex; flex-direction: column; gap: 16px; min-width: 0; width: 100%; }
   .zw-frame .zw-controls-wrap { display: contents !important; }
@@ -5827,7 +5824,7 @@ button.zd-primary-action{background:var(--primary-teal,#0A7A80);border-color:var
   .zw-frame .zw-metrics { grid-template-columns: minmax(0,1fr); }
   .zw-frame .zw-metrics:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .zw-frame .zw-metrics:has(> :nth-child(4)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .zw-page-main .zd-rec-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .zw-page-host[data-active="true"] .zw-page-main .zd-rec-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .zw-page-host[data-active="true"] .zw-page-layout { --zw-nav-width: 160px; --zw-settings-width: 200px; gap: 12px; padding-inline: 8px; }
@@ -5836,17 +5833,17 @@ button.zd-primary-action{background:var(--primary-teal,#0A7A80);border-color:var
 }
 @media (min-width: 768px) {
   @container (min-width: 1000px) {
-    .zw-page-main .zd-rec-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .zw-page-host[data-active="true"] .zw-page-main .zd-rec-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
   }
   @container (max-width: 600px) {
-    .zw-page-main .zd-rec-grid { gap: 12px; }
-    .zw-page-main .zd-rec-card { padding: 10px; gap: 8px; }
-    .zw-page-main .zd-rec-icon { flex-basis: 32px; width: 32px; height: 32px; }
-    .zw-page-main .zd-rec-name { overflow-wrap: normal; }
+    .zw-page-host[data-active="true"] .zw-page-main .zd-rec-grid { gap: 12px; }
+    .zw-page-host[data-active="true"] .zw-page-main .zd-rec-card { padding: 10px; gap: 8px; }
+    .zw-page-host[data-active="true"] .zw-page-main .zd-rec-icon { flex-basis: 32px; width: 32px; height: 32px; }
+    .zw-page-host[data-active="true"] .zw-page-main .zd-rec-name { overflow-wrap: normal; }
   }
   @container (max-width: 520px) {
-    .zw-page-main .zd-tool-options-grid { grid-template-columns: minmax(0,1fr); }
-    .zw-page-main .upload-sources > button { white-space: normal; font-size: .75rem; }
+    .zw-page-host[data-active="true"] .zw-page-main .zd-tool-options-grid { grid-template-columns: minmax(0,1fr); }
+    .zw-page-host[data-active="true"] .zw-page-main .upload-sources > button { white-space: normal; font-size: .75rem; }
   }
 }
 @media (prefers-reduced-motion: reduce) {

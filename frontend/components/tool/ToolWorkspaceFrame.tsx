@@ -8,7 +8,7 @@ import { ChevronDown, ChevronRight, Layers, PanelLeftClose, PanelLeftOpen, Panel
 import { TOOL_CATEGORIES } from "@/data/toolCategories";
 import { TOOL_REGISTRY, type ToolCategoryId } from "@/config/toolRegistry";
 import { isVisibleInToolMenu } from "@/components/navbar/navigation";
-import { useToolPageHost } from "./ToolPageHost";
+import { isEditorWorkspace, useToolPageHost } from "./ToolPageHost";
 export { ToolWorkspaceInformation } from "./ToolPageHost";
 
 const categoryIds: Record<ToolCategoryId, string> = {
@@ -22,7 +22,7 @@ const categories = TOOL_CATEGORIES.map(category => {
   const tools = category.groups.flatMap(group => group.tools).filter(isVisibleInToolMenu);
   const hrefs = new Set(tools.map(tool => tool.href));
   const ids = new Set(tools.map(tool => tool.id));
-  const extras = TOOL_REGISTRY.filter(tool => categoryIds[tool.category] === category.id
+  const extras = TOOL_REGISTRY.filter(tool => category.id !== "online-editor" && categoryIds[tool.category] === category.id
     && isVisibleInToolMenu(tool) && !hrefs.has(tool.href) && !ids.has(tool.id))
     .map(tool => ({ ...tool, available: true, comingSoon: false }));
   return { ...category, tools: [...tools, ...extras] };
@@ -91,15 +91,17 @@ function ToolNavigationSidebar({ collapsed, toggle }: { collapsed: boolean; togg
 }
 
 export function ToolWorkspaceFrame({ children, hasSettings = true }: { children: ReactNode; hasSettings?: boolean }) {
+  const editorWorkspace = isEditorWorkspace(usePathname());
   const host = useToolPageHost();
   const setActive = host?.setActive;
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    setActive?.(true);
+    setActive?.(!editorWorkspace);
     return () => setActive?.(false);
-  }, [setActive]);
+  }, [setActive, editorWorkspace]);
+  if (editorWorkspace) return <>{children}</>;
   const navigation = <ToolNavigationSidebar collapsed={navCollapsed} toggle={() => setNavCollapsed(value => !value)}/>;
   return <SettingsContext.Provider value={{ collapsed, toggle: () => setCollapsed(value => !value) }}>
     <WorkspaceTargetContext.Provider value={{ target, setTarget }}>

@@ -5,6 +5,13 @@
 .objectSelection{position:absolute;border:2px solid var(--primary-teal);box-sizing:border-box;pointer-events:none;z-index:4;transform-origin:center;touch-action:none}.objectHandle{position:absolute;width:10px;height:10px;background:#fff;border:1px solid var(--primary-teal);border-radius:2px;pointer-events:auto}.objectHandlenw{left:-6px;top:-6px;cursor:nwse-resize}.objectHandlene{right:-6px;top:-6px;cursor:nesw-resize}.objectHandlesw{left:-6px;bottom:-6px;cursor:nesw-resize}.objectHandlese{right:-6px;bottom:-6px;cursor:nwse-resize}.rotateHandle{position:absolute;width:10px;height:10px;border:2px solid var(--primary-teal);background:#fff;border-radius:50%;left:calc(50% - 7px);top:-26px;cursor:grab;pointer-events:auto}.rotateHandle::after{content:"";position:absolute;width:2px;height:16px;background:var(--primary-teal);left:2px;top:9px}
 .top{display:none}.editor{background:transparent;min-height:0;padding-bottom:24px}.empty{margin:24px auto 8px;max-width:900px}
 
+/* Keep public sections on the same centered grid as standard tool pages.
+   The editor workspace remains independently wide inside its own container. */
+.publicRecommendations{width:100%;max-width:1400px;margin:0 auto;padding:0 16px;box-sizing:border-box}
+.informationShell{width:100%}
+.informationShell :global(.zd-tool-shell){width:100%}
+.informationShell :global(.zd-tool-container){width:100%;max-width:1400px;margin:0 auto;padding:0 16px;box-sizing:border-box}
+
 /* Stable canvas geometry: zoom is visual only and never reflows the workspace. */
 .canvasPanel{min-width:0;overflow:hidden}
 .toolbar{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}

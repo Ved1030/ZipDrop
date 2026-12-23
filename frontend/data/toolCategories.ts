@@ -378,23 +378,11 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
     viewAllHref: "/editor",
     groups: [
       {
-        title: "Document Editing",
+        title: "Editors",
         tools: [
-          { id: "word-editor", name: "Word Editor", description: "Edit DOCX documents online with full formatting", href: "/editor", available: true, icon: PenTool, iconColor: "#3189D5" },
-          { id: "edit-docx", name: "Edit DOCX", description: "Open and edit Word documents", href: "/editor", available: true, icon: FileText, iconColor: "#3189D5" },
-        ],
-      },
-      {
-        title: "PDF Editing",
-        tools: [
-          { id: "pdf-editor", name: "PDF Editor", description: "Convert PDF to editable Word", href: "/pdf-tools/edit", available: true, icon: FilePdf, iconColor: "#E45B55" },
-          { id: "edit-pdf", name: "Edit PDF", description: "Open and edit PDF documents", href: "/pdf-tools/edit", available: true, icon: Edit, iconColor: "#E45B55" },
-        ],
-      },
-      {
-        title: "Document Viewing",
-        tools: [
-          { id: "document-viewer", name: "Document Viewer", description: "View documents without editing", href: "/editor", available: true, icon: Eye, iconColor: "#6686A5" },
+          { id: "word-editor", name: "Word Editor", description: "Create and edit Word documents online", href: "/editor?type=word", available: true, icon: PenTool, iconColor: "#3189D5" },
+          { id: "pdf-editor", name: "PDF Editor", description: "Edit supported PDF documents directly", href: "/editor?type=pdf", available: true, icon: FilePdf, iconColor: "#E45B55" },
+          { id: "image-editor", name: "Image Editor", description: "Edit and enhance images online", href: "/image-tools/editor", available: true, icon: Image, iconColor: "var(--primary-teal)" },
         ],
       },
     ],

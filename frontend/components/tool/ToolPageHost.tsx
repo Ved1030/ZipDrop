@@ -2,6 +2,11 @@
 
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
+
+export function isEditorWorkspace(pathname: string | null) {
+  return pathname === "/editor" || pathname === "/image-tools/editor";
+}
 
 function subscribe(callback: () => void) {
   const query = window.matchMedia("(min-width: 768px)");
@@ -25,8 +30,10 @@ export const useToolPageHost = () => useContext(HostContext);
 
 // The rails share a containing block with the entire page, ending before the footer.
 export default function ToolPageHost({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const desktop = useSyncExternalStore(subscribe, desktopSnapshot, serverSnapshot);
-  const [active, setActive] = useState(false);
+  const [layoutActive, setActive] = useState(false);
+  const active = layoutActive && !isEditorWorkspace(pathname);
   const [navbar, setNavbar] = useState<HTMLDivElement | null>(null);
   const [navigation, setNavigation] = useState<HTMLDivElement | null>(null);
   const [settings, setSettings] = useState<HTMLDivElement | null>(null);

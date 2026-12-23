@@ -172,6 +172,15 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Keep the close action current without making the open/lock effect restart
+  // whenever a parent component re-renders with a new callback identity.
+  // This is especially important in standalone PWAs where restarting that
+  // effect briefly releases the scroll lock and re-focuses the hamburger.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  const closeDrawer = useCallback(() => onCloseRef.current(), []);
   const previousPathnameRef = useRef(pathname);
   const routeCategory = toolCategoryForPath(pathname);
   const [hash, setHash] = useState("");
@@ -195,8 +204,8 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
     setToolsOpen(Boolean(routeCategory));
     setOpenCategories(routeCategory ? [routeCategory] : []);
     setOpenGroups([]);
-    onClose();
-  }, [pathname, onClose, routeCategory]);
+    closeDrawer();
+  }, [pathname, routeCategory, closeDrawer]);
 
   useEffect(() => {
     if (!open) return;
@@ -212,7 +221,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        closeDrawer();
         return;
       }
       if (event.key !== "Tab" || !drawerRef.current) return;
@@ -237,7 +246,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
 
     const desktopQuery = window.matchMedia("(min-width: 901px)");
     const handleViewportChange = (event: MediaQueryListEvent) => {
-      if (event.matches) onClose();
+      if (event.matches) closeDrawer();
     };
 
     document.addEventListener("keydown", handleKeyDown);
@@ -251,11 +260,11 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
       document.documentElement.style.overflow = previousHtmlOverflow;
       if (trigger?.isConnected) trigger.focus();
     };
-  }, [open, onClose]);
+  }, [open, closeDrawer]);
 
   const handleNavClick = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>, item: NavItem) => {
-      onClose();
+      closeDrawer();
       if (!item.sectionId || pathname !== "/") return;
       const element = document.getElementById(item.sectionId);
       if (element) {
@@ -268,7 +277,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
         setHash(nextHash);
       }
     },
-    [onClose, pathname],
+    [closeDrawer, pathname],
   );
 
   const toggleCategory = useCallback((id: string) => {
@@ -291,7 +300,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
 
   return createPortal(
     <div className="zd-mobile-nav-root">
-      <div className="zd-mobile-nav-overlay" onClick={onClose} aria-hidden="true" />
+      <div className="zd-mobile-nav-overlay" onClick={closeDrawer} aria-hidden="true" />
       <div
         ref={drawerRef}
         id="zd-mobile-nav-drawer"
@@ -313,7 +322,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
             ref={closeRef}
             type="button"
             className="zd-mobile-nav-close"
-            onClick={onClose}
+            onClick={closeDrawer}
             aria-label="Close menu"
           >
             <X size={20} strokeWidth={2.4} aria-hidden="true" />
@@ -354,7 +363,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
                   <Link
                     href="/conversion"
                     className="zd-mobile-nav-all-tools"
-                    onClick={onClose}
+                    onClick={closeDrawer}
                     tabIndex={toolsOpen ? 0 : -1}
                   >
                     View all tools
@@ -430,7 +439,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
                                             key={`${group.id}-${tool.id}-${tool.href}`}
                                             tool={tool}
                                             active={isToolActive(pathname, tool.href)}
-                                            onClose={onClose}
+                                            onClose={closeDrawer}
                                             tabIndex={toolsOpen && categoryOpen && groupOpen ? 0 : -1}
                                           />
                                         ))}
@@ -461,7 +470,7 @@ export default function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps)
             <Link
               href={HELP_NAV_ITEM.href}
               className="zd-mobile-nav-link"
-              onClick={onClose}
+              onClick={closeDrawer}
             >
               <HelpIcon size={19} aria-hidden="true" />
               <span>Help</span>

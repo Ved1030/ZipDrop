@@ -1,5 +1,6 @@
 import { MULTIPART_BYTES, validCode, safeFilename, validateSize, conversionLimit, detectFile, type Capability, type Operation } from './core';
 import { put } from './store';
+import { validateShareFiles } from './shareFilesPolicy';
 declare const __ZIPDROP_API__:string;
 export const API=typeof __ZIPDROP_API__==='undefined'?'https://api.getzipdrop.com':__ZIPDROP_API__;
 async function checked(response:Response) {
@@ -42,10 +43,78 @@ export async function share(file:File, signal:AbortSignal, progress:(n:number)=>
     throw error;
   }
 }
-export type ReceivedFile={file_name:string;file_size:number;file_url:string};
+export async function shareFiles(files:File[],signal:AbortSignal,progress:(n:number)=>void|Promise<void>):Promise<ShareResult & {link?:string}> {
+  const total=validateShareFiles(files);
+  signal.throwIfAborted();
+  if(files.length===1)return share(files[0]!,signal,n=>{void progress(n);});
+  const chunkSize=4*1024*1024;
+  const response=await checked(await fetch(API+'/api/upload-session',{
+    method:'POST',signal,headers:{'Content-Type':'application/x-zipdrop-standard-session+json'},
+    body:JSON.stringify({transport:'standard',files:files.map(file=>({fileName:file.name,fileSize:file.size,
+      mimeType:file.type||'application/octet-stream',chunkSize,chunkCount:Math.max(1,Math.ceil(file.size/chunkSize))}))}),
+  }));
+  const session=await response.json() as {sessionId:string;uploadToken:string;files:Array<{index:number;chunkCount:number}>};
+  let uploaded=0;
+  try{
+    if(!session.sessionId||!session.uploadToken||!Array.isArray(session.files)||session.files.length!==files.length)throw new Error('Invalid upload session.');
+    for(let index=0;index<files.length;index++){
+      const file=files[index]!;
+      const count=Math.max(1,Math.ceil(file.size/chunkSize));
+      if(session.files[index]?.index!==index||session.files[index]?.chunkCount!==count)throw new Error('Invalid upload session.');
+      for(let chunk=0;chunk<count;chunk++){
+        signal.throwIfAborted();
+        const part=file.slice(chunk*chunkSize,Math.min(file.size,(chunk+1)*chunkSize));
+        await checked(await fetch(API+'/api/upload-standard-chunk/'+encodeURIComponent(session.sessionId)+'/'+index+'/'+chunk,{
+          method:'POST',signal,headers:{'Content-Type':'application/octet-stream','X-Upload-Token':session.uploadToken},body:part,
+        }));
+        uploaded+=part.size;
+        await progress(total?Math.min(99,Math.floor(uploaded/total*100)):99);
+      }
+    }
+    signal.throwIfAborted();
+    const final=await checked(await fetch(API+'/api/upload-finalize/'+encodeURIComponent(session.sessionId),{
+      method:'POST',signal,headers:{'Content-Type':'application/json','X-Upload-Token':session.uploadToken},body:JSON.stringify({transport:'standard'}),
+    }));
+    const data=await final.json() as ShareResult;
+    if(!Array.isArray(data.files)||data.files.length!==files.length||data.files.some((f,i)=>f.file_size!==files[i]!.size))throw new Error('The server did not confirm all files.');
+    const result=shareResult(data);
+    await progress(100);
+    // A single download URL would only refer to the first file.
+    return {...result,link:undefined};
+  }catch(error){
+    await fetch(API+'/api/upload-session/'+encodeURIComponent(session.sessionId),{method:'DELETE',headers:{'X-Upload-Token':session.uploadToken}}).catch(()=>undefined);
+    throw error;
+  }
+}
+export type ReceivedFile={file_name:string;file_size:number;file_url:string;mime_type?:string};
+export class ReceiveLookupError extends Error {
+  constructor(message:string,public readonly retryAt=0){super(message);}
+}
+function retryDeadline(response:Response,body:{retryAfter?:unknown}) {
+  const value=response.headers.get('Retry-After') || body.retryAfter;
+  if(value===undefined||value===null||value==='')return 0;
+  const seconds=Number(value);
+  if(Number.isFinite(seconds)&&seconds>=0)return Date.now()+seconds*1000;
+  const date=Date.parse(String(value));
+  return Number.isFinite(date)?date:0;
+}
 export async function receive(code:string,signal?:AbortSignal):Promise<ReceivedFile[]> {
   if(!validCode(code)) throw new Error('Enter a four-character sharing code.');
-  const response=await checked(await fetch(API+'/api/receive/'+encodeURIComponent(code.trim()),{signal}));
+  let response:Response;
+  try{response=await fetch(API+'/api/receive/'+encodeURIComponent(code.trim()),{signal});}
+  catch(error){
+    if(signal?.aborted || (error instanceof Error&&error.name==='AbortError'))throw error;
+    throw new ReceiveLookupError('Unable to connect to ZipDrop. Please try again.');
+  }
+  if(!response.ok){
+    const payload:unknown=await response.json().catch(()=>({}));
+    const body=(payload&&typeof payload==='object'?payload:{}) as {code?:string;retryAfter?:unknown};
+    // A 429 can also be returned for a previously expired code after the failure budget is exhausted.
+    if(response.status===429)throw new ReceiveLookupError('Too many requests. Please wait before trying again.',retryDeadline(response,body));
+    if(response.status===410 || body.code==='EXPIRED')throw new ReceiveLookupError('This sharing code has expired. Please ask the sender to generate a new code.');
+    if(response.status===404 || response.status===400 || body.code==='INVALID_CODE_FORMAT')throw new ReceiveLookupError('Invalid or expired sharing code. Please check the code and try again.');
+    throw new ReceiveLookupError('This share could not be opened. Please try again.');
+  }
   const data=await response.json() as {type:string;files?:ReceivedFile[];e2ee?:boolean};
   if(data.type!=='files'||!Array.isArray(data.files)||data.e2ee) throw new Error('This code does not contain a supported server-stored file.');
   return data.files;

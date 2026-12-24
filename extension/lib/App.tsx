@@ -1,30 +1,42 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { Upload, Send, Download, FileText, RotateCcw, Copy, PanelRightOpen, Settings, ArrowRight, X } from 'lucide-react';
+import { Upload, Send, Download, FileText, Folder, RotateCcw, Copy, Settings, Share2, Repeat2, Archive, Save, Link, X } from 'lucide-react';
 import { actionAllowed, conversionLimit, conversionsFor, detectFile, formatSize, MAX_BYTES, safeFilename, validCode, validateSize, type Action, type Operation } from './core';
 import { get, getOperation, put, remove } from './store';
-import { receive, downloadUrl, type ReceivedFile } from './api';
+import { receive, ReceiveLookupError, type ReceivedFile } from './api';
 import { ReceiveCode } from './ReceiveCode';
 import { ConversionOrbit } from './ConversionOrbit';
 import { fetchContextFile } from './contextFiles';
 import { PolicyGate } from './Onboarding';
 import { Explore } from './Explore';
-import { requestSharedDownload } from './downloadRetry';
+import { ReceivedFileCard } from './ReceivedFileCard';
+import { PopupHeader, PopupNavigation, PopupUpload } from './PopupChrome';
+import { ActionGrid, ResultAction, ResultCard, ResultFileInfo } from './ResultCard';
+import { enableHoverFromGesture, HOVER_KEYS, HOVER_ORIGINS, saveHoverPreference } from './hoverPermissions';
+import { ShareSelection } from './ShareSelection';
+import { ShareSizeError, validateShareFiles } from './shareFilesPolicy';
+import { droppedShareSources, folderPickerSources, folderBytes, validateFolder, FolderSizeError, type ShareSources } from '../../shared/folderShare';
+import { prepareFolderZip } from './folderZip';
 type Pending={action:Action;url?:string;name?:string;context?:boolean;message?:string;created:number};
 type SavedOp=Operation & {capId?:string;options?:Record<string,string>;inputName?:string;inputKind?:string};
 type View=Action|'receive';
-type PanelDraft={view:View;file?:File;capId:string;code:string;level:string;archive:boolean;wordMode:string;dpi:string;pages:string;grayscale:boolean;opId?:string;created:number};
+type PanelDraft={view:View;file?:File;shareFiles?:File[];capId:string;code:string;level:string;archive:boolean;wordMode:string;dpi:string;pages:string;grayscale:boolean;opId?:string;created:number};
 export function App({popup=false}:{popup?:boolean}){
   return <PolicyGate popup={popup}><Workspace popup={popup}/></PolicyGate>;
 }
 function Workspace({popup}:{popup:boolean}){
   const [view,setView]=useState<View>('share');
   const [file,setFile]=useState<File>();
+  const [shareFiles,setShareFiles]=useState<File[]>([]);
+  const shareSelection=useRef<File[]>([]);
+  const [shareSizeError,setShareSizeError]=useState<ShareSizeError>();
   const [capId,setCapId]=useState('');
   const [op,setOp]=useState<SavedOp>();
   const [output,setOutput]=useState<File>();
   const [extracted,setExtracted]=useState<File[]>([]);
   const [code,setCode]=useState('');
   const [received,setReceived]=useState<ReceivedFile[]>([]);
+  const [receiveRetryAt,setReceiveRetryAt]=useState(0);
+  const [receiveNow,setReceiveNow]=useState(Date.now);
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [level,setLevel]=useState('medium');
@@ -37,12 +49,32 @@ function Workspace({popup}:{popup:boolean}){
   const [contextPending,setContextPending]=useState<Pending>();
   const [settings,setSettings]=useState(false);
   const [hoverEnabled,setHoverEnabled]=useState(false);
+  const [hoverConfigured,setHoverConfigured]=useState<boolean|null>(null);
+  const [hoverDenied,setHoverDenied]=useState(false);
+  const [hoverBusy,setHoverBusy]=useState(false);
   const [windowId,setWindowId]=useState<number>();
   const input=useRef<HTMLInputElement>(null);
+  const folderInput=useRef<HTMLInputElement>(null);
+  const folderController=useRef<AbortController|null>(null);
+  const preparedArchives=useRef(new WeakSet<File>());
+  const [folderStatus,setFolderStatus]=useState<{phase:string;progress?:number}|null>(null);
+  const [folderLimitError,setFolderLimitError]=useState(false);
+  useEffect(()=>()=>folderController.current?.abort(),[]);
   const submitting=useRef(false);
+  const receiving=useRef<AbortController|null>(null);
+  const retrySeconds=Math.max(0,Math.ceil((receiveRetryAt-receiveNow)/1000));
   const kind=file?detectFile(file.name,file.type):undefined;
   const choices=conversionsFor(kind);
   const running=op?.state==='running';
+  function replaceShareFiles(files:File[]){shareSelection.current=files;setShareFiles(files);setFile(files[0]);setShareSizeError(undefined);}
+  useEffect(()=>{
+    if(!receiveRetryAt)return;
+    const timer=window.setInterval(()=>{
+      const now=Date.now();setReceiveNow(now);
+      if(now>=receiveRetryAt){window.clearInterval(timer);setReceiveRetryAt(0);}
+    },1000);
+    return ()=>window.clearInterval(timer);
+  },[receiveRetryAt]);
   useEffect(()=>{
     if(!popup)return;
     void chrome.windows.getCurrent().then(w=>setWindowId(w.id)).catch(()=>setError('Could not identify the browser window.'));
@@ -51,19 +83,20 @@ function Workspace({popup}:{popup:boolean}){
       if(!latest||!alive)return;
       const current=await getOperation(latest.id);
       if(!alive||current?.state!=='running')return;
-      const selected=await get<File>('file:'+current.id);
+      const selectedFiles=current.action==='share'?await get<File[]>('files:'+current.id):undefined;
+      const selected=selectedFiles?.[0]||await get<File>('file:'+current.id);
       if(alive){
         const saved=current as SavedOp;
-        setOp(saved);setView(saved.action);setFile(selected);setCapId(saved.capId||'');
+        setOp(saved);setView(saved.action);setFile(selected);if(saved.action==='share')replaceShareFiles(selectedFiles||(selected?[selected]:[]));setCapId(saved.capId||'');
       }
     }).catch(()=>undefined);
     return ()=>{alive=false;};
   },[popup]);
   useEffect(()=>{
     if(!popup)return;
-    const draft:PanelDraft={view,file,capId,code,level,archive,wordMode,dpi,pages,grayscale,opId:op?.id,created:Date.now()};
+    const draft:PanelDraft={view,file,shareFiles,capId,code,level,archive,wordMode,dpi,pages,grayscale,opId:op?.id,created:Date.now()};
     void put('popup-draft',draft).catch(()=>setError('Could not save the panel handoff.'));
-  },[popup,view,file,capId,code,level,archive,wordMode,dpi,pages,grayscale,op?.id]);
+  },[popup,view,file,shareFiles,capId,code,level,archive,wordMode,dpi,pages,grayscale,op?.id]);
   useEffect(()=>{
     if(popup)return;
     let alive=true;
@@ -78,9 +111,22 @@ function Workspace({popup}:{popup:boolean}){
       }
       if(alive&&current)setOp(current);
     }});
-    void chrome.storage.local.get('hoverEnabled').then(v=>{if(alive)setHoverEnabled(Boolean(v.hoverEnabled));});
     return ()=>{alive=false;};
   },[popup]);
+  useEffect(()=>{
+    let alive=true, revision=0;
+    const refresh=()=>{const current=++revision;void Promise.all([
+      chrome.storage.local.get([...HOVER_KEYS]),chrome.permissions.contains({origins:HOVER_ORIGINS}),
+    ]).then(([v,granted])=>{
+      if(!alive||current!==revision)return;
+      setHoverEnabled(Boolean(v.hoverEnabled)&&granted);
+      setHoverConfigured(Boolean(v.hoverConfigured)||typeof v.hoverEnabled==='boolean');
+      setHoverDenied(Boolean(v.hoverPermissionDenied)||(Boolean(v.hoverEnabled)&&!granted));
+    }).catch(()=>undefined);};
+    const changed=(changes:Record<string,chrome.storage.StorageChange>,area:string)=>{if(area==='local'&&HOVER_KEYS.some(k=>k in changes))refresh();};
+    chrome.storage.onChanged.addListener(changed);chrome.permissions.onAdded.addListener(refresh);chrome.permissions.onRemoved.addListener(refresh);refresh();
+    return ()=>{alive=false;chrome.storage.onChanged.removeListener(changed);chrome.permissions.onAdded.removeListener(refresh);chrome.permissions.onRemoved.removeListener(refresh);};
+  },[]);
   useEffect(()=>{
     if(!op?.id)return;
     let alive=true;
@@ -89,9 +135,9 @@ function Workspace({popup}:{popup:boolean}){
     void poll();const timer=setInterval(()=>void poll(),700);
     return ()=>{alive=false;clearInterval(timer);};
   },[op?.id]);
-  function reset(){if(op){void remove('output:'+op.id);void remove('outputs:'+op.id);void remove('op:'+op.id);}setOp(undefined);setOutput(undefined);setExtracted([]);setFile(undefined);setCapId('');setArchive(false);setError('');setReceived([]);setPendingUrl('');setContextPending(undefined);setBusy(false);void remove('latest');}
+  function reset(){folderController.current?.abort();receiving.current?.abort();receiving.current=null;if(op){void remove('output:'+op.id);void remove('outputs:'+op.id);void remove('op:'+op.id);}setOp(undefined);setOutput(undefined);setExtracted([]);replaceShareFiles([]);setFolderLimitError(false);setCapId('');setArchive(false);setError('');setReceived([]);setPendingUrl('');setContextPending(undefined);setBusy(false);void remove('latest');}
   function applyPending(p:Pending){
-    setView(p.action);setFile(undefined);setCapId('');setOutput(undefined);setOp(undefined);
+    setView(p.action);replaceShareFiles([]);setCapId('');setOutput(undefined);setOp(undefined);
     setPendingUrl(p.url||'');setError(p.message||'');setContextPending(p.context&&p.url?p:undefined);
   }
   function acceptContextFile(f:File,p:Pending){
@@ -99,7 +145,8 @@ function Workspace({popup}:{popup:boolean}){
     if(!detected||!actionAllowed(p.action,detected))throw new Error('This file does not support the selected action. Choose a supported file manually.');
     validateSize(f.size);
     if(p.action==='convert')validateSize(f.size,conversionLimit(detected));
-    setFile(f);setCapId('');setOutput(undefined);setOp(undefined);setPendingUrl('');setContextPending(undefined);setError('');
+    if(p.action==='share')replaceShareFiles([f]);else setFile(f);
+    setCapId('');setOutput(undefined);setOp(undefined);setPendingUrl('');setContextPending(undefined);setError('');
   }
   useEffect(()=>{
     if(!contextPending?.url||popup)return;
@@ -118,6 +165,7 @@ function Workspace({popup}:{popup:boolean}){
   },[contextPending,popup]);
   function select(f?:File){
     if(!f)return;
+    if(view==='share'){addShareFiles([f]);return;}
     try{
       validateSize(f.size);
       if(view==='convert'){
@@ -129,11 +177,49 @@ function Workspace({popup}:{popup:boolean}){
     }
     catch(e){setError(e instanceof Error?e.message:'Invalid file.');}
   }
+  function addShareFiles(additions:File[]){
+    if(!additions.length||running||busy)return;
+    const next=[...shareSelection.current,...additions];
+    try{
+      validateShareFiles(next);replaceShareFiles(next);setError('');setOutput(undefined);setOp(undefined);setPendingUrl('');setContextPending(undefined);
+    }catch(e){
+      if(e instanceof ShareSizeError){setShareSizeError(e);setError('');}
+      else setError(e instanceof Error?e.message:'Invalid file.');
+    }
+  }
+  function selectFiles(files:File[]){
+    if(view==='share')addShareFiles(files);else select(files[0]);
+  }
+  async function prepareSources(getSources:(signal:AbortSignal)=>Promise<ShareSources>|ShareSources){
+    if(folderController.current||running||busy)return;
+    const controller=new AbortController();folderController.current=controller;
+    setFolderStatus({phase:'Preparing folder...'});setFolderLimitError(false);setError('');
+    try{
+      const sources=await getSources(controller.signal);controller.signal.throwIfAborted();
+      const inputSize=shareSelection.current.reduce((n,f)=>n+f.size,0)+sources.files.reduce((n,f)=>n+f.size,0)+sources.folders.reduce((n,f)=>n+folderBytes(f),0);
+      if(inputSize>MAX_BYTES)throw new FolderSizeError();
+      for(const folder of sources.folders)validateFolder(folder,MAX_BYTES);
+      const archives:File[]=[];
+      for(const folder of sources.folders){
+        setFolderStatus({phase:'Compressing folder...'});
+        const zip=await prepareFolderZip(folder,controller.signal,progress=>setFolderStatus({phase:'Compressing folder...',progress}));
+        preparedArchives.current.add(zip);archives.push(zip);
+      }
+      controller.signal.throwIfAborted();
+      const next=[...shareSelection.current,...sources.files,...archives];
+      validateShareFiles(next);replaceShareFiles(next);setOutput(undefined);setOp(undefined);
+    }catch(error){
+      if(!controller.signal.aborted){
+        if(error instanceof FolderSizeError||error instanceof ShareSizeError)setFolderLimitError(true);
+        else setError(error instanceof Error?error.message:'Could not prepare the folder.');
+      }
+    }finally{if(folderController.current===controller){folderController.current=null;setFolderStatus(null);}}
+  }
   function panel(){
     if(windowId===undefined){setError('Could not identify the browser window.');return;}
     // Chrome requires this call in the click handler, before any asynchronous work.
     const opening=chrome.sidePanel.open({windowId});
-    const draft:PanelDraft={view,file,capId,code,level,archive,wordMode,dpi,pages,grayscale,opId:op?.id,created:Date.now()};
+    const draft:PanelDraft={view,file,shareFiles,capId,code,level,archive,wordMode,dpi,pages,grayscale,opId:op?.id,created:Date.now()};
     void Promise.all([opening,put('popup-draft',draft).then(()=>put('popup-handoff',draft.created))])
       .then(()=>window.close()).catch(error=>{
         void remove('popup-handoff');
@@ -149,21 +235,25 @@ function Workspace({popup}:{popup:boolean}){
       if(handoff){
         const draft=await get<PanelDraft>('popup-draft');
         if(draft&&Date.now()-draft.created<60000){
-          setView(draft.view);setFile(draft.file);setCapId(draft.capId);setCode(draft.code);
+          setView(draft.view);if(draft.view==='share')replaceShareFiles(draft.shareFiles||(draft.file?[draft.file]:[]));else setFile(draft.file);setCapId(draft.capId);setCode(draft.code);
           setLevel(draft.level);setArchive(draft.archive);setWordMode(draft.wordMode);
           setDpi(draft.dpi);setPages(draft.pages);setGrayscale(draft.grayscale);
           if(draft.opId){const current=await getOperation(draft.opId);if(current)setOp(current);}
         }
         await remove('popup-handoff');await remove('popup-draft');
       }
-      const f=await get<File>('pendingFile');if(f){setFile(f);await remove('pendingFile');}
+      const f=await get<File>('pendingFile');if(f){if(view==='share')replaceShareFiles([f]);else setFile(f);await remove('pendingFile');}
       const pending=await get<Pending>('pending');
       if(pending&&Date.now()-pending.created<60000){applyPending(pending);await remove('pending');}
     })().catch(()=>undefined).finally(()=>{polling=false;});},500);
     return ()=>clearInterval(timer);
-  },[popup]);
+  },[popup,view]);
   async function run(selectedCapId=capId){
-    if(!file||running||busy||submitting.current)return;
+    if(!file||running||busy||folderController.current||submitting.current)return;
+    if(view==='share'){
+      try{validateShareFiles(shareSelection.current);}
+      catch(e){if(e instanceof ShareSizeError)setShareSizeError(e);else setError(e instanceof Error?e.message:'Invalid selection.');return;}
+    }
     if(view!=='share'&&!actionAllowed(view==='receive'?'share':view,kind) && !(view==='compress'&&archive)){setError('This file is not supported for this action.');return;}
     if(view==='convert'&&!choices.some(c=>c.id===selectedCapId)){setError('Choose an output format.');return;}
     if(view==='convert'){
@@ -175,7 +265,8 @@ function Workspace({popup}:{popup:boolean}){
       const id=crypto.randomUUID();
       const options:Record<string,string>=view==='convert'?(selectedCapId==='pdf-to-word'?{mode:wordMode}:['pdf-to-png','pdf-to-jpg'].includes(selectedCapId)?{dpi,pages,grayscale:String(grayscale)}:{}):view==='compress'?(archive?{archive:'true'}:kind==='pdf'?{mode:'quality',level}:{}):{};
       const next:SavedOp={id,action:view,state:'running',capId:selectedCapId,options,inputName:file.name,inputKind:kind};
-      await put('file:'+id,file);await put('op:'+id,next);await put('latest',next);setOp(next);
+      if(view==='share')await put('files:'+id,shareSelection.current);else await put('file:'+id,file);
+      await put('op:'+id,next);await put('latest',next);setOp(next);
       const response=await chrome.runtime.sendMessage({type:'run',id});
       if(!response?.ok){const failed={...next,state:'error' as const,message:'Could not start processing.'};await put('op:'+id,failed);setOp(failed);}
     }catch(e){setError(e instanceof Error?e.message:'Could not start.');}
@@ -209,17 +300,23 @@ function Workspace({popup}:{popup:boolean}){
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   async function receiveCode(){
-    setError('');if(!validCode(code)){setError('Enter a four-character sharing code.');return;}
-    setBusy(true);try{setReceived(await receive(code.trim()));}catch(e){setError(e instanceof Error?e.message:'Could not receive files.');}finally{setBusy(false);}
+    if(receiving.current||Date.now()<receiveRetryAt)return;
+    setError('');setReceived([]);if(!validCode(code)){setError('Enter a four-character sharing code.');return;}
+    const controller=new AbortController();receiving.current=controller;setBusy(true);
+    try{const files=await receive(code.trim(),controller.signal);if(!controller.signal.aborted)setReceived(files);}
+    catch(e){
+      if(controller.signal.aborted)return;
+      setReceived([]);setError(e instanceof Error?e.message:'Could not receive files.');
+      if(e instanceof ReceiveLookupError&&e.retryAt>Date.now()){setReceiveNow(Date.now());setReceiveRetryAt(e.retryAt);}
+    }finally{if(receiving.current===controller){receiving.current=null;setBusy(false);}}
   }
   async function toggleHover(){
-    if(hoverEnabled){await chrome.scripting.unregisterContentScripts({ids:['zipdrop-hover']}).catch(()=>undefined);await chrome.storage.local.set({hoverEnabled:false});setHoverEnabled(false);return;}
-    const granted=await chrome.permissions.request({origins:['https://*/*','http://*/*']});
-    if(!granted)return;
-    await chrome.scripting.registerContentScripts([{id:'zipdrop-hover',js:['hover.js'],matches:['https://*/*','http://*/*'],runAt:'document_idle'}]).catch(e=>{throw e;});
-    await chrome.storage.local.set({hoverEnabled:true});setHoverEnabled(true);
+    if(hoverBusy)return;
+    setHoverBusy(true);
+    try{if(hoverEnabled)await saveHoverPreference(false);else await enableHoverFromGesture();}
+    finally{setHoverBusy(false);}
   }
-  const drop=(e:DragEvent)=>{e.preventDefault();select(e.dataTransfer.files[0]);};
+  const drop=(e:DragEvent)=>{e.preventDefault();if(view==='share')void prepareSources(signal=>droppedShareSources(e.dataTransfer,signal));else selectFiles(Array.from(e.dataTransfer.files));};
   const hasSettings=(id:string)=>['pdf-to-word','pdf-to-png','pdf-to-jpg'].includes(id);
   function selectTarget(id:string,fromDrop=false){
     if(running||busy||submitting.current||!choices.some(c=>c.id===id))return;
@@ -227,35 +324,45 @@ function Workspace({popup}:{popup:boolean}){
     if(fromDrop&&!hasSettings(id))void run(id);
   }
   return <main className={popup?'app popup':'app'}>
-    <header><img src="/wordmark.png" alt="ZipDrop"/>{!popup&&<button className="icon" onClick={()=>setSettings(!settings)} aria-label="Settings"><Settings size={19}/></button>}</header>
-    <nav>{(['share','receive','convert','compress'] as View[]).map(v=><button key={v} className={view===v?'active':''} disabled={running} onClick={()=>{reset();setView(v);}}>{v[0]!.toUpperCase()+v.slice(1)}</button>)}</nav>
-    {settings&&<section><label><input type="checkbox" checked={hoverEnabled} onChange={()=>void toggleHover().catch(()=>setError('Could not enable hover actions.'))}/> Enable website hover actions</label><p>Website access is optional. Browser settings can revoke it.</p></section>}
-    {view==='receive'?<><ReceiveCode code={code} onChange={setCode} busy={busy} onReceive={()=>void receiveCode()}/>
-      {received.length>0&&<section>{received.map((f,i)=><article key={i}><strong>{f.file_name}</strong><p>{formatSize(f.file_size)}</p><button onClick={()=>{try{void requestSharedDownload(downloadUrl(f.file_url),safeFilename(f.file_name)).catch(()=>setError('Download could not be started.'));}catch{setError('Unsupported download URL.');}}}><Download size={16}/> Save as</button></article>)}</section>}</>:
+    {popup?<PopupHeader onPanel={panel} panelReady={windowId!==undefined} onSettings={()=>setSettings(!settings)} settingsOpen={settings}/>:
+      <header><img src="/wordmark.png" alt="ZipDrop"/><button className="icon" onClick={()=>setSettings(!settings)} aria-label="Settings"><Settings size={19}/></button></header>}
+    {popup?<PopupNavigation view={view} disabled={running||!!folderStatus} onSelect={v=>{reset();setView(v);}}/>:
+      <nav>{(['share','receive','convert','compress'] as View[]).map(v=><button key={v} className={view===v?'active':''} disabled={running||!!folderStatus} onClick={()=>{reset();setView(v);}}>{v[0]!.toUpperCase()+v.slice(1)}</button>)}</nav>}
+    {hoverConfigured===false&&<section><h2>Website hover actions</h2><p>Recommended. Allow website access to show ZipDrop actions beside supported files.</p><button disabled={hoverBusy} onClick={()=>void toggleHover().catch(()=>setError('Could not enable hover actions.'))}>Enable hover actions</button><button disabled={hoverBusy} onClick={()=>void saveHoverPreference(false).catch(()=>setError('Could not save your preference.'))}>Not now</button></section>}
+    {hoverDenied&&<p role="status">Website hover actions are disabled because website permission was not granted. You can enable them in Settings.</p>}
+    {settings&&<section><label><input type="checkbox" checked={hoverEnabled} disabled={hoverBusy} onChange={()=>void toggleHover().catch(()=>setError('Could not update hover actions.'))}/> Enable website hover actions</label><p>Website access is optional. Browser settings can revoke it.</p></section>}
+    {view==='receive'?<><ReceiveCode code={code} onChange={setCode} busy={busy} onReceive={()=>void receiveCode()} error={error} retrySeconds={retrySeconds}/>
+      {received.length>0&&<ResultCard title="Received files">{received.map((f,i)=><ReceivedFileCard key={f.file_url+':'+i} file={f}/>)}</ResultCard>}</>:
       <><section className={view==='convert'&&file?'conversion-input-hidden':undefined} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-        <div className="drop"><Upload size={26}/><p>Drop a file here</p><button disabled={running} onClick={()=>input.current?.click()}>Choose File</button><small>Maximum 1 GB</small></div>
-        <input ref={input} hidden type="file" onChange={e=>{select(e.target.files?.[0]);e.target.value='';}}/>
+        {popup?<PopupUpload view={view} disabled={running||busy||!!folderStatus} onBrowse={()=>input.current?.click()} onFolder={()=>folderInput.current?.click()}/>:
+          <div className="drop">{view==='share'&&<h2>Share files</h2>}<Upload size={26}/><p>{view==='share'?'Drag and drop files here':'Drop a file here'}</p><button disabled={running||busy||!!folderStatus} onClick={()=>input.current?.click()}>{view==='share'?'Choose Files':'Choose File'}</button>{view==='share'&&<button disabled={running||busy||!!folderStatus} onClick={()=>folderInput.current?.click()}><Folder size={15}/> Choose Folder</button>}<small>Maximum 1 GB</small></div>}
+        <input ref={input} hidden type="file" multiple={view==='share'} onChange={e=>{selectFiles(Array.from(e.target.files||[]));e.target.value='';}}/>
+        {view==='share'&&<input ref={node=>{folderInput.current=node;if(node)node.setAttribute('webkitdirectory','');}} hidden type="file" multiple
+          onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)void prepareSources(()=>({files:[],folders:folderPickerSources(files)}));}}/>}
         {pendingUrl&&<article><p>Access the linked file from {(()=>{try{return new URL(pendingUrl).hostname;}catch{return 'website';}})()}?</p><button disabled={busy} onClick={()=>void importUrl()}>Import linked file</button></article>}
-        {file&&<article className="file"><FileText size={20}/><div><strong>{file.name}</strong><p>{formatSize(file.size)}</p></div><button className="icon" disabled={running} onClick={reset} aria-label="Remove file"><X size={16}/></button></article>}
+        {view==='share'&&<ShareSelection files={shareFiles} error={shareSizeError} disabled={running||busy||!!folderStatus} onRemove={index=>replaceShareFiles(shareSelection.current.filter((_,i)=>i!==index))} onClear={()=>replaceShareFiles([])}/>}
+        {folderStatus&&<div role="status"><p>{folderStatus.phase}{folderStatus.progress!==undefined?' · '+folderStatus.progress+'%':''}</p><button onClick={()=>folderController.current?.abort()}>Cancel preparation</button></div>}
+        {folderLimitError&&<div className="receive-alert" role="alert"><div><strong>File size limit exceeded</strong><p>The selected folder or total upload size exceeds the maximum supported limit. Please select a smaller folder or remove some files.</p></div></div>}
+        {view!=='share'&&file&&<article className="file"><FileText size={20}/><div><strong>{file.name}</strong><p>{formatSize(file.size)}</p></div><button className="icon" disabled={running} onClick={reset} aria-label="Remove file"><X size={16}/></button></article>}
+        {view==='share'&&<button className="primary" disabled={!file||running||busy||!!folderStatus} onClick={()=>void run()}><Send size={16}/> Upload &amp; Share</button>}
       </section>
       {view==='convert'&&file&&<ConversionOrbit file={file} kind={kind} choices={choices} selected={capId} disabled={running||busy} onSelect={id=>selectTarget(id,true)} onDropTarget={id=>selectTarget(id,true)} onReplace={()=>input.current?.click()}/>}
-      {(view==='convert'?Boolean(capId&&hasSettings(capId)):!popup)&&
-      <section className={view==='convert'?'conversion-settings':undefined}><h2>{view==='convert'?'Conversion settings':view[0]!.toUpperCase()+view.slice(1)+' file'}</h2>
+      {(view==='convert'?Boolean(capId&&hasSettings(capId)):view!=='share')&&
+      <section className={view==='convert'?'conversion-settings':undefined}><h2>{view==='convert'?'Conversion settings':popup&&view==='compress'?'Compression settings':view[0]!.toUpperCase()+view.slice(1)+' file'}</h2>
         {view==='convert'&&capId==='pdf-to-word'&&<label>Conversion mode<select value={wordMode} onChange={e=>setWordMode(e.target.value)}><option value="editable">Editable Word</option><option value="visual-fidelity">Visual Fidelity</option></select></label>}
         {view==='convert'&&['pdf-to-png','pdf-to-jpg'].includes(capId)&&<><label>DPI<select value={dpi} onChange={e=>setDpi(e.target.value)}>{[72,150,200,300,600].map(n=><option key={n}>{n}</option>)}</select></label><label>Pages<input value={pages} onChange={e=>setPages(e.target.value)} placeholder="all, 1, 1-3"/></label><label><input type="checkbox" checked={grayscale} onChange={e=>setGrayscale(e.target.checked)}/> Grayscale</label></>}
         {view==='compress'&&kind&&kind!=='zip'&&<label><input type="checkbox" checked={archive} onChange={e=>setArchive(e.target.checked)}/> Create ZIP archive</label>}
         {view==='compress'&&kind==='pdf'&&!archive&&<label>Compression level<select value={level} onChange={e=>setLevel(e.target.value)}><option value="low">Low</option><option value="medium">Recommended</option><option value="high">High</option></select></label>}
         <p>{view==='share'?'Sharing uploads this file to ZipDrop for up to 15 minutes.':'Server conversion and compression send your file to ZipDrop.'}</p>
-        <button className="primary" disabled={!file||running||busy||(view==='convert'&&!capId)} onClick={()=>void run()}><Send size={16}/> {view[0]!.toUpperCase()+view.slice(1)}</button>
+        <button className="primary" disabled={!file||running||busy||(view==='convert'&&!capId)} onClick={()=>void run()}><Send size={16}/> {popup&&view==='share'?'Upload & Share':view[0]!.toUpperCase()+view.slice(1)}</button>
       </section>}</>}
-    {popup&&<button className="primary" disabled={windowId===undefined} onClick={panel}><PanelRightOpen size={17}/> Open side panel</button>}
-    {running&&<section><p role="status">Processing{op?.progress!==undefined?' · '+op.progress+'%':'…'}</p><button onClick={()=>void chrome.runtime.sendMessage({type:'cancel',id:op?.id})}>Cancel</button></section>}
+    {running&&<section><p role="status">{op?.action==='share'&&shareFiles.some(f=>preparedArchives.current.has(f))?'Uploading ZIP...':'Processing'}{op?.progress!==undefined?' · '+op.progress+'%':'…'}</p><button onClick={()=>void chrome.runtime.sendMessage({type:'cancel',id:op?.id})}>Cancel</button></section>}
     {op?.state==='error'||op?.state==='cancelled'?<p role="alert">{op.message}</p>:null}
-    {op?.state==='complete'&&<section><h2>{op.action==='convert'?'Conversion complete':'Complete'}</h2>{op.action==='convert'&&op.inputName&&<p>Original: {op.inputName} {op.inputKind&&' · '+op.inputKind.toUpperCase()}</p>}{op.code&&<><strong className="code">{op.code}</strong>{op.expiresAt&&<p>Expires {new Date(op.expiresAt).toLocaleString()}</p>}<button onClick={()=>void navigator.clipboard.writeText(op.code!).catch(()=>setError('Clipboard unavailable.'))}> <Copy size={16}/> Copy code</button>{op.link&&<button onClick={()=>void navigator.clipboard.writeText(op.link!).catch(()=>setError('Clipboard unavailable.'))}>Copy download link</button>}</>}
-      {extracted.map((f,i)=><article key={i}><strong>{f.name}</strong><p>{formatSize(f.size)}</p><button onClick={()=>void download(f,true)}><Download size={16}/> Save As</button></article>)}
-      {output&&<><strong>{output.name}</strong><p>{op.action==='convert'&&detectFile(output.name,output.type)?detectFile(output.name,output.type)?.toUpperCase()+' · ':''}{formatSize(output.size)}</p>{op.action==='compress'&&op.originalSize!==undefined&&op.originalSize>0&&<p>Original: {formatSize(op.originalSize)} · Size reduction: {((1-output.size/op.originalSize)*100).toFixed(1)}%</p>}<button onClick={()=>void download(output,false)}><Download size={16}/> Download</button><button onClick={()=>void download(output,true)}>Save As</button><button onClick={()=>{setFile(output);setView('share');setOp(undefined);setOutput(undefined);void remove('latest');}}>{op.action==='convert'?'Share with ZipDrop':'Share output'} <ArrowRight size={16}/></button>{actionAllowed('convert',detectFile(output.name,output.type))&&<button onClick={()=>{setFile(output);setCapId('');setView('convert');setOp(undefined);setOutput(undefined);void remove('latest');}}>Convert again</button>}{(actionAllowed('compress',detectFile(output.name,output.type))||detectFile(output.name,output.type)==='zip')&&<button onClick={()=>{setFile(output);setArchive(false);setView('compress');setOp(undefined);setOutput(undefined);void remove('latest');}}>Compress again</button>}</>}
-      <button onClick={reset}><RotateCcw size={16}/> {op.action==='convert'?'Convert another file':'Reset'}</button></section>}
-    {error&&<p role="alert">{error}</p>}
+    {op?.state==='complete'&&<ResultCard title={op.action==='convert'?'Conversion complete':op.action==='share'&&shareFiles.some(f=>preparedArchives.current.has(f))?'Folder shared successfully.':'Complete'}>{op.action==='convert'&&op.inputName&&<p>Original: {op.inputName} {op.inputKind&&' · '+op.inputKind.toUpperCase()}</p>}{op.code&&<><strong className="code">{op.code}</strong>{op.expiresAt&&<p>Expires {new Date(op.expiresAt).toLocaleString()}</p>}<ActionGrid><ResultAction icon={Copy} onClick={()=>void navigator.clipboard.writeText(op.code!).catch(()=>setError('Clipboard unavailable.'))}>Copy code</ResultAction>{op.link&&<ResultAction icon={Link} onClick={()=>void navigator.clipboard.writeText(op.link!).catch(()=>setError('Clipboard unavailable.'))}>Copy download link</ResultAction>}</ActionGrid></>}
+      {extracted.map((f,i)=><article className="result-item" key={i}><ResultFileInfo name={f.name} size={f.size} type={f.type}/><ActionGrid><ResultAction icon={Save} primary wide onClick={()=>void download(f,true)}>Save As</ResultAction></ActionGrid></article>)}
+      {output&&<><ResultFileInfo name={output.name} size={output.size} type={output.type}/>{op.action==='compress'&&op.originalSize!==undefined&&op.originalSize>0&&<p>Original: {formatSize(op.originalSize)} · Size reduction: {((1-output.size/op.originalSize)*100).toFixed(1)}%</p>}<ActionGrid><ResultAction icon={Download} primary onClick={()=>void download(output,false)}>Download</ResultAction><ResultAction icon={Save} onClick={()=>void download(output,true)}>Save As</ResultAction><ResultAction icon={Share2} onClick={()=>{replaceShareFiles([output]);setView('share');setOp(undefined);setOutput(undefined);void remove('latest');}}>{op.action==='convert'?'Share with ZipDrop':'Share output'}</ResultAction>{actionAllowed('convert',detectFile(output.name,output.type))&&<ResultAction icon={Repeat2} onClick={()=>{setFile(output);setCapId('');setView('convert');setOp(undefined);setOutput(undefined);void remove('latest');}}>Convert again</ResultAction>}{(actionAllowed('compress',detectFile(output.name,output.type))||detectFile(output.name,output.type)==='zip')&&<ResultAction icon={Archive} onClick={()=>{setFile(output);setArchive(false);setView('compress');setOp(undefined);setOutput(undefined);void remove('latest');}}>Compress again</ResultAction>}</ActionGrid></>}
+      <ActionGrid><ResultAction icon={RotateCcw} wide onClick={reset}>{op.action==='convert'?'Convert another file':'Reset'}</ResultAction></ActionGrid></ResultCard>}
+    {error&&view!=='receive'&&<p role="alert">{error}</p>}
     <Explore popup={popup}/>
   </main>;
 }

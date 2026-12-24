@@ -32,6 +32,19 @@ export async function refreshImportedFile(file: File): Promise<File> {
   }
 }
 
+// Keep folder compression disk-backed instead of copying each imported file into memory.
+export async function refreshImportedFileForStreaming(file: File): Promise<File> {
+  const refresh = refreshByFile.get(file);
+  if (!refresh) return file;
+  try {
+    const fresh = await refresh();
+    if (fresh.size !== file.size) throw new Error("Incomplete file");
+    return new File([fresh], file.name, { type: file.type, lastModified: file.lastModified });
+  } catch {
+    throw new Error("The imported file is no longer available. Please import it again.");
+  }
+}
+
 export function getImportedFileCleanup(file: File | undefined | null) {
   if (!file) return undefined;
   return cleanupByFile.get(file) || (file as ImportedFile).__zipdropCleanup;

@@ -1,6 +1,6 @@
 import { CONVERSIONS, type Operation, validateSize } from '../../lib/core';
 import { get, put, remove } from '../../lib/store';
-import { runServerOperation } from '../../lib/api';
+import { runServerOperation, shareFiles } from '../../lib/api';
 import { archiveOperation, createArchive } from '../../lib/archive';
 const running=new Map<string,AbortController>();
 async function policyAccepted():Promise<boolean>{
@@ -12,7 +12,8 @@ async function execute(id:string){
   if(!await policyAccepted())return;
   if(running.has(id))return;
   const op=await get<Operation & {capId?:string;options?:Record<string,string>}>('op:'+id);
-  const file=await get<File>('file:'+id);
+  const selected=op?.action==='share'?await get<File[]>('files:'+id):undefined;
+  const file=selected?.[0]||await get<File>('file:'+id);
   if(!op || op.state!=='running'||!file) return;
   const controller=new AbortController(); running.set(id,controller);
   try{
@@ -25,7 +26,9 @@ async function execute(id:string){
       await put('op:'+id,{...op,state:'complete',outputName:files.length+' extracted files',outputSize:files.reduce((n,f)=>n+f.size,0)});
       return;
     }
-    const result=op.action==='compress' && op.options?.archive==='true'
+    const result=op.action==='share'
+      ? {share:await shareFiles(selected||[file],controller.signal,n=>put('op:'+id,{...op,progress:n}))}
+      : op.action==='compress' && op.options?.archive==='true'
       ? {file:await createArchive(file,controller.signal)}
       : await runServerOperation(op,file,cap,op.options||{},controller.signal);
     controller.signal.throwIfAborted();
@@ -37,7 +40,7 @@ async function execute(id:string){
   }catch(error){
     await put('op:'+id,{...op,state:controller.signal.aborted?'cancelled':'error',message:controller.signal.aborted?'Cancelled.':error instanceof Error?error.message:'Processing failed.'});
   }finally{
-    running.delete(id); await remove('file:'+id);
+    running.delete(id); await remove('file:'+id); await remove('files:'+id);
   }
 }
 chrome.runtime.onMessage.addListener((m,sender,reply)=>{

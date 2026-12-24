@@ -39,7 +39,7 @@ try{
   const url=new URL(worker.url()), page=await context.newPage();
   await page.goto(url.protocol+'//'+url.host+'/sidepanel.html');
   const bytes=Buffer.from('Cross-client synthetic file');
-  await page.locator('input[type=file]').setInputFiles({name:'extension.txt',mimeType:'text/plain',buffer:bytes});
+  await page.locator('input[type=file]:not([webkitdirectory])').setInputFiles({name:'extension.txt',mimeType:'text/plain',buffer:bytes});
   await page.getByRole('button',{name:'Share',exact:true}).last().click();
   const code=await page.locator('.code').innerText({timeout:20000});
   const received=await json('/api/receive/'+code);
@@ -76,7 +76,7 @@ try{
       return route.abort();
     });
     const site=await context.newPage();await site.goto(web);
-    await site.locator('input[type=file]').first().setInputFiles({name:'site-ui.txt',mimeType:'text/plain',buffer:bytes});
+    await site.locator('input[type=file]:not([webkitdirectory])').first().setInputFiles({name:'site-ui.txt',mimeType:'text/plain',buffer:bytes});
     await site.getByRole('button',{name:/Upload & Share/}).click();
     await site.locator('[aria-label="Share code"]').waitFor({timeout:20000});
     const siteCode=(await site.locator('[aria-label="Share code"]').innerText()).replace(/\s/g,'');

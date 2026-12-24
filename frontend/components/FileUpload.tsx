@@ -6,7 +6,9 @@ import { UploadSources, UploadDropContent } from "./UploadSources";
 import { uploadFile } from "../utils/api";
 import { MAX_SHARE_BYTES } from "@/lib/sharePolicy";
 import { startP2PSender, type P2PProgress, type P2PReceiverSummary, type P2PState } from "@/utils/p2p";
-import { cleanupImportedFile, cleanupImportedFiles, refreshImportedFile } from "@/utils/importedFileLifecycle";
+import { cleanupImportedFile, cleanupImportedFiles, refreshImportedFile, refreshImportedFileForStreaming } from "@/utils/importedFileLifecycle";
+import { droppedShareSources, folderPickerSources, importedShareSources, validateFolder, FolderSizeError, type ShareSources } from "../../shared/folderShare";
+import { prepareFolderZip } from "@/lib/folderZip";
 
 interface UploadedFile {
   file_name: string;
@@ -29,27 +31,6 @@ function withRelativePath(file: File, relativePath?: string): ShareFile | null {
   if (!safePath) return null;
   Object.defineProperty(file, "relativePath", { configurable: true, value: safePath });
   return file as ShareFile;
-}
-
-type DirectoryEntry = FileSystemEntry & { isFile: boolean; isDirectory: boolean; file?: (callback: (file: File) => void, error?: (error: DOMException) => void) => void; createReader?: () => { readEntries: (callback: (entries: DirectoryEntry[]) => void, error?: (error: DOMException) => void) => void } };
-
-async function readDroppedEntry(entry: DirectoryEntry, prefix = ""): Promise<ShareFile[]> {
-  const currentPath = prefix ? `${prefix}/${entry.name}` : entry.name;
-  if (entry.isFile && entry.file) {
-    const file = await new Promise<File>((resolve, reject) => entry.file!(resolve, reject));
-    const shareFile = withRelativePath(file, currentPath);
-    return shareFile ? [shareFile] : [];
-  }
-  if (!entry.isDirectory || !entry.createReader) return [];
-  const reader = entry.createReader();
-  const entries: DirectoryEntry[] = [];
-  while (true) {
-    const batch = await new Promise<DirectoryEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
-    if (!batch.length) break;
-    entries.push(...batch);
-  }
-  const nested = await Promise.all(entries.map((child) => readDroppedEntry(child, currentPath)));
-  return nested.flat();
 }
 
 function UploadIcon({ size = 40 }: { size?: number }) {
@@ -142,6 +123,10 @@ export default function FileUpload() {
   const inputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const uploadController = useRef<AbortController | null>(null);
+  const folderController = useRef<AbortController | null>(null);
+  const preparedArchives = useRef(new WeakSet<File>());
+  const [folderStatus, setFolderStatus] = useState<{ phase: string; progress?: number } | null>(null);
+  const [folderLimitError, setFolderLimitError] = useState(false);
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
   filesRef.current = files;
   const overLimit = totalSize > MAX_SHARE_BYTES;
@@ -155,6 +140,7 @@ export default function FileUpload() {
   }, []);
   useEffect(() => () => {
     uploadController.current?.abort();
+    folderController.current?.abort();
     directCancel.current?.();
     void cleanupImportedFiles(filesRef.current);
   }, []);
@@ -206,7 +192,43 @@ export default function FileUpload() {
       return [...prev, ...fresh];
     });
     setError("");
+    setFolderLimitError(false);
   }, []);
+
+  const prepareSources = useCallback(async (getSources: (signal: AbortSignal) => Promise<ShareSources> | ShareSources) => {
+    if (folderController.current || uploadController.current || directCancel.current) return;
+    const controller = new AbortController();
+    folderController.current = controller;
+    setFolderStatus({ phase: "Preparing folder..." }); setError(""); setFolderLimitError(false);
+    let sources: ShareSources | undefined;
+    try {
+      sources = await getSources(controller.signal);
+      controller.signal.throwIfAborted();
+      for (const folder of sources.folders) validateFolder(folder);
+      const archives: File[] = [];
+      for (const folder of sources.folders) {
+        const entries = [];
+        for (const entry of folder.entries) {
+          controller.signal.throwIfAborted();
+          entries.push(entry.file ? { ...entry, file: await refreshImportedFileForStreaming(entry.file) } : entry);
+        }
+        setFolderStatus({ phase: "Compressing folder..." });
+        const archive = await prepareFolderZip({ ...folder, entries }, controller.signal,
+          progress => setFolderStatus({ phase: "Compressing folder...", progress }));
+        preparedArchives.current.add(archive); archives.push(archive);
+      }
+      controller.signal.throwIfAborted();
+      addFiles([...sources.files, ...archives]);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        if (error instanceof FolderSizeError) setFolderLimitError(true);
+        else setError(error instanceof Error ? error.message : "Could not prepare the folder.");
+      }
+    } finally {
+      if (sources) await cleanupImportedFiles(sources.folders.flatMap(folder => folder.entries.flatMap(entry => entry.file ? [entry.file] : [])));
+      if (folderController.current === controller) { folderController.current = null; setFolderStatus(null); }
+    }
+  }, [addFiles]);
 
   const removeFile = (index: number) => {
     const removed = files[index];
@@ -217,12 +239,9 @@ export default function FileUpload() {
   const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    const entries = Array.from(e.dataTransfer.items || []).map((item) => (item as DataTransferItem & { webkitGetAsEntry?: () => DirectoryEntry | null }).webkitGetAsEntry?.()).filter((entry): entry is DirectoryEntry => Boolean(entry));
-    if (entries.length) {
-      const dropped = await Promise.all(entries.map((entry) => readDroppedEntry(entry)));
-      addFiles(dropped.flat());
-    } else addFiles(Array.from(e.dataTransfer.files));
-  }, [addFiles]);
+    const transfer = e.dataTransfer;
+    await prepareSources(signal => droppedShareSources(transfer, signal));
+  }, [prepareSources]);
 
   const handleChooseFolder = useCallback(() => {
     const input = folderInputRef.current as (HTMLInputElement & { webkitdirectory?: boolean }) | null;
@@ -243,9 +262,10 @@ export default function FileUpload() {
   }, [addFiles]);
 
   const handleFolderInputChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    addFiles(Array.from(event.currentTarget.files || []));
+    const selected = Array.from(event.currentTarget.files || []);
     event.currentTarget.value = "";
-  }, [addFiles]);
+    if (selected.length) void prepareSources(() => ({ files: [], folders: folderPickerSources(selected) }));
+  }, [prepareSources]);
 
 
   const copyCode = async () => {
@@ -327,10 +347,23 @@ export default function FileUpload() {
     <div className="share-file-upload" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       <input ref={inputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFileInputChange} />
       <input {...folderInputAttributes} ref={setFolderInputRef} type="file" multiple tabIndex={-1} aria-hidden="true" style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} onChange={handleFolderInputChange} />
-      <UploadSources onFiles={() => inputRef.current?.click()} onFolder={handleChooseFolder} onImport={addFiles} multiple folders/>
+      <UploadSources onFiles={() => inputRef.current?.click()} onFolder={handleChooseFolder} onImport={incoming => {
+        const sources = importedShareSources(incoming);
+        if (sources.folders.length) void prepareSources(() => sources); else addFiles(incoming);
+      }} onFolderImport={(incoming, directories) => {
+        void prepareSources(() => importedShareSources(incoming, directories));
+      }} disabled={loading || !!folderStatus} multiple folders/>
       <button type="button" className={`drag-zone universal-drop ${dragging ? "dragging" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={() => inputRef.current?.click()}>
         <UploadDropContent />
       </button>
+      {folderStatus && <div role="status" style={{ fontSize: 13, color: "var(--text-secondary)", display: "grid", gap: 8 }}>
+        <span>{folderStatus.phase} {folderStatus.progress !== undefined && `${folderStatus.progress}%`}</span>
+        {folderStatus.progress !== undefined && <progress max={100} value={folderStatus.progress} />}
+        <button type="button" className="btn-ghost" onClick={() => folderController.current?.abort()}>Cancel preparation</button>
+      </div>}
+      {folderLimitError && <div role="alert" style={{ color: "var(--danger)", background: "var(--danger-light)", padding: 12, borderRadius: 8 }}>
+        <strong>File size limit exceeded</strong><p>The selected folder or total upload size exceeds the maximum supported limit. Please select a smaller folder or remove some files.</p>
+      </div>}
       {files.length > 0 && (
         <div className="animate-slideUp share-uploaded-files">
           <p className="section-label" style={{ marginBottom: "8px" }}>{folderNames.length > 0 && <>{folderNames.join(", ")} · </>}{files.length} file{files.length !== 1 ? "s" : ""} selected · {formatBytes(totalSize)} total</p>
@@ -339,7 +372,7 @@ export default function FileUpload() {
               <div key={`${file.relativePath}-${file.size}-${index}`} className="file-item">
                 <span style={{ color: /\.zip$/i.test(file.name) ? "var(--orange-highlight)" : "var(--primary-teal)", flexShrink: 0 }}>{/\.zip$/i.test(file.name) ? <ArchiveIcon /> : <FileIcon />}</span>
                 <span title={file.relativePath} style={{ flex: 1, fontSize: "13px", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.relativePath}</span>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)", flexShrink: 0 }}>{formatBytes(file.size)}</span>
+                <span style={{ fontSize: "11px", color: "var(--text-muted)", flexShrink: 0 }}>{preparedArchives.current.has(file) ? "ZIP · " : ""}{formatBytes(file.size)}</span>
                 <button onClick={(e) => { e.stopPropagation(); removeFile(index); }} className="btn-ghost" style={{ padding: "4px", borderRadius: "6px", flexShrink: 0 }} aria-label={`Remove ${file.name}`}><XIcon /></button>
               </div>
             ))}
@@ -349,7 +382,7 @@ export default function FileUpload() {
 
       {loading && !directState && (
         <div>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: 6 }}><span>Uploading securely...</span><span>{progress}%</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: 6 }}><span>{files.some(file => preparedArchives.current.has(file)) ? "Uploading ZIP..." : "Uploading securely..."}</span><span>{progress}%</span></div>
           <div style={{ height: 8, background: "var(--border)", borderRadius: 999, overflow: "hidden" }}><div style={{ width: `${progress}%`, height: "100%", background: "var(--primary-teal)", transition: "width 0.2s ease" }} /></div>
         </div>
       )}
@@ -370,13 +403,14 @@ export default function FileUpload() {
           return <div key={receiver.receiverId} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 10, background: "var(--editor-workspace)", border: "1px solid var(--border)" }}><div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Receiver {index + 1}</span><span style={{ color: receiver.state === "disconnected" ? "var(--danger)" : receiver.state === "completed" ? "var(--primary-teal)" : "var(--text-secondary)" }}>{directReceiverStateLabel(receiver.state)}</span></div>{receiverProgress && receiver.state === "transferring" && <span style={{ color: "var(--text-muted)" }}>{percent}% complete</span>}</div>;
         })}
       </div>}
-      <button className="btn-cyan" onClick={handleUpload} disabled={loading || files.length === 0} style={{ marginTop: "4px", padding: "13px 24px", width: "100%", opacity: loading || files.length === 0 ? 0.5 : 1, cursor: loading || files.length === 0 ? "not-allowed" : "pointer" }}>
+      <button className="btn-cyan" onClick={handleUpload} disabled={loading || !!folderStatus || files.length === 0} style={{ marginTop: "4px", padding: "13px 24px", width: "100%", opacity: loading || folderStatus || files.length === 0 ? 0.5 : 1, cursor: loading || folderStatus || files.length === 0 ? "not-allowed" : "pointer" }}>
         <span className="shimmer" />
         {loading ? (<>{!directTransferCompleted && <div className="spinner" />}{directState ? (directTransferCompleted ? "Transfer complete — ready for another receiver" : directState === "waiting" ? "Waiting for receiver…" : directState === "connecting" ? "Connecting directly…" : "Transferring…") : `Uploading ${progress}%`}</>) : (<><UploadIcon />Upload &amp; Share</>)}
       </button>
 
       {code && (
         <div className="animate-scaleIn" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {files.some(file => preparedArchives.current.has(file)) && <p role="status">Folder shared successfully.</p>}
           <div className="divider" />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <p className="section-label">Your share code</p>

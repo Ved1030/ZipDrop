@@ -6,8 +6,8 @@ import ShareImportDialog from "./ShareImportDialog";
 import GoogleDriveIcon from "./GoogleDriveIcon";
 
 export const DriveIcon = GoogleDriveIcon;
-export function UploadSources({ onFiles, onFolder, onImport, disabled = false, drive = true, url = true, multiple = false, folders = false }: {
-  onFiles: () => void; onFolder?: () => void; onImport: (files: File[]) => void; disabled?: boolean; drive?: boolean; url?: boolean; multiple?: boolean; folders?: boolean;
+export function UploadSources({ onFiles, onFolder, onImport, onFolderImport, disabled = false, drive = true, url = true, multiple = false, folders = false }: {
+  onFiles: () => void; onFolder?: () => void; onImport: (files: File[]) => void; onFolderImport?: (files: File[], directories: string[]) => void; disabled?: boolean; drive?: boolean; url?: boolean; multiple?: boolean; folders?: boolean;
 }) {
   const [mode, setMode] = useState<"drive" | "url" | null>(null);
   return <>
@@ -18,7 +18,7 @@ export function UploadSources({ onFiles, onFolder, onImport, disabled = false, d
       {url && <button type="button" disabled={disabled} onClick={() => setMode("url")}><Link2 size={16}/>From URL</button>}
     </div>
     {onFolder && <button type="button" className="zw-folder-link" disabled={disabled} onClick={onFolder}><Folder size={15}/>Choose folder</button>}
-    {mode && <ShareImportDialog mode={mode} onClose={() => setMode(null)} onFiles={onImport} multiple={multiple} folders={folders}/>}
+    {mode && <ShareImportDialog mode={mode} onClose={() => setMode(null)} onFiles={onImport} onFolderFiles={onFolderImport} multiple={multiple} folders={folders}/>}
   </>;
 }
 export function UploadDropContent() {

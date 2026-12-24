@@ -5,6 +5,8 @@ import { hasAcceptedPolicies, isCurrentAcceptance, POLICY_KEY } from '../lib/pol
 import { registerDownloadRetries, startSharedDownload } from '../lib/downloadRetry';
 import { downloadUrl } from '../lib/api';
 import { safeFilename } from '../lib/core';
+import { syncHover } from '../lib/hoverRegistration';
+function scheduleHoverSync(){void syncHover().catch(()=>console.warn('ZipDrop could not update website hover actions.'));}
 let creating:Promise<void>|undefined;
 async function ensureOffscreen(){
   const url=chrome.runtime.getURL('offscreen.html');
@@ -68,12 +70,17 @@ async function registerMenus(){
 }
 export default defineBackground(()=>{
   registerDownloadRetries();
+  scheduleHoverSync();
+  chrome.runtime.onStartup.addListener(scheduleHoverSync);
+  chrome.permissions.onAdded.addListener(scheduleHoverSync);
+  chrome.permissions.onRemoved.addListener(scheduleHoverSync);
   chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area==='local'&&('hoverEnabled' in changes||POLICY_KEY in changes))scheduleHoverSync();
     if(area==='local'&&POLICY_KEY in changes&&!isCurrentAcceptance(changes[POLICY_KEY]?.newValue)){
       void chrome.runtime.sendMessage({type:'policy-revoked-offscreen'}).catch(()=>undefined);
     }
   });
-  chrome.runtime.onInstalled.addListener(()=>{void registerMenus().catch(logFailure);});
+  chrome.runtime.onInstalled.addListener(()=>{void registerMenus().catch(logFailure);scheduleHoverSync();});
   chrome.contextMenus.onClicked.addListener((info,tab)=>{
     const id=String(info.menuItemId);
     const action=actions.find(value=>roots.some(root=>id===root+'-'+value));
@@ -87,10 +94,13 @@ export default defineBackground(()=>{
   chrome.runtime.onMessage.addListener((msg:unknown,sender,reply)=>{
     if(sender.id!==chrome.runtime.id || !msg || typeof msg!=='object') return;
     const m=msg as {type?:string;action?:string;url?:string;id?:string;filename?:string};
+    if(m.type==='sync-hover'){
+      void syncHover().then(()=>reply({ok:true}),()=>reply({ok:false}));return true;
+    }
     if(m.type==='start-shared-download'){
       try {
         if(!m.url || !m.filename){reply({ok:false});return;}
-        void startSharedDownload(downloadUrl(m.url),safeFilename(m.filename)).then(()=>reply({ok:true}),()=>reply({ok:false}));
+        void startSharedDownload(downloadUrl(m.url),safeFilename(m.filename),0,false).then(()=>reply({ok:true}),()=>reply({ok:false}));
       } catch {reply({ok:false});}
       return true;
     }
@@ -102,7 +112,7 @@ export default defineBackground(()=>{
       const action=actionFrom(m.action||'');
       if(!action||sender.tab?.windowId===undefined){reply({ok:false});return;}
       try {
-        void openWorkflow(sender.tab.windowId,action,()=>({url:m.url})).then(()=>reply({ok:true}),error=>{
+        void openWorkflow(sender.tab.windowId,action,()=>({url:m.url,context:true})).then(()=>reply({ok:true}),error=>{
           console.warn('Side panel opening failed:',error instanceof Error?error.message:String(error));reply({ok:false});
         });
       } catch(error) {

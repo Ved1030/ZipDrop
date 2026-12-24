@@ -46,7 +46,7 @@ function formatDriveBytes(bytes: number) {
   if (bytes < 1_000_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
   return `${(bytes / 1_000_000_000).toFixed(2)} GB`;
 }
-export default function ShareImportDialog({ mode, onClose, onFiles, multiple = true, folders = true }: { mode: Mode; onClose: () => void; onFiles: (files: File[]) => void; multiple?: boolean; folders?: boolean }) {
+export default function ShareImportDialog({ mode, onClose, onFiles, onFolderFiles, multiple = true, folders = true }: { mode: Mode; onClose: () => void; onFiles: (files: File[]) => void; onFolderFiles?: (files: File[], directories: string[]) => void; multiple?: boolean; folders?: boolean }) {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -228,6 +228,7 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
     focusTarget.current = "dialog";
     setBusy(true); setError(""); setStatus("Connecting to Google Drive…"); setDrivePhase("authorizing");
     const imported: File[] = [];
+    const directories: string[] = [];
     try {
       const { clientId, apiKey: key, projectNumber: appId } = driveConfig;
       const g = window as GoogleWindow;
@@ -267,6 +268,7 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
         visited.add(item.id);
         const path = prefix + item.name;
         if (item.mimeType === folderMime) {
+          directories.push(path);
           let page = "";
           do {
             const params = new URLSearchParams({q:`'${item.id.replace(/'/g, "\\'")}' in parents and trashed = false`, fields:"nextPageToken,files(id,name,mimeType,size)", supportsAllDrives:"true", includeItemsFromAllDrives:"true", pageSize:"100"});
@@ -300,9 +302,11 @@ export default function ShareImportDialog({ mode, onClose, onFiles, multiple = t
         imported.push(file);
       }
       for (const doc of docs) await collect(doc);
-      if (!imported.length) throw new Error("The selected folders are empty or inaccessible.");
+      if (!imported.length && !(onFolderFiles && directories.length)) throw new Error("The selected folders are empty or inaccessible.");
       setDrivePhase("completed");
-      onFiles(imported); onClose();
+      if (onFolderFiles && directories.length) onFolderFiles(imported, directories);
+      else onFiles(imported);
+      onClose();
     } catch (e) {
       await cleanupImportedFiles(imported);
       if (isAbortError(e)) return;

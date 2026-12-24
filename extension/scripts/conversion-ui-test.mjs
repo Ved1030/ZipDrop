@@ -58,13 +58,13 @@ try{
   }
   await page.goto(base+'/popup.html');
   await page.getByRole('button',{name:'Convert',exact:true}).click();
-  await page.locator('input[type=file]').setInputFiles({name:'image.png',mimeType:'image/png',buffer:Buffer.from('png')});
+  await page.locator('input[type=file]:not([webkitdirectory])').setInputFiles({name:'image.png',mimeType:'image/png',buffer:Buffer.from('png')});
   assert.equal(await page.locator('.orbit-target').count(),3);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.goto(base+'/sidepanel.html');
   await page.setViewportSize({width:500,height:850});
   await page.getByRole('button',{name:'Convert',exact:true}).click();
-  await page.locator('input[type=file]').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-test')});
+  await page.locator('input[type=file]:not([webkitdirectory])').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-test')});
   assert.equal(await page.locator('.orbit-target').count(),8);
   await page.screenshot({path:'.browser-cache/conversion-ui.png',fullPage:true});
   await page.getByRole('button',{name:'DOCX',exact:true}).click();

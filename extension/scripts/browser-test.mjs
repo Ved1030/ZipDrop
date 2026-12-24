@@ -35,7 +35,7 @@ try {
     await page.setViewportSize({width,height:800});
     await page.goto(base+'/sidepanel.html');
     await page.getByRole('button',{name:'Convert',exact:true}).click();
-    await page.locator('input[type=file]').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('test!')});
+    await page.locator('input[type=file]:not([webkitdirectory])').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('test!')});
     await page.getByRole('button',{name:'DOCX',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.getByRole('button',{name:'Receive',exact:true}).first().click();
@@ -49,7 +49,7 @@ try {
   await page.goto(base+'/popup.html');
   await page.getByRole('button',{name:'Share',exact:true}).waitFor();
   await page.goto(base+'/sidepanel.html');
-  await page.locator('input[type=file]').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('test!')});
+  await page.locator('input[type=file]:not([webkitdirectory])').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('test!')});
   await page.getByRole('button',{name:'Share',exact:true}).last().click();
   try { await page.getByText('AB12',{exact:true}).waitFor({timeout:20000}); }
   catch(error){console.error('Share UI:',await page.locator('body').innerText());console.error('Operation:',await page.evaluate(async()=>{
@@ -57,7 +57,7 @@ try {
     return await new Promise(resolve=>{const r=db.transaction('items').objectStore('items').getAllKeys();r.onsuccess=()=>{db.close();resolve(r.result);};});
   }));throw error;}
   await page.getByRole('button',{name:'Convert',exact:true}).click();
-  await page.locator('input[type=file]').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('test!')});
+  await page.locator('input[type=file]:not([webkitdirectory])').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('test!')});
   await page.getByRole('button',{name:'DOCX',exact:true}).click();
   await page.getByRole('button',{name:'Convert',exact:true}).last().click();
   await page.getByRole('button',{name:'Save As',exact:true}).waitFor({timeout:20000});

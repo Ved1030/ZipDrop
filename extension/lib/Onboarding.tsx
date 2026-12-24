@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ShieldCheck, ExternalLink } from 'lucide-react';
 import { acceptPolicies, hasAcceptedPolicies, isCurrentAcceptance, POLICY_KEY, POLICY_URLS } from './policy';
+import { requestHoverPermission, saveHoverPreference } from './hoverPermissions';
 
 export function PolicyGate({popup, children}:{popup:boolean;children:React.ReactNode}) {
   const [accepted,setAccepted]=useState<boolean|null>(null);
   const [privacy,setPrivacy]=useState(false);
   const [terms,setTerms]=useState(false);
+  const [hover,setHover]=useState(false);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
   useEffect(()=>{
@@ -20,7 +22,13 @@ export function PolicyGate({popup, children}:{popup:boolean;children:React.React
   async function submit(e:FormEvent){
     e.preventDefault();if(!privacy||!terms||saving)return;
     setSaving(true);setError('');
-    try{await acceptPolicies(privacy,terms);setAccepted(true);}
+    try{
+      // Request permission on the original submit gesture, before any await.
+      const permission=hover?requestHoverPermission():Promise.resolve(false);
+      const granted=await permission;
+      await saveHoverPreference(granted,hover&&!granted);
+      await acceptPolicies(privacy,terms);setAccepted(true);
+    }
     catch{setError('Could not save your acceptance. Please try again.');}
     finally{setSaving(false);}
   }
@@ -38,6 +46,8 @@ export function PolicyGate({popup, children}:{popup:boolean;children:React.React
       <form onSubmit={e=>void submit(e)} className="accept-form">
         <label><input type="checkbox" checked={privacy} onChange={e=>setPrivacy(e.target.checked)}/> I agree to the Privacy Policy.</label>
         <label><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/> I agree to the Terms of Use.</label>
+        <label><input type="checkbox" checked={hover} onChange={e=>setHover(e.target.checked)}/> Enable website hover actions (recommended)</label>
+        <p>Optional. Allow ZipDrop to run on websites you visit to show actions beside supported files. You can disable this in Settings.</p>
         <button className="primary" disabled={!privacy||!terms||saving} type="submit">Agree &amp; Continue</button>
       </form>
       {error&&<p role="alert">{error}</p>}

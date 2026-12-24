@@ -16,6 +16,7 @@ export default defineConfig({
     externally_connectable: { matches: ['https://www.getzipdrop.com/*'] },
     ...(driveClientId?{oauth2:{client_id:driveClientId,scopes:['https://www.googleapis.com/auth/drive.file']}}:{}),
     optional_host_permissions: ['https://*/*', 'http://*/*'],
+    web_accessible_resources: [{resources:['icons/32.png'],matches:['https://*/*','http://*/*']}],
     icons: {16:'icons/16.png',32:'icons/32.png',48:'icons/48.png',128:'icons/128.png'},
     action: {default_title:'ZipDrop'},
   },

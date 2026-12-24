@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import assert from 'node:assert/strict';
+import { twoPagePdf } from './attachment-fixtures.mjs';
 
 await mkdir('.browser-cache',{recursive:true});
 const profile=await mkdtemp(join(resolve('.browser-cache'),'context-flow-'));
@@ -13,7 +14,7 @@ const server=createServer(async(req,res)=>{
   requests.push(req.url);
   if(req.url==='/example.pdf'){
     res.setHeader('Content-Type','application/pdf');
-    res.setHeader('Content-Disposition','attachment; filename="original.pdf"');res.end('%PDF-1.4 test');
+    res.setHeader('Content-Disposition','attachment; filename="original.pdf"');res.end(twoPagePdf());
   }else if(req.url==='/download?id=1'){
     res.setHeader('Content-Type','text/html');res.end('<html>Sign in required</html>');
   }else if(req.url==='/api/upload'){
@@ -28,11 +29,13 @@ let context;
 try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(18765,'127.0.0.1',resolve);});
   const extension=resolve('.output/chrome-mv3');
-  context=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,ignoreDefaultArgs:['--disable-extensions'],
-    args:[`--disable-extensions-except=${extension}`,`--load-extension=${extension}`,'--host-resolver-rules=MAP api.getzipdrop.com 127.0.0.1']});
+  context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME_PATH,headless:true,ignoreDefaultArgs:['--disable-extensions'],
+    args:['--enable-unsafe-extension-debugging']});
+  const cdp=await context.browser().newBrowserCDPSession();
+  await cdp.send('Extensions.loadUnpacked',{path:extension});
   const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
   await acceptForTests(context,worker);
-  const ids=['zipdrop','zipdrop-image','zipdrop-gmail'];
+  const ids=['zipdrop','zipdrop-attachments'];
   const titles=['Share','Convert','Compress'];
   await worker.evaluate(async({ids,titles})=>{
     for(const id of ids){
@@ -60,8 +63,9 @@ try{
       await page.getByRole('button',{name:'TXT',exact:true}).click();
       await page.getByText('Conversion complete',{exact:true}).waitFor({timeout:15000});
     }else{
-      await page.getByRole('button',{name:action[0].toUpperCase()+action.slice(1),exact:true}).last().click();
-      await page.getByText('Complete',{exact:true}).waitFor({timeout:15000});
+      await page.getByRole('button',{name:action==='share'?'Upload & Share':'Compress',exact:true}).last().click();
+      try{await page.getByText('Complete',{exact:true}).waitFor({timeout:15000});}
+      catch(error){console.error('Workflow diagnostic:',action,await page.locator('body').innerText(),requests);throw error;}
     }
     await page.getByRole('button',{name:action==='convert'?'Convert another file':'Reset',exact:true}).click();
   }

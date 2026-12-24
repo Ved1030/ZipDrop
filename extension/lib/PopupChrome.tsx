@@ -37,12 +37,13 @@ export function PopupUpload({view,disabled,onBrowse,onFolder}:{view:Exclude<Work
   }[view];
   return <>
     <div className="popup-upload-heading"><h2>{copy.title}</h2><p>{copy.description}</p></div>
-    <div className="drop popup-drop">
+    <UploadDropZone className="drop popup-drop" onBrowse={onBrowse} disabled={disabled}>
       <span className="popup-upload-icon"><Upload size={21} aria-hidden="true"/></span>
-      <p>{view==='share'?'Drag and drop files here':'Drag and drop a file here'}</p>
+      <p>Drag &amp; drop files here or click to browse</p>
       <button type="button" disabled={disabled} onClick={onBrowse}>Browse Files</button>
       {view==='share'&&onFolder&&<button type="button" disabled={disabled} onClick={onFolder}><Folder size={15}/> Choose Folder</button>}
       <small>Maximum 1 GB</small>
-    </div>
+    </UploadDropZone>
   </>;
 }
+import { UploadDropZone } from './UploadDropZone';

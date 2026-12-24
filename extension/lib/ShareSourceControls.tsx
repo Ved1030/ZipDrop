@@ -4,6 +4,7 @@ import { importUrlFile, releaseImportedFile } from './shareImports';
 import { API } from './api';
 import { formatSize, validCode } from './core';
 import { ShareSizeError } from './shareFilesPolicy';
+import { UploadDropZone } from './UploadDropZone';
 
 function DriveIcon(){return <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M8 3h6L6 18H0z"/><path fill="#4285f4" d="M0 18h18l4-6H4z"/><path fill="#fbbc04" d="M8 3h7l9 15h-7z"/></svg>}
 
@@ -17,7 +18,9 @@ export function ShareSourceControls({disabled,remaining,driveStatus,onFiles,onFo
       <button type="button" disabled={disabled} onClick={()=>setUrlOpen(true)}><Link2 size={16}/> From URL</button>
     </div>
     {driveStatus&&<small role="status">{driveStatus}</small>}
-    <div className="drop share-drop"><span className="popup-upload-icon"><Upload size={23} aria-hidden="true"/></span><p>Drag and drop files here</p><small>Maximum 1 GB combined</small></div>
+    <UploadDropZone className="drop share-drop" onBrowse={onFiles} disabled={disabled}>
+      <span className="popup-upload-icon"><Upload size={23} aria-hidden="true"/></span><p>Drag &amp; drop files here or click to browse</p><small>Maximum 1 GB combined</small>
+    </UploadDropZone>
     {urlOpen&&<UrlDialog remaining={remaining} onClose={()=>setUrlOpen(false)} onImport={onImport}/>}
   </>;
 }

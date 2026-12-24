@@ -8,6 +8,7 @@ import { ConversionOrbit } from './ConversionOrbit';
 import { fetchContextFile } from './contextFiles';
 import { PolicyGate } from './Onboarding';
 import { Explore } from './Explore';
+import { requestSharedDownload } from './downloadRetry';
 type Pending={action:Action;url?:string;name?:string;context?:boolean;message?:string;created:number};
 type SavedOp=Operation & {capId?:string;options?:Record<string,string>;inputName?:string;inputKind?:string};
 type View=Action|'receive';
@@ -230,7 +231,7 @@ function Workspace({popup}:{popup:boolean}){
     <nav>{(['share','receive','convert','compress'] as View[]).map(v=><button key={v} className={view===v?'active':''} disabled={running} onClick={()=>{reset();setView(v);}}>{v[0]!.toUpperCase()+v.slice(1)}</button>)}</nav>
     {settings&&<section><label><input type="checkbox" checked={hoverEnabled} onChange={()=>void toggleHover().catch(()=>setError('Could not enable hover actions.'))}/> Enable website hover actions</label><p>Website access is optional. Browser settings can revoke it.</p></section>}
     {view==='receive'?<><ReceiveCode code={code} onChange={setCode} busy={busy} onReceive={()=>void receiveCode()}/>
-      {received.length>0&&<section>{received.map((f,i)=><article key={i}><strong>{f.file_name}</strong><p>{formatSize(f.file_size)}</p><button onClick={()=>{try{void chrome.downloads.download({url:downloadUrl(f.file_url),filename:safeFilename(f.file_name),saveAs:true}).catch(()=>setError('Download could not be started.'));}catch{setError('Unsupported download URL.');}}}><Download size={16}/> Save as</button></article>)}</section>}</>:
+      {received.length>0&&<section>{received.map((f,i)=><article key={i}><strong>{f.file_name}</strong><p>{formatSize(f.file_size)}</p><button onClick={()=>{try{void requestSharedDownload(downloadUrl(f.file_url),safeFilename(f.file_name)).catch(()=>setError('Download could not be started.'));}catch{setError('Unsupported download URL.');}}}><Download size={16}/> Save as</button></article>)}</section>}</>:
       <><section className={view==='convert'&&file?'conversion-input-hidden':undefined} onDragOver={e=>e.preventDefault()} onDrop={drop}>
         <div className="drop"><Upload size={26}/><p>Drop a file here</p><button disabled={running} onClick={()=>input.current?.click()}>Choose File</button><small>Maximum 1 GB</small></div>
         <input ref={input} hidden type="file" onChange={e=>{select(e.target.files?.[0]);e.target.value='';}}/>

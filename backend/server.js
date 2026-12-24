@@ -81,6 +81,7 @@ const {
   releaseReservation: releaseStorageReservation,
   commitReservation: commitStorageReservation,
   MAX_FILE_SIZE,
+  DOWNLOAD_TIMEOUT,
   QuotaExceededError,
   DiskSpaceError,
   StorageError,
@@ -98,11 +99,8 @@ const CLEANUP_INTERVAL_MS = parseInt(process.env.CLEANUP_INTERVAL || process.env
 const MAX_CONCURRENT_UPLOADS = parseInt(process.env.MAX_CONCURRENT_UPLOADS || "3", 10);
 const MAX_CONCURRENT_DOWNLOADS = parseInt(process.env.MAX_CONCURRENT_DOWNLOADS || "5", 10);
 let activeUploads = 0;
-let activeDownloads = 0;
 function acquireUploadSlot() { if (activeUploads >= MAX_CONCURRENT_UPLOADS) return false; activeUploads++; return true; }
 function releaseUploadSlot() { activeUploads = Math.max(0, activeUploads - 1); }
-function acquireDownloadSlot() { if (activeDownloads >= MAX_CONCURRENT_DOWNLOADS) return false; activeDownloads++; return true; }
-function releaseDownloadSlot() { activeDownloads = Math.max(0, activeDownloads - 1); }
 
 // Concurrency limiters for heavy operations
 const {
@@ -214,9 +212,9 @@ function mongoWrapper(model) {
         throw err;
       }
     },
-    async findOne(query) {
+    async findOne(query, options = {}) {
       try {
-        return await model.findOne(query).lean();
+        return await model.findOne(query, null, options).lean();
       } catch (err) {
         if (isProduction) {
           console.error("MongoDB findOne failed in production:", err.message);
@@ -339,24 +337,20 @@ async function prepareVerifiedDownload(storageKey, file, hints = {}) {
     let tempPath; let output;
     try {
       tempPath = path.join(STORAGE_ROOT, "partial", `verified-${crypto.randomBytes(16).toString("hex")}.tmp`);
-      const { stream } = await createDecryptedDownloadStream(storageKey, candidate.aad);
+      hints.signal?.throwIfAborted();
+      const { stream } = await createDecryptedDownloadStream(storageKey, candidate.aad, hints.signal);
       output = fs.createWriteStream(tempPath, { flags: "wx", mode: 0o600 });
       await pipeline(stream, output, { signal: hints.signal });
       const stat = await fs.promises.stat(tempPath);
       return { tempPath, size: stat.size, candidate };
     } catch (error) {
       if (output) output.destroy();
-      if (tempPath) await fs.promises.rm(tempPath, { force: true }).catch(() => {});
+      if (tempPath) await fs.promises.rm(tempPath, { force: true }).catch(() => downloadAdmission.cleanupFailed());
       lastError = error;
       if (error.code !== "DECRYPT_AUTH_FAILED" && error.code !== "UNWRAP_AUTH_FAILED" && error.code !== "FORMAT_INVALID") throw error;
     }
   }
   throw lastError || new EncryptionError("File content authentication failed", "DECRYPT_AUTH_FAILED");
-}
-
-function removeVerifiedDownload(tempPath) {
-  if (!tempPath) return;
-  fs.promises.rm(tempPath, { force: true }).catch(() => {});
 }
 
 /* --------------------------------
@@ -1166,6 +1160,7 @@ app.get("/health", (req, res) => {
 app.get("/health/concurrency", (req, res) => {
   res.json({
     limiters: { ...getAllLimiterStatus(), httpProcessing: processingGuard.limiter.getStatus() },
+    downloads: { active: downloadAdmission.active, queued: downloadAdmission.waiting.length, available: downloadAdmission.maxActive - downloadAdmission.active },
     timestamp: new Date().toISOString(),
   });
 });
@@ -1491,104 +1486,6 @@ app.post("/upload-e2ee", express.json({ limit: '50mb' }), async (req, res) => {
 /* --------------------------------
    E2EE Download (Returns ciphertext for client-side decryption)
 ------------------------------- */
-
-app.get("/download-e2ee/:code/:index", async (req, res) => {
-  let downloadSlotAcquired = false;
-  let slotReleased = false;
-  const releaseSlot = () => {
-    if (slotReleased) return;
-    slotReleased = true;
-    if (downloadSlotAcquired) { downloadSlotAcquired = false; releaseDownloadSlot(); }
-  };
-  try {
-    if (!acquireDownloadSlot()) {
-      res.set("Retry-After", "15");
-      return res.status(429).json({ error: "Too many concurrent downloads", code: "DOWNLOAD_CONCURRENCY_LIMIT", retryAfter: 15 });
-    }
-    downloadSlotAcquired = true;
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    
-    const code = req.params.code;
-    
-    if (!isExistingShareCode(code)) {
-      return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
-    }
-    
-    const file = await store.findOne({ file_id: code });
-
-    if (!file) {
-      return res.status(404).json({ message: "Invalid code" });
-    }
-    
-    // Check if file has expired
-    if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
-      return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
-    }
-    
-    if (!isE2EERecord(file)) {
-      return res.status(400).json({ error: "Not an E2EE file", code: "NOT_E2EE" });
-    }
-    
-    const index = parseInt(req.params.index, 10);
-    if (isNaN(index) || index < 0 || index >= file.files.length) {
-      return res.status(400).json({ error: "Invalid file index" });
-    }
-
-    const fileEntry = file.files[index];
-    
-    let storageKey;
-    let fileName;
-    let mimeType;
-    
-    if (fileEntry.enc_file_url && fileEntry.enc_file_name) {
-      const metadata = await decryptFileMetadata(file, fileEntry);
-      fileName = metadata.fileName;
-      storageKey = metadata.storageKey;
-      mimeType = fileEntry.mime_type || "application/octet-stream";
-    } else {
-      return res.status(400).json({ error: "Invalid E2EE file metadata" });
-    }
-    
-    if (!(await fileExists(storageKey))) {
-      return res.status(404).json({ error: "File not found in storage" });
-    }
-    
-    const { stream, size } = await readStream(storageKey);
-    
-    res.set({
-      "Content-Type": "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${fileName}.e2ee"`,
-      "Content-Length": size,
-      "X-E2EE-File": "true",
-      "X-Original-Filename": fileName,
-      "X-Mime-Type": mimeType,
-      "X-Chunk-Count": fileEntry.chunk_count || 1,
-    });
-    
-    res.on('finish', releaseSlot);
-    res.on('close', releaseSlot);
-    stream.on('error', (err) => {
-      console.error("[E2EE Download] Stream error:", err);
-      releaseSlot();
-      if (!res.headersSent) {
-        res.status(500).json({ error: "Download failed" });
-      } else {
-        res.destroy(err);
-      }
-    });
-    stream.pipe(res);
-  } catch (error) {
-    releaseSlot();
-    console.error("[E2EE Download] Error:", error);
-    if (error instanceof EncryptionError) {
-      return res.status(500).json({ error: "Decryption failed", code: error.code });
-    }
-    if (error instanceof StorageError) {
-      return res.status(404).json({ error: "File not found", code: error.code });
-    }
-    res.status(500).json({ error: "E2EE download failed" });
-  }
-});
 
 
 
@@ -4402,7 +4299,9 @@ async function handlePublicSubmission(req, res, type, validator, limiter, attemp
 app.post("/feedback", (req, res) => handlePublicSubmission(req, res, "feedback", validateFeedbackSubmission, checkFeedbackRateLimit, checkFeedbackAttemptRateLimit));
 app.post("/contact", (req, res) => handlePublicSubmission(req, res, "contact", validateContactSubmission, checkContactRateLimit, checkContactAttemptRateLimit));
 
-async function createDecryptedDownloadStream(storageKey, associatedData) {
+async function createDecryptedDownloadStream(storageKey, associatedData, signal) {
+  signal?.throwIfAborted();
+  validateStorageKey(storageKey);
   const storagePath = getStoragePath(storageKey);
   const handle = await fs.promises.open(storagePath, "r");
 
@@ -4461,234 +4360,51 @@ async function createDecryptedDownloadStream(storageKey, associatedData) {
       ? fs.createReadStream(storagePath, { start: ciphertextStart, end: ciphertextStart + ciphertextLength - 1 })
       : Readable.from([]);
 
+    source.on("error", error => decryptor.destroy(error));
+    decryptor.once("close", () => source.destroy());
+    if (signal) { addAbortSignal(signal, source); addAbortSignal(signal, decryptor); }
     return { stream: source.pipe(decryptor), size: ciphertextLength };
   } finally {
     await handle.close();
   }
 }
 
-app.get("/download-zip/:code", async (req, res) => {
-  let downloadSlotAcquired = false;
-  const controller = new AbortController();
-  const { signal } = controller;
-  const onClose = () => { if (!res.writableFinished) controller.abort(); };
-  res.on("close", onClose);
-  let archive;
-  try {
-    if (!acquireDownloadSlot()) {
-      res.set("Retry-After", "15");
-      return res.status(429).json({ error: "Too many concurrent downloads", code: "DOWNLOAD_CONCURRENCY_LIMIT", retryAfter: 15 });
+const { DownloadAdmission } = require('./services/downloadAdmission');
+const { createDownloadRoutes } = require('./services/downloadRoutes');
+const downloadAdmission = new DownloadAdmission({
+  maxActive: MAX_CONCURRENT_DOWNLOADS,
+  maxWaiting: integer('DOWNLOAD_QUEUE_CAPACITY', 100, 0),
+  waitMs: integer('DOWNLOAD_QUEUE_WAIT_MS', 15000),
+  perClient: integer('DOWNLOAD_PER_CLIENT_CONCURRENCY', Math.max(1, MAX_CONCURRENT_DOWNLOADS - 1)),
+  onEvent: event => { if (event === 'queue_full' || event === 'cleanup_failed') operationalLog(event, 'downloads'); },
+});
+let lastDownloadMetrics = '';
+const downloadMetricsTimer = setInterval(() => {
+  const metrics = JSON.stringify(downloadAdmission.snapshot());
+  if (metrics !== lastDownloadMetrics) { console.info(JSON.stringify({type:'download_metrics', ...downloadAdmission.snapshot()})); lastDownloadMetrics = metrics; }
+}, 60000);
+downloadMetricsTimer.unref();
+const downloadMetadataAdmission = new DownloadAdmission({maxActive:20, maxWaiting:0, waitMs:15000, perClient:20});
+const downloadRoutes = createDownloadRoutes({
+  store: { findOne: (...args) => store.findOne(...args) }, isE2EERecord, decryptFileMetadata,
+  getFileInfo, readStream, prepareVerifiedDownload, reserveStorageQuota, releaseStorageReservation,
+  archiveFactory: () => archiver('zip', {zlib:{level:1}}), admission:downloadAdmission,
+  recordZip: code => { void FileModel.updateOne({file_id:code}, {$inc:{download_count:1}}).catch(() => {}); },
+  lifecycle: {admission:downloadAdmission, metadataAdmission:downloadMetadataAdmission, validCode:isExistingShareCode,
+    prepareMs:integer('DOWNLOAD_PREPARE_TIMEOUT_MS', 300000), idleMs:integer('DOWNLOAD_TIMEOUT', DOWNLOAD_TIMEOUT),
+    overallMs:integer('DOWNLOAD_MAX_DURATION_MS', 0, 0),
+    mapError: error => {
+      if (error instanceof QuotaExceededError) return Object.assign(new Error('Storage quota exceeded'), {status:507,code:error.code,retryAfter:30,publicDownloadError:true});
+      if (error instanceof DiskSpaceError) return Object.assign(new Error('Insufficient disk space'), {status:507,code:error.code,retryAfter:30,publicDownloadError:true});
+      if (error instanceof EncryptionError) return Object.assign(new Error('Decryption failed'), {status:500,code:error.code,publicDownloadError:true});
+      if (error instanceof StorageError) return Object.assign(new Error('File not found'), {status:404,code:error.code,publicDownloadError:true});
+      return error;
     }
-    downloadSlotAcquired = true;
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-
-    const code = req.params.code;
-    if (!isExistingShareCode(code)) {
-      return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
-    }
-
-    const file = await store.findOne({ file_id: code });
-    if (!file) {
-      return res.status(404).json({ message: "Invalid code" });
-    }
-    if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
-      return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
-    }
-    if (file.file_name === "text") {
-      return res.status(400).json({ error: "Text shares cannot be downloaded as zip", code: "NOT_ZIPPABLE" });
-    }
-    if (isE2EERecord(file)) {
-      return res.status(400).json({ error: "E2EE shares must be decrypted client-side", code: "E2EE_DOWNLOAD_REQUIRED" });
-    }
-
-    const requestedFolder = typeof req.query.folder === "string" ? sanitizeFilename(req.query.folder).replace(/\/+$/, "") : "";
-    const folderPrefix = requestedFolder ? `${requestedFolder}/` : "";
-    const entries = requestedFolder
-      ? file.files.filter((entry) => String(entry.file_name || "").replace(/\\/g, "/").startsWith(folderPrefix))
-      : file.files;
-    if (requestedFolder && entries.length === 0) {
-      return res.status(404).json({ error: "Folder not found", code: "FOLDER_NOT_FOUND" });
-    }
-
-    archive = archiver("zip", { zlib: { level: 1 } });
-    res.setHeader("Content-Type", "application/zip");
-    res.setHeader("Content-Disposition", `attachment; filename="zipdrop-${code}.zip"`);
-    archive.on("error", (error) => controller.abort(error));
-    archive.pipe(res);
-
-    for (let index = 0; index < entries.length; index++) {
-      signal.throwIfAborted();
-      const fileEntry = entries[index];
-      let storageKey;
-      let fileName = fileEntry.file_name || `file-${index + 1}`;
-      if (file.is_encrypted && fileEntry.enc_file_url && fileEntry.enc_file_name) {
-        const metadata = await decryptFileMetadata(file, fileEntry);
-        storageKey = metadata.storageKey;
-        fileName = metadata.fileName;
-      } else {
-        storageKey = fileEntry.file_url;
-      }
-      fileName = sanitizeFilename(fileName);
-      if (!storageKey || !(await fileExists(storageKey))) throw new Error("A shared file is no longer available");
-      let verified, reservationId, stream;
-      try {
-        if (file.is_encrypted) {
-          reservationId = await reserveStorageQuota(fileEntry.file_size, { purpose: 'verified-download' });
-          verified = await prepareVerifiedDownload(storageKey, file, { signal });
-          stream = fs.createReadStream(verified.tempPath);
-        } else {
-          ({ stream } = await readStream(storageKey));
-        }
-        addAbortSignal(signal, stream);
-        const ready = Promise.all([once(archive, "entry", { signal }), finished(stream, { cleanup: true })]);
-        archive.append(stream, { name: fileName });
-        await ready;
-      } finally {
-        stream?.destroy();
-        if (verified) await fs.promises.rm(verified.tempPath, { force: true }).catch(() => {});
-        if (reservationId) releaseStorageReservation(reservationId);
-      }
-    }
-
-    await Promise.all([archive.finalize(), finished(res, { signal, cleanup: true })]);
-    FileModel.updateOne({ file_id: code }, { $inc: { download_count: 1 } }).catch(() => {});
-  } catch (error) {
-    if (archive) { archive.unpipe(res); archive.abort(); }
-    if (res.destroyed) return;
-    console.error("[Download ZIP] Error:", error);
-    if (res.headersSent) { res.destroy(); return; }
-    res.removeHeader("Content-Disposition");
-    res.removeHeader("Content-Type");
-    if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }
-    if (error instanceof DiskSpaceError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Insufficient disk space", code: error.code }); }
-    res.status(500).json({ error: "ZIP download failed" });
-  } finally {
-    res.off("close", onClose);
-    if (downloadSlotAcquired) releaseDownloadSlot();
   }
 });
-
-app.get("/download/:code/:index", async (req, res) => {
-  let downloadSlotAcquired = false;
-  let verifiedReservationId = null;
-  let verifiedTempPath = null;
-  let resourcesReleased = false;
-  const releaseResources = () => {
-    if (resourcesReleased) return;
-    resourcesReleased = true;
-    if (verifiedReservationId) { releaseStorageReservation(verifiedReservationId); verifiedReservationId = null; }
-    if (downloadSlotAcquired) { downloadSlotAcquired = false; releaseDownloadSlot(); }
-  };
-  try {
-    if (!acquireDownloadSlot()) {
-      res.set("Retry-After", "15");
-      return res.status(429).json({ error: "Too many concurrent downloads", code: "DOWNLOAD_CONCURRENCY_LIMIT", retryAfter: 15 });
-    }
-    downloadSlotAcquired = true;
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    
-    const code = req.params.code;
-    
-    // Validate code format (4 alphanumeric characters)
-    if (!isExistingShareCode(code)) {
-      return res.status(400).json({ error: "Invalid code format", code: "INVALID_CODE_FORMAT" });
-    }
-    
-    const file = await store.findOne({ file_id: code });
-
-    if (!file) {
-      return res.status(404).json({ message: "Invalid code" });
-    }
-    
-    // Check if file has expired
-    if (file.expiry_time && new Date(file.expiry_time) < new Date()) {
-      return res.status(410).json({ error: "File has expired", code: "EXPIRED" });
-    }
-    
-    const index = parseInt(req.params.index, 10);
-    if (isNaN(index) || index < 0 || index >= file.files.length) {
-      return res.status(400).json({ error: "Invalid file index" });
-    }
-
-    const fileEntry = file.files[index];
-    let storageKey;
-    let fileName;
-    let mimeType;
-
-    if (isE2EERecord(file) && file.file_name !== "text") {
-      return res.status(400).json({ error: "Use /download-e2ee for client-encrypted files", code: "E2EE_DOWNLOAD_REQUIRED" });
-    }
-
-    if (file.is_encrypted && fileEntry.enc_file_url && fileEntry.enc_file_name) {
-      const metadata = await decryptFileMetadata(file, fileEntry);
-      fileName = metadata.fileName;
-      storageKey = metadata.storageKey;
-      mimeType = fileEntry.mime_type || "application/octet-stream";
-    } else {
-      fileName = fileEntry.file_name;
-      const fileUrl = fileEntry.file_url;
-      storageKey = fileUrl.split("/").pop();
-      mimeType = fileEntry.mime_type || "application/octet-stream";
-    }
-
-    if (!(await fileExists(storageKey))) {
-      return res.status(404).json({ error: "File not found in storage" });
-    }
-    
-    let responseStream;
-    let contentLength;
-
-    if (file.is_encrypted) {
-      try {
-        const verified = await prepareVerifiedDownload(storageKey, file);
-        verifiedTempPath = verified.tempPath;
-        verifiedReservationId = await reserveStorageQuota(verified.size, { purpose: 'verified-download' });
-        responseStream = fs.createReadStream(verifiedTempPath);
-        contentLength = verified.size;
-      } catch (error) {
-        console.error("[Download] Decryption failed:", error.message);
-        return res.status(500).json({ error: "Failed to decrypt file", code: "DECRYPTION_FAILED" });
-      }
-    } else {
-      const { stream, size } = await readStream(storageKey);
-      responseStream = stream;
-      contentLength = size;
-    }
-
-    res.set({
-      "Content-Type": mimeType,
-      "Content-Disposition": `attachment; filename="${fileName}"`,
-      "Content-Length": contentLength,
-    });
-
-    res.on("finish", () => { removeVerifiedDownload(verifiedTempPath); releaseResources(); });
-    res.on("close", () => { removeVerifiedDownload(verifiedTempPath); releaseResources(); });
-    responseStream.on('error', (err) => {
-      console.error("[Download] Stream error:", err);
-      removeVerifiedDownload(verifiedTempPath);
-      releaseResources();
-      if (!res.headersSent) {
-        res.status(500).json({ error: "Download failed" });
-      } else {
-        res.destroy(err);
-      }
-    });
-    responseStream.pipe(res);
-  } catch (error) {
-    removeVerifiedDownload(verifiedTempPath);
-    releaseResources();
-    console.error("[Download] Error:", error);
-    if (error instanceof QuotaExceededError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Storage quota exceeded", code: error.code }); }
-    if (error instanceof DiskSpaceError) { res.set("Retry-After", "30"); return res.status(507).json({ error: "Insufficient disk space", code: error.code }); }
-    if (error instanceof EncryptionError) {
-      return res.status(500).json({ error: "Decryption failed", code: error.code });
-    }
-    if (error instanceof StorageError) {
-      return res.status(404).json({ error: "File not found", code: error.code });
-    }
-    res.status(500).json({ error: "Download failed" });
-  }
-});
+app.get('/download-e2ee/:code/:index', downloadRoutes.e2ee);
+app.get('/download-zip/:code', downloadRoutes.zip);
+app.get('/download/:code/:index', downloadRoutes.individual);
 
 /* --------------------------------
    Global Error Handler

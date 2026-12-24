@@ -1,3 +1,4 @@
+import { fetchDownload } from './fetchDownload';
 const configuredApi = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
 const API = typeof window !== "undefined" && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname) && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(configuredApi)
   ? "https://api.getzipdrop.com"
@@ -160,7 +161,7 @@ export interface E2EEDownloadResult {
 }
 
 export const downloadFileE2EE = async (code: string, index: number): Promise<E2EEDownloadResult> => {
-  const res = await fetch(`${API}/api/download-e2ee/${code}/${index}`);
+  const res = await fetchDownload(`${API}/api/download-e2ee/${code}/${index}`);
 
   if (!res.ok) {
     throw await shareResponseError(res, "receive");
@@ -396,7 +397,7 @@ export const shareTextE2EE = async (
 };
 
 export const downloadE2EECiphertext = async (code: string, index: number): Promise<Response> => {
-  const res = await fetch(`${API}/api/download-e2ee/${code}/${index}`);
+  const res = await fetchDownload(`${API}/api/download-e2ee/${code}/${index}`);
 
   if (!res.ok) {
     throw await shareResponseError(res, "receive");

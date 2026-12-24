@@ -1,4 +1,5 @@
 "use client";
+import { fetchDownload } from '@/utils/fetchDownload';
 
 import { useEffect, useRef, useState } from "react";
 import ZDReceivedFileCard from "./ZDReceivedFileCard";
@@ -121,7 +122,7 @@ export default function ReceiveCard() {
     setZipDownloading(true);
     setError("");
     try {
-      const response = await fetch(url, { cache: "no-store" });
+      const response = await fetchDownload(url, { cache: "no-store" });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({} as { error?: string; retryAfter?: number }));
         const retryAfter = Number(payload.retryAfter || response.headers.get("Retry-After") || 0);

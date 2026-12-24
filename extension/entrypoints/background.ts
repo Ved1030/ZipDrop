@@ -2,6 +2,9 @@ import { actionAllowed, type Action, type FileKind } from '../lib/core';
 import { clickedContext } from '../lib/contextFiles';
 import { put } from '../lib/store';
 import { hasAcceptedPolicies, isCurrentAcceptance, POLICY_KEY } from '../lib/policy';
+import { registerDownloadRetries, startSharedDownload } from '../lib/downloadRetry';
+import { downloadUrl } from '../lib/api';
+import { safeFilename } from '../lib/core';
 let creating:Promise<void>|undefined;
 async function ensureOffscreen(){
   const url=chrome.runtime.getURL('offscreen.html');
@@ -64,6 +67,7 @@ async function registerMenus(){
   }
 }
 export default defineBackground(()=>{
+  registerDownloadRetries();
   chrome.storage.onChanged.addListener((changes,area)=>{
     if(area==='local'&&POLICY_KEY in changes&&!isCurrentAcceptance(changes[POLICY_KEY]?.newValue)){
       void chrome.runtime.sendMessage({type:'policy-revoked-offscreen'}).catch(()=>undefined);
@@ -82,7 +86,14 @@ export default defineBackground(()=>{
   });
   chrome.runtime.onMessage.addListener((msg:unknown,sender,reply)=>{
     if(sender.id!==chrome.runtime.id || !msg || typeof msg!=='object') return;
-    const m=msg as {type?:string;action?:string;url?:string;id?:string};
+    const m=msg as {type?:string;action?:string;url?:string;id?:string;filename?:string};
+    if(m.type==='start-shared-download'){
+      try {
+        if(!m.url || !m.filename){reply({ok:false});return;}
+        void startSharedDownload(downloadUrl(m.url),safeFilename(m.filename)).then(()=>reply({ok:true}),()=>reply({ok:false}));
+      } catch {reply({ok:false});}
+      return true;
+    }
     if(m.type==='start-offscreen'||m.type==='cancel-offscreen'||m.type==='query-offscreen'||m.type==='policy-revoked-offscreen') return;
     if(m.type==='check-policy'){
       void hasAcceptedPolicies().then(accepted=>reply({accepted}),()=>reply({accepted:false}));return true;

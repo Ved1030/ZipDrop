@@ -98,7 +98,7 @@ function retryDeadline(response:Response,body:{retryAfter?:unknown}) {
   const date=Date.parse(String(value));
   return Number.isFinite(date)?date:0;
 }
-export async function receive(code:string,signal?:AbortSignal):Promise<ReceivedFile[]> {
+export async function receiveContent(code:string,signal?:AbortSignal):Promise<{type:'files';files:ReceivedFile[]}|{type:'text';text:string}> {
   if(!validCode(code)) throw new Error('Enter a four-character sharing code.');
   let response:Response;
   try{response=await fetch(API+'/api/receive/'+encodeURIComponent(code.trim()),{signal});}
@@ -115,9 +115,15 @@ export async function receive(code:string,signal?:AbortSignal):Promise<ReceivedF
     if(response.status===404 || response.status===400 || body.code==='INVALID_CODE_FORMAT')throw new ReceiveLookupError('Invalid or expired sharing code. Please check the code and try again.');
     throw new ReceiveLookupError('This share could not be opened. Please try again.');
   }
-  const data=await response.json() as {type:string;files?:ReceivedFile[];e2ee?:boolean};
+  const data=await response.json() as {type:string;files?:ReceivedFile[];text?:string;e2ee?:boolean};
+  if(data.type==='text'&&!data.e2ee&&typeof data.text==='string')return {type:'text',text:data.text};
   if(data.type!=='files'||!Array.isArray(data.files)||data.e2ee) throw new Error('This code does not contain a supported server-stored file.');
-  return data.files;
+  return {type:'files',files:data.files};
+}
+export async function receive(code:string,signal?:AbortSignal):Promise<ReceivedFile[]> {
+  const result=await receiveContent(code,signal);
+  if(result.type!=='files')throw new Error('This code does not contain a supported server-stored file.');
+  return result.files;
 }
 export function downloadUrl(path:string) {
   const url=new URL(path,API);

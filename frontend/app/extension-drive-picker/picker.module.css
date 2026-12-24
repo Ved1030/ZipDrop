@@ -1,0 +1,28 @@
+.bridge {
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #f4faf9;
+  color: #142b38;
+}
+.bridge h1 { margin: 0; font-size: 28px; }
+.bridge p { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.actions button {
+  padding: 10px 18px;
+  border: 1px solid #c8dedb;
+  border-radius: 8px;
+  background: white;
+  color: #142b38;
+  font: inherit;
+  cursor: pointer;
+}
+.actions button:first-child { background: #008d85; color: white; border-color: #008d85; }
+.actions button:disabled { opacity: .55; cursor: not-allowed; }
+:global(body):has(.bridge) > :global(footer) { display: none; }

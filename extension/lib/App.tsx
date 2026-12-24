@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { Upload, Send, Download, FileText, Folder, RotateCcw, Copy, Settings, Share2, Repeat2, Archive, Save, Link, X } from 'lucide-react';
+import { Upload, Send, Download, FileText, RotateCcw, Copy, Settings, Share2, Repeat2, Archive, Save, Link, X } from 'lucide-react';
 import { actionAllowed, conversionLimit, conversionsFor, detectFile, formatSize, MAX_BYTES, safeFilename, validCode, validateSize, type Action, type Operation } from './core';
-import { get, getOperation, put, remove } from './store';
-import { receive, ReceiveLookupError, type ReceivedFile } from './api';
+import { get, getOperation, put, remove, take } from './store';
+import { PICKER_RESULT, PICKER_SESSION, type PickerSession } from './drivePickerProtocol';
+import { receiveContent, ReceiveLookupError, type ReceivedFile } from './api';
 import { ReceiveCode } from './ReceiveCode';
 import { ConversionOrbit } from './ConversionOrbit';
 import { fetchContextFile } from './contextFiles';
@@ -16,6 +17,8 @@ import { ShareSelection } from './ShareSelection';
 import { ShareSizeError, validateShareFiles } from './shareFilesPolicy';
 import { droppedShareSources, folderPickerSources, folderBytes, validateFolder, FolderSizeError, type ShareSources } from '../../shared/folderShare';
 import { prepareFolderZip } from './folderZip';
+import { ShareSourceControls, ShareTextPanel } from './ShareSourceControls';
+import { releaseImportedFile } from './shareImports';
 type Pending={action:Action;url?:string;name?:string;context?:boolean;message?:string;created:number};
 type SavedOp=Operation & {capId?:string;options?:Record<string,string>;inputName?:string;inputKind?:string};
 type View=Action|'receive';
@@ -27,6 +30,7 @@ function Workspace({popup}:{popup:boolean}){
   const [view,setView]=useState<View>('share');
   const [file,setFile]=useState<File>();
   const [shareFiles,setShareFiles]=useState<File[]>([]);
+  const [shareTab,setShareTab]=useState<'files'|'text'>('files');
   const shareSelection=useRef<File[]>([]);
   const [shareSizeError,setShareSizeError]=useState<ShareSizeError>();
   const [capId,setCapId]=useState('');
@@ -35,6 +39,7 @@ function Workspace({popup}:{popup:boolean}){
   const [extracted,setExtracted]=useState<File[]>([]);
   const [code,setCode]=useState('');
   const [received,setReceived]=useState<ReceivedFile[]>([]);
+  const [receivedText,setReceivedText]=useState<string>();
   const [receiveRetryAt,setReceiveRetryAt]=useState(0);
   const [receiveNow,setReceiveNow]=useState(Date.now);
   const [error,setError]=useState('');
@@ -135,7 +140,7 @@ function Workspace({popup}:{popup:boolean}){
     void poll();const timer=setInterval(()=>void poll(),700);
     return ()=>{alive=false;clearInterval(timer);};
   },[op?.id]);
-  function reset(){folderController.current?.abort();receiving.current?.abort();receiving.current=null;if(op){void remove('output:'+op.id);void remove('outputs:'+op.id);void remove('op:'+op.id);}setOp(undefined);setOutput(undefined);setExtracted([]);replaceShareFiles([]);setFolderLimitError(false);setCapId('');setArchive(false);setError('');setReceived([]);setPendingUrl('');setContextPending(undefined);setBusy(false);void remove('latest');}
+  function reset(){folderController.current?.abort();receiving.current?.abort();receiving.current=null;for(const f of shareSelection.current)void releaseImportedFile(f);if(op){void remove('output:'+op.id);void remove('outputs:'+op.id);void remove('op:'+op.id);}setOp(undefined);setOutput(undefined);setExtracted([]);replaceShareFiles([]);setShareTab('files');setFolderLimitError(false);setCapId('');setArchive(false);setError('');setReceived([]);setReceivedText(undefined);setPendingUrl('');setContextPending(undefined);setBusy(false);void remove('latest');}
   function applyPending(p:Pending){
     setView(p.action);replaceShareFiles([]);setCapId('');setOutput(undefined);setOp(undefined);
     setPendingUrl(p.url||'');setError(p.message||'');setContextPending(p.context&&p.url?p:undefined);
@@ -178,13 +183,14 @@ function Workspace({popup}:{popup:boolean}){
     catch(e){setError(e instanceof Error?e.message:'Invalid file.');}
   }
   function addShareFiles(additions:File[]){
-    if(!additions.length||running||busy)return;
+    if(!additions.length||running||busy||folderController.current)return false;
     const next=[...shareSelection.current,...additions];
     try{
-      validateShareFiles(next);replaceShareFiles(next);setError('');setOutput(undefined);setOp(undefined);setPendingUrl('');setContextPending(undefined);
+      validateShareFiles(next);replaceShareFiles(next);setFolderLimitError(false);setError('');setOutput(undefined);setOp(undefined);setPendingUrl('');setContextPending(undefined);return true;
     }catch(e){
       if(e instanceof ShareSizeError){setShareSizeError(e);setError('');}
       else setError(e instanceof Error?e.message:'Invalid file.');
+      return false;
     }
   }
   function selectFiles(files:File[]){
@@ -227,6 +233,44 @@ function Workspace({popup}:{popup:boolean}){
         setError('Could not open the side panel.');
       });
   }
+  function launchDrivePicker(){
+    const remaining=MAX_BYTES-shareSelection.current.reduce((n,f)=>n+f.size,0);
+    const start=async()=>{
+      const response=await chrome.runtime.sendMessage({type:'drive-picker-open',remaining}) as {ok:boolean;message?:string};
+      if(!response?.ok)throw new Error(response?.message||'Could not open Google Drive. Please try again.');
+    };
+    if(!popup){void start().catch(e=>setError(e instanceof Error?e.message:'Could not open Google Drive.'));return;}
+    if(windowId===undefined){setError('Could not identify the browser window.');return;}
+    // Opening the side panel must remain on the original click gesture.
+    const opening=chrome.sidePanel.open({windowId});
+    const draft:PanelDraft={view,file,shareFiles,capId,code,level,archive,wordMode,dpi,pages,grayscale,opId:op?.id,created:Date.now()};
+    void Promise.all([opening,put('popup-draft',draft).then(()=>put('popup-handoff',draft.created))])
+      .then(start).then(()=>window.close()).catch(e=>{void remove('popup-handoff');setError(e instanceof Error?e.message:'Could not open Google Drive.');});
+  }
+  useEffect(()=>{
+    if(popup||busy||running||folderStatus)return;
+    let checking=false,alive=true;
+    const poll=()=>{
+      if(checking)return;checking=true;
+      void (async()=>{
+        const session=(await chrome.storage.session.get(PICKER_SESSION))[PICKER_SESSION] as PickerSession|undefined;
+        if(!alive||!session)return;
+        if(session.state==='error'){
+          setError(session.message||'Google Drive import failed. Please try again.');
+          await chrome.storage.session.remove(PICKER_SESSION);return;
+        }
+        if(session.state!=='complete')return;
+        const files=await take<File[]>(PICKER_RESULT);
+        if(!files)return;
+        if(!alive){await Promise.all(files.map(releaseImportedFile));return;}
+        setView('share');setShareTab('files');
+        if(!addShareFiles(files))await Promise.all(files.map(releaseImportedFile));
+        await chrome.storage.session.remove(PICKER_SESSION);
+      })().catch(()=>undefined).finally(()=>{checking=false;});
+    };
+    poll();const timer=setInterval(poll,700);
+    return ()=>{alive=false;clearInterval(timer);};
+  },[popup,busy,running,folderStatus]);
   useEffect(()=>{
     if(popup)return;
     let polling=false;
@@ -301,9 +345,9 @@ function Workspace({popup}:{popup:boolean}){
   }
   async function receiveCode(){
     if(receiving.current||Date.now()<receiveRetryAt)return;
-    setError('');setReceived([]);if(!validCode(code)){setError('Enter a four-character sharing code.');return;}
+    setError('');setReceived([]);setReceivedText(undefined);if(!validCode(code)){setError('Enter a four-character sharing code.');return;}
     const controller=new AbortController();receiving.current=controller;setBusy(true);
-    try{const files=await receive(code.trim(),controller.signal);if(!controller.signal.aborted)setReceived(files);}
+    try{const result=await receiveContent(code.trim(),controller.signal);if(!controller.signal.aborted){if(result.type==='files')setReceived(result.files);else setReceivedText(result.text);}}
     catch(e){
       if(controller.signal.aborted)return;
       setReceived([]);setError(e instanceof Error?e.message:'Could not receive files.');
@@ -316,7 +360,7 @@ function Workspace({popup}:{popup:boolean}){
     try{if(hoverEnabled)await saveHoverPreference(false);else await enableHoverFromGesture();}
     finally{setHoverBusy(false);}
   }
-  const drop=(e:DragEvent)=>{e.preventDefault();if(view==='share')void prepareSources(signal=>droppedShareSources(e.dataTransfer,signal));else selectFiles(Array.from(e.dataTransfer.files));};
+  const drop=(e:DragEvent)=>{e.preventDefault();if(view==='share'){if(shareTab==='files')void prepareSources(signal=>droppedShareSources(e.dataTransfer,signal));}else selectFiles(Array.from(e.dataTransfer.files));};
   const hasSettings=(id:string)=>['pdf-to-word','pdf-to-png','pdf-to-jpg'].includes(id);
   function selectTarget(id:string,fromDrop=false){
     if(running||busy||submitting.current||!choices.some(c=>c.id===id))return;
@@ -332,19 +376,28 @@ function Workspace({popup}:{popup:boolean}){
     {hoverDenied&&<p role="status">Website hover actions are disabled because website permission was not granted. You can enable them in Settings.</p>}
     {settings&&<section><label><input type="checkbox" checked={hoverEnabled} disabled={hoverBusy} onChange={()=>void toggleHover().catch(()=>setError('Could not update hover actions.'))}/> Enable website hover actions</label><p>Website access is optional. Browser settings can revoke it.</p></section>}
     {view==='receive'?<><ReceiveCode code={code} onChange={setCode} busy={busy} onReceive={()=>void receiveCode()} error={error} retrySeconds={retrySeconds}/>
+      {receivedText!==undefined&&<ResultCard title="Received text"><p className="received-text-content">{receivedText}</p><button onClick={()=>void navigator.clipboard.writeText(receivedText).catch(()=>setError('Clipboard unavailable.'))}><Copy size={16}/> Copy text</button></ResultCard>}
       {received.length>0&&<ResultCard title="Received files">{received.map((f,i)=><ReceivedFileCard key={f.file_url+':'+i} file={f}/>)}</ResultCard>}</>:
-      <><section className={view==='convert'&&file?'conversion-input-hidden':undefined} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-        {popup?<PopupUpload view={view} disabled={running||busy||!!folderStatus} onBrowse={()=>input.current?.click()} onFolder={()=>folderInput.current?.click()}/>:
-          <div className="drop">{view==='share'&&<h2>Share files</h2>}<Upload size={26}/><p>{view==='share'?'Drag and drop files here':'Drop a file here'}</p><button disabled={running||busy||!!folderStatus} onClick={()=>input.current?.click()}>{view==='share'?'Choose Files':'Choose File'}</button>{view==='share'&&<button disabled={running||busy||!!folderStatus} onClick={()=>folderInput.current?.click()}><Folder size={15}/> Choose Folder</button>}<small>Maximum 1 GB</small></div>}
+      <><section className={view==='share'?'share-workspace':view==='convert'&&file?'conversion-input-hidden':undefined} onDragOver={e=>e.preventDefault()} onDrop={drop}>
+        {view==='share'?<>
+          <div className="share-workspace-heading"><span><Send size={20}/></span><div><h2>Share</h2><p>Upload files or text and get a 4-character code</p></div><small>No Login</small></div>
+          <div className="share-workspace-tabs" role="tablist" aria-label="Share mode">
+            <button type="button" role="tab" disabled={running||busy||!!folderStatus} aria-selected={shareTab==='files'} onClick={()=>setShareTab('files')}><Upload size={15}/> Upload Files</button>
+            <button type="button" role="tab" disabled={running||busy||!!folderStatus} aria-selected={shareTab==='text'} onClick={()=>setShareTab('text')}><FileText size={15}/> Share Text</button>
+          </div>
+          {shareTab==='files'?<ShareSourceControls disabled={running||busy||!!folderStatus} remaining={MAX_BYTES-shareFiles.reduce((n,f)=>n+f.size,0)}
+            onFiles={()=>input.current?.click()} onFolder={()=>folderInput.current?.click()} onDrive={launchDrivePicker} onImport={addShareFiles}/>:<ShareTextPanel/>}
+        </>:popup?<PopupUpload view={view} disabled={running||busy||!!folderStatus} onBrowse={()=>input.current?.click()}/>:
+          <div className="drop"><Upload size={26}/><p>Drop a file here</p><button disabled={running||busy||!!folderStatus} onClick={()=>input.current?.click()}>Choose File</button><small>Maximum 1 GB</small></div>}
         <input ref={input} hidden type="file" multiple={view==='share'} onChange={e=>{selectFiles(Array.from(e.target.files||[]));e.target.value='';}}/>
         {view==='share'&&<input ref={node=>{folderInput.current=node;if(node)node.setAttribute('webkitdirectory','');}} hidden type="file" multiple
           onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)void prepareSources(()=>({files:[],folders:folderPickerSources(files)}));}}/>}
         {pendingUrl&&<article><p>Access the linked file from {(()=>{try{return new URL(pendingUrl).hostname;}catch{return 'website';}})()}?</p><button disabled={busy} onClick={()=>void importUrl()}>Import linked file</button></article>}
-        {view==='share'&&<ShareSelection files={shareFiles} error={shareSizeError} disabled={running||busy||!!folderStatus} onRemove={index=>replaceShareFiles(shareSelection.current.filter((_,i)=>i!==index))} onClear={()=>replaceShareFiles([])}/>}
+        {view==='share'&&shareTab==='files'&&<ShareSelection files={shareFiles} error={shareSizeError} disabled={running||busy||!!folderStatus} onRemove={index=>{const f=shareSelection.current[index];if(f)void releaseImportedFile(f);replaceShareFiles(shareSelection.current.filter((_,i)=>i!==index));}} onClear={()=>{for(const f of shareSelection.current)void releaseImportedFile(f);replaceShareFiles([]);}}/>}
         {folderStatus&&<div role="status"><p>{folderStatus.phase}{folderStatus.progress!==undefined?' · '+folderStatus.progress+'%':''}</p><button onClick={()=>folderController.current?.abort()}>Cancel preparation</button></div>}
         {folderLimitError&&<div className="receive-alert" role="alert"><div><strong>File size limit exceeded</strong><p>The selected folder or total upload size exceeds the maximum supported limit. Please select a smaller folder or remove some files.</p></div></div>}
         {view!=='share'&&file&&<article className="file"><FileText size={20}/><div><strong>{file.name}</strong><p>{formatSize(file.size)}</p></div><button className="icon" disabled={running} onClick={reset} aria-label="Remove file"><X size={16}/></button></article>}
-        {view==='share'&&<button className="primary" disabled={!file||running||busy||!!folderStatus} onClick={()=>void run()}><Send size={16}/> Upload &amp; Share</button>}
+        {view==='share'&&shareTab==='files'&&<button className="primary" disabled={!file||running||busy||!!folderStatus} onClick={()=>void run()}><Send size={16}/> Upload &amp; Share</button>}
       </section>
       {view==='convert'&&file&&<ConversionOrbit file={file} kind={kind} choices={choices} selected={capId} disabled={running||busy} onSelect={id=>selectTarget(id,true)} onDropTarget={id=>selectTarget(id,true)} onReplace={()=>input.current?.click()}/>}
       {(view==='convert'?Boolean(capId&&hasSettings(capId)):view!=='share')&&
@@ -358,7 +411,7 @@ function Workspace({popup}:{popup:boolean}){
       </section>}</>}
     {running&&<section><p role="status">{op?.action==='share'&&shareFiles.some(f=>preparedArchives.current.has(f))?'Uploading ZIP...':'Processing'}{op?.progress!==undefined?' · '+op.progress+'%':'…'}</p><button onClick={()=>void chrome.runtime.sendMessage({type:'cancel',id:op?.id})}>Cancel</button></section>}
     {op?.state==='error'||op?.state==='cancelled'?<p role="alert">{op.message}</p>:null}
-    {op?.state==='complete'&&<ResultCard title={op.action==='convert'?'Conversion complete':op.action==='share'&&shareFiles.some(f=>preparedArchives.current.has(f))?'Folder shared successfully.':'Complete'}>{op.action==='convert'&&op.inputName&&<p>Original: {op.inputName} {op.inputKind&&' · '+op.inputKind.toUpperCase()}</p>}{op.code&&<><strong className="code">{op.code}</strong>{op.expiresAt&&<p>Expires {new Date(op.expiresAt).toLocaleString()}</p>}<ActionGrid><ResultAction icon={Copy} onClick={()=>void navigator.clipboard.writeText(op.code!).catch(()=>setError('Clipboard unavailable.'))}>Copy code</ResultAction>{op.link&&<ResultAction icon={Link} onClick={()=>void navigator.clipboard.writeText(op.link!).catch(()=>setError('Clipboard unavailable.'))}>Copy download link</ResultAction>}</ActionGrid></>}
+    {op?.state==='complete'&&(view!=='share'||shareTab==='files')&&<ResultCard title={op.action==='convert'?'Conversion complete':op.action==='share'&&shareFiles.some(f=>preparedArchives.current.has(f))?'Folder shared successfully.':'Complete'}>{op.action==='convert'&&op.inputName&&<p>Original: {op.inputName} {op.inputKind&&' · '+op.inputKind.toUpperCase()}</p>}{op.code&&<><strong className="code">{op.code}</strong>{op.expiresAt&&<p>Expires {new Date(op.expiresAt).toLocaleString()}</p>}<ActionGrid><ResultAction icon={Copy} onClick={()=>void navigator.clipboard.writeText(op.code!).catch(()=>setError('Clipboard unavailable.'))}>Copy code</ResultAction>{op.link&&<ResultAction icon={Link} onClick={()=>void navigator.clipboard.writeText(op.link!).catch(()=>setError('Clipboard unavailable.'))}>Copy download link</ResultAction>}</ActionGrid></>}
       {extracted.map((f,i)=><article className="result-item" key={i}><ResultFileInfo name={f.name} size={f.size} type={f.type}/><ActionGrid><ResultAction icon={Save} primary wide onClick={()=>void download(f,true)}>Save As</ResultAction></ActionGrid></article>)}
       {output&&<><ResultFileInfo name={output.name} size={output.size} type={output.type}/>{op.action==='compress'&&op.originalSize!==undefined&&op.originalSize>0&&<p>Original: {formatSize(op.originalSize)} · Size reduction: {((1-output.size/op.originalSize)*100).toFixed(1)}%</p>}<ActionGrid><ResultAction icon={Download} primary onClick={()=>void download(output,false)}>Download</ResultAction><ResultAction icon={Save} onClick={()=>void download(output,true)}>Save As</ResultAction><ResultAction icon={Share2} onClick={()=>{replaceShareFiles([output]);setView('share');setOp(undefined);setOutput(undefined);void remove('latest');}}>{op.action==='convert'?'Share with ZipDrop':'Share output'}</ResultAction>{actionAllowed('convert',detectFile(output.name,output.type))&&<ResultAction icon={Repeat2} onClick={()=>{setFile(output);setCapId('');setView('convert');setOp(undefined);setOutput(undefined);void remove('latest');}}>Convert again</ResultAction>}{(actionAllowed('compress',detectFile(output.name,output.type))||detectFile(output.name,output.type)==='zip')&&<ResultAction icon={Archive} onClick={()=>{setFile(output);setArchive(false);setView('compress');setOp(undefined);setOutput(undefined);void remove('latest');}}>Compress again</ResultAction>}</ActionGrid></>}
       <ActionGrid><ResultAction icon={RotateCcw} wide onClick={reset}>{op.action==='convert'?'Convert another file':'Reset'}</ResultAction></ActionGrid></ResultCard>}

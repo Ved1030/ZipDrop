@@ -6,6 +6,8 @@ import { registerDownloadRetries, startSharedDownload } from '../lib/downloadRet
 import { downloadUrl } from '../lib/api';
 import { safeFilename } from '../lib/core';
 import { syncHover } from '../lib/hoverRegistration';
+import { requestDriveAuth } from '../lib/driveAuthBroker';
+import { openDrivePicker, registerDrivePicker } from '../lib/drivePickerManager';
 function scheduleHoverSync(){void syncHover().catch(()=>console.warn('ZipDrop could not update website hover actions.'));}
 let creating:Promise<void>|undefined;
 async function ensureOffscreen(){
@@ -69,6 +71,19 @@ async function registerMenus(){
   }
 }
 export default defineBackground(()=>{
+  registerDrivePicker();
+  // Chrome can open its own sign-in tab before getAuthToken settles. If that
+  // newly opened tab is closed, abandon the pending request without requiring
+  // the broad "tabs" permission or reading browsing URLs.
+  const authTabs=new Map<number,string>();
+  chrome.tabs.onCreated.addListener(tab=>{
+    const auth=requestDriveAuth.current();
+    if(auth&&tab.id!==undefined&&tab.active&&Date.now()-auth.started<15000)authTabs.set(tab.id,auth.id);
+  });
+  chrome.tabs.onRemoved.addListener(tabId=>{
+    const id=authTabs.get(tabId);authTabs.delete(tabId);
+    if(id)setTimeout(()=>requestDriveAuth.cancel(id,true),750);
+  });
   registerDownloadRetries();
   scheduleHoverSync();
   chrome.runtime.onStartup.addListener(scheduleHoverSync);
@@ -93,7 +108,20 @@ export default defineBackground(()=>{
   });
   chrome.runtime.onMessage.addListener((msg:unknown,sender,reply)=>{
     if(sender.id!==chrome.runtime.id || !msg || typeof msg!=='object') return;
-    const m=msg as {type?:string;action?:string;url?:string;id?:string;filename?:string};
+    const m=msg as {type?:string;action?:string;url?:string;id?:string;filename?:string;reset?:boolean};
+    if(m.type==='drive-picker-open'){
+      const remaining=(msg as {remaining?:unknown}).remaining;
+      if(typeof remaining!=='number'){reply({ok:false});return;}
+      void openDrivePicker(remaining).then(()=>reply({ok:true}),error=>reply({ok:false,message:error instanceof Error?error.message:'Could not open Google Drive.'}));
+      return true;
+    }
+    if(m.type==='drive-auth-cancel'&&typeof m.id==='string'){
+      requestDriveAuth.cancel(m.id);reply({ok:true});return;
+    }
+    if(m.type==='drive-auth'&&typeof m.id==='string'){
+      void requestDriveAuth(m.reset===true,m.id).then(reply,()=>reply({ok:false,reason:'failed'}));
+      return true;
+    }
     if(m.type==='sync-hover'){
       void syncHover().then(()=>reply({ok:true}),()=>reply({ok:false}));return true;
     }

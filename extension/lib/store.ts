@@ -24,5 +24,14 @@ export async function remove(key:string) {
     tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||new Error('Temporary storage could not be cleared.'));};
   });
 }
+export async function take<T>(key:string):Promise<T|undefined>{
+  const db=await open();return new Promise((resolve,reject)=>{
+    const tx=db.transaction('items','readwrite'),store=tx.objectStore('items');
+    const req=store.get(key);let value:T|undefined;
+    req.onsuccess=()=>{value=req.result as T|undefined;store.delete(key);};
+    tx.oncomplete=()=>{db.close();resolve(value);};
+    tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||new Error('Temporary storage is unavailable.'));};
+  });
+}
 export const getOperation = (id:string) => get<Operation>('op:'+id);
 

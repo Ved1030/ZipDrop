@@ -43,6 +43,7 @@ export async function openFileInEditor(file: EditorFile): Promise<void> {
   const params = new URLSearchParams({
     fileUrl: file.file_url,
     filename: file.file_name,
+    session: crypto.randomUUID(),
   });
   if (file.recipient_code) params.set("code", file.recipient_code);
   const route = editorKind === "image" ? "/image-tools/editor" : "/editor";

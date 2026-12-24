@@ -11,7 +11,14 @@ const ALLOWED_HOSTS = [
 function isAllowedUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return ALLOWED_HOSTS.some((host) => parsed.hostname.endsWith(host));
+    if (parsed.username || parsed.password || parsed.hash) return false;
+    // Permit only the configured ZipDrop API's individual download route.
+    // The origin comes from trusted deployment configuration, never the request.
+    const api = new URL(process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com");
+    if (parsed.origin === api.origin && /^\/download\/[A-Z0-9]{4}\/\d+$/.test(parsed.pathname) && !parsed.search) {
+      return api.protocol === "https:" || (process.env.NODE_ENV !== "production" && api.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(api.hostname));
+    }
+    return parsed.protocol === "https:" && ALLOWED_HOSTS.some((host) => parsed.hostname === host || parsed.hostname.endsWith("." + host));
   } catch {
     return false;
   }
@@ -32,6 +39,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const response = await fetch(fileUrl, {
+      redirect: "error",
+      cache: "no-store",
       headers: {
         "User-Agent": "ZipDrop/1.0",
       },
@@ -46,20 +55,17 @@ export async function GET(req: NextRequest) {
 
     const contentType = response.headers.get("content-type") || "application/octet-stream";
     const contentLength = response.headers.get("content-length");
-    const arrayBuffer = await response.arrayBuffer();
-
     const headers = new Headers();
     headers.set("Content-Type", contentType);
-    headers.set("Content-Disposition", `inline; filename="${filename}"`);
+    headers.set("Content-Disposition", `inline; filename="${filename.replace(/[^a-zA-Z0-9._ -]/g, "_")}"`);
     if (contentLength) headers.set("Content-Length", contentLength);
     // Proxy responses can contain user-selected files. Avoid shared or
     // browser caching of a private file response.
     headers.set("Cache-Control", "private, no-store");
     headers.set("Access-Control-Allow-Origin", "*");
 
-    return new NextResponse(arrayBuffer, { headers });
-  } catch (error) {
-    console.error("[proxy-file] error:", (error instanceof Error ? error.message : undefined), (error instanceof Error ? error.stack : undefined));
+    return new NextResponse(response.body, { headers });
+  } catch {
     return NextResponse.json(
       { error: "Failed to proxy file" },
       { status: 500 }
@@ -76,7 +82,7 @@ export async function HEAD(req: NextRequest) {
   }
 
   try {
-    const response = await fetch(fileUrl, { method: "HEAD" });
+    const response = await fetch(fileUrl, { method: "HEAD", redirect: "error", cache: "no-store" });
 
     if (!response.ok) {
       return new NextResponse(null, { status: response.status });

@@ -8,6 +8,7 @@ import { PDFDocument } from "pdf-lib";
 import { parseDocxInWorker } from "@/lib/editor/docx/client";
 import type { NativeImport } from "@/lib/editor/docx/types";
 import {clearActiveWordRecovery} from '@/lib/editor/recovery';
+import {forkSession,isSessionActiveElsewhere,isSessionId,newSessionId,readSession,saveSession,sessionInput,useActiveEditingSession,type SessionKind} from '@/lib/editing-sessions';
 import {
   cleanupExpiredTransfers,
   describeTransferError,
@@ -102,6 +103,11 @@ function EditorPageInner() {
   const [loadKey, setLoadKey] = useState(0);
   const [retryCount, setRetryCount] = useState(0);
   const importController=useRef<AbortController|null>(null);
+  const sessionRef=useRef(''), sourceSaved=useRef(false), booted=useRef(false), restoredFile=useRef(false);
+  const [sessionId,setSessionId]=useState('');
+  const [sessionReady,setSessionReady]=useState(false);
+  const [storageUnavailable,setStorageUnavailable]=useState(false);
+  useActiveEditingSession(sessionId);
   useEffect(()=>()=>importController.current?.abort(),[]);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com";
@@ -110,7 +116,7 @@ function EditorPageInner() {
     if (url.startsWith("blob:") || url.startsWith("data:")) return false;
     try {
       const parsed = new URL(url);
-      return parsed.hostname !== window.location.hostname;
+      return parsed.origin !== window.location.origin;
     } catch {
       return false;
     }
@@ -137,7 +143,8 @@ function EditorPageInner() {
       const fetchUrl = process.env.NEXT_PUBLIC_ZIPDROP_CLOUDFLARE === "1"
         ? new URL(url, API_URL).href
         : isExternalUrl(url) ? getProxyUrl(url, name) : url;
-      const response = await fetch(fetchUrl,{signal:controller.signal});
+      const fetched = await fetch(fetchUrl,{signal:controller.signal});
+      const response = fetched;
 
       if (!response.ok) {
         if (ext === "pdf" && response.status === 404) {
@@ -148,31 +155,33 @@ function EditorPageInner() {
         throw new Error(`Failed to fetch file: ${response.status} ${response.statusText}`);
       }
 
+      const source = await response.blob();
+      const documentResponse = new Response(source);
       const contentLength = response.headers.get("content-length");
       if (contentLength) setFileSize(formatFileSize(Number(contentLength)));
 
       if (ext === "pdf") {
         setLoadingLabel("Preparing native PDF editor...");
-        const pdfBuffer = await response.arrayBuffer();
+        const pdfBuffer = await documentResponse.arrayBuffer();
         setContent("");
         setDocxBuffer(null);
         setPdfBuffer(pdfBuffer);
         setFileName(name);
         setFileType("pdf");
       } else if (ext === "txt") {
-        const text = await response.text();
+        const text = await documentResponse.text();
         setDocxBuffer(null);
         setContent(text.split("\n").map((l) => `<p>${l || "&nbsp;"}</p>`).join(""));
       } else if (ext === "md" || ext === "markdown") {
-        const text = await response.text();
+        const text = await documentResponse.text();
         setDocxBuffer(null);
         setContent(simpleMarkdownToHtml(text));
       } else if (ext === "html") {
-        const text = await response.text();
+        const text = await documentResponse.text();
         setDocxBuffer(null);
         setContent(text);
       } else if (["docx","docm","doc","odt","rtf"].includes(ext)) {
-        let arrayBuffer = await response.arrayBuffer();
+        let arrayBuffer = await documentResponse.arrayBuffer();
         if(["doc","odt","rtf"].includes(ext)){
           setLoadingLabel("Converting to DOCX with LibreOffice…");
           const form=new FormData();form.append("file",new Blob([arrayBuffer]),name);
@@ -185,9 +194,16 @@ function EditorPageInner() {
         setContent("");
         setDocxBuffer(arrayBuffer);
       } else {
-        const text = await response.text();
+        const text = await documentResponse.text();
         setDocxBuffer(null);
         setContent(text.split("\n").map((l) => `<p>${l || "&nbsp;"}</p>`).join(""));
+      }
+      if(sessionRef.current && !sourceSaved.current){
+        const kind:SessionKind=ext==='pdf'?'pdf':'word';
+        const sourceParams=new URLSearchParams(window.location.search);
+        const code=sourceParams.get('code')||undefined;
+        try{await saveSession(sessionInput(sessionRef.current,kind,name,source.type,source,code,sourceParams.has('transfer')?'handoff':undefined));sourceSaved.current=true;}
+        catch{setStorageUnavailable(true);}
       }
       setLoadKey((k) => k + 1);
     } catch (err) {
@@ -199,8 +215,46 @@ function EditorPageInner() {
     }
   }, [API_URL]);
 
+  useEffect(()=>{
+    if(booted.current)return;
+    booted.current=true;
+    const url=new URL(window.location.href);
+    const requested=url.searchParams.get('session');
+    let id=isSessionId(requested)?requested:newSessionId();
+    if(requested!==id){url.searchParams.set('session',id);window.history.replaceState(window.history.state,'',url);}
+    sessionRef.current=id;
+    void (async()=>{
+      try{
+        if(await isSessionActiveElsewhere(id)){
+          const copy=await forkSession(id);
+          if(copy){id=copy.id;sessionRef.current=id;url.searchParams.set('session',id);window.history.replaceState(window.history.state,'',url);}
+        }
+        setSessionId(id);
+        const saved=await readSession(id);
+        if(!saved&&isSessionId(requested)&&!fileUrl&&!transferId){
+          setError('This local draft is unavailable or has expired. Open a file to start a new session.');
+          setLoading(false);return;
+        }
+        if(saved){sourceSaved.current=true;
+          if(saved.source){restoredFile.current=true;const local=URL.createObjectURL(saved.source);try{await processFile(local,saved.filename);}finally{URL.revokeObjectURL(local);}return;}
+          if(saved.kind==='pdf' && saved.draft && typeof saved.draft==='object' && 'bytes' in saved.draft){
+            const bytes=(saved.draft as {bytes:Uint8Array}).bytes;
+            if(bytes instanceof Uint8Array){restoredFile.current=true;const local=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/pdf'}));try{await processFile(local,saved.filename);}finally{URL.revokeObjectURL(local);}return;}
+          }
+          if(saved.kind==='word'){setFileName(saved.filename);setFileType('docx');setLoading(false);return;}
+        }else if(!fileUrl&&!transferId){
+          const kind=requestedType==='pdf'?'pdf':'word';
+          try{await saveSession(sessionInput(id,kind,kind==='pdf'?'Untitled PDF.pdf':'Untitled document',''));sourceSaved.current=true;}catch{setStorageUnavailable(true);}
+        }
+        setSessionReady(true);
+      }catch{setSessionReady(true);}
+    })().finally(()=>setSessionReady(true));
+  },[processFile,fileUrl,transferId,requestedType]);
+
   useEffect(() => {
+    if(!sessionReady || restoredFile.current)return;
     if (fileUrl && filename) {
+      if(sourceSaved.current)return;
       processFile(fileUrl, filename);
     } else if (!fileUrl && !transferId) {
       if (requestedType === "pdf") {
@@ -217,10 +271,18 @@ function EditorPageInner() {
         setLoading(false);
       }
     }
-  }, [fileUrl, filename, requestedType, transferId, processFile]);
+  }, [fileUrl, filename, requestedType, transferId, processFile, sessionReady]);
+
+  const openNewFile=useCallback((file:File)=>{
+    const id=newSessionId();sessionRef.current=id;sourceSaved.current=false;restoredFile.current=true;setSessionId(id);setStorageUnavailable(false);
+    const url=new URL(window.location.href);['fileUrl','filename','transfer','code'].forEach(key=>url.searchParams.delete(key));url.searchParams.set('session',id);
+    window.history.replaceState(window.history.state,'',url);
+    clearActiveWordRecovery();const local=URL.createObjectURL(file);
+    void processFile(local,file.name).finally(()=>URL.revokeObjectURL(local));
+  },[processFile]);
 
   useEffect(() => {
-    if (!transferId) return;
+    if (!transferId || !sessionReady || sourceSaved.current) return;
 
     let cancelled = false;
     let objectUrl: string | null = null;
@@ -261,7 +323,7 @@ function EditorPageInner() {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [transferId, processFile, retryCount]);
+  }, [transferId, processFile, retryCount,sessionReady]);
 
   useEffect(() => {
     if (!hasFileUrl && !recipientCode) {
@@ -342,23 +404,23 @@ function EditorPageInner() {
         loadKey={loadKey}
         hasFileUrl={hasFileUrl}
         recipientCode={recipientCode}
-        documentIdentity={transferId || fileUrl || `${fileName}:${fileSize}`}
+        documentIdentity={sessionId}
+        editingSessionId={sessionId}
+        storageUnavailable={storageUnavailable}
         onBack={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/"))}
         onFileSelect={(file) => {
-          clearActiveWordRecovery();
-          const url = URL.createObjectURL(file);
-          void processFile(url, file.name).finally(() => URL.revokeObjectURL(url));
+          openNewFile(file);
         }}
         onRename={(name) => setFileName(name)}
       /> : (
         <PdfEditorShell
           fileName={fileName}
           pdfBuffer={pdfBuffer}
-          documentIdentity={transferId || fileUrl || `${fileName}:${fileSize}`}
+          documentIdentity={sessionId}
+          editingSessionId={sessionId}
           onBack={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/"))}
           onFileSelect={(file) => {
-            const url = URL.createObjectURL(file);
-            void processFile(url, file.name).finally(() => URL.revokeObjectURL(url));
+            openNewFile(file);
           }}
           onRename={(name) => setFileName(name)}
         />

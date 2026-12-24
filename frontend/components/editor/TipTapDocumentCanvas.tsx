@@ -205,6 +205,11 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
 
   useEffect(() => {
     if (!editor) return;
+    let cancelled = false;
+    // Tiptap node views can synchronously flush React updates. Run imports
+    // after the current React commit, and discard work for superseded editors.
+    queueMicrotask(() => {
+    if (cancelled || editor.isDestroyed) return;
     if (nativeImport) {
       const model=editor.schema.nodeFromJSON(nativeImport.document);model.check();
       editor.commands.setContent(model.toJSON(),{emitUpdate:false});
@@ -217,7 +222,6 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
       scheduleMeasureRef.current(editor);return;
     }
     if (docxBuffer) {
-      let cancelled = false;
       const loadDocx = async () => {
         const scratch = document.createElement("div");
         const styles = document.createElement("div");
@@ -235,12 +239,13 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
           contentCallbackRef.current?.(latestHtmlRef.current);
           scheduleMeasureRef.current(editor);
         } catch (error) {
+          if (cancelled || editor.isDestroyed) return;
           console.error("[editor] TipTap DOCX import failed:", error);
           editor.commands.setContent("<p>Unable to import this document.</p>", { emitUpdate: false });
         } finally { scratch.remove(); styles.remove(); }
       };
       void loadDocx();
-      return () => { cancelled = true; };
+      return;
     }
     if (loadKey > 0 || initialHtml) {
       const saved=document.createElement('div');saved.innerHTML=initialHtml;
@@ -251,6 +256,8 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
       contentCallbackRef.current?.(latestHtmlRef.current);
       scheduleMeasureRef.current(editor);
     }
+    });
+    return () => { cancelled = true; };
   }, [docxBuffer, editor, initialHtml, loadKey, nativeImport]);
 
   useEffect(() => {

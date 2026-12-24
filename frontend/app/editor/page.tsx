@@ -12,10 +12,11 @@ type EditorSearchParams = {
   fileUrl?: string | string[];
   filename?: string | string[];
   transfer?: string | string[];
+  session?: string | string[];
 };
 
 function isPrivateShareView(searchParams: EditorSearchParams): boolean {
-  return Boolean(searchParams.code || searchParams.fileUrl || searchParams.transfer);
+  return Boolean(searchParams.code || searchParams.fileUrl || searchParams.transfer || searchParams.session);
 }
 
 export async function generateMetadata({
@@ -49,7 +50,7 @@ export async function generateMetadata({
 
 export default async function EditorPage({searchParams}:{searchParams:Promise<EditorSearchParams>}) {
   const params=await searchParams;
-  if(!params.type&&!params.fileUrl&&!params.transfer&&!params.code)return <EditorLanding/>;
+  if(!params.type&&!params.fileUrl&&!params.transfer&&!params.code&&!params.session)return <EditorLanding/>;
   return (
     <Suspense
       fallback={

@@ -99,3 +99,25 @@ export async function deletePdfRecovery(key: string): Promise<void> {
 export function restorePdfRecovery(record: PdfRecoveryRecord): Snapshot {
   return {...record.snapshot, bytes: new Uint8Array(record.bytes)};
 }
+
+export async function listLegacyPdfDrafts():Promise<Array<{key:string;name:string;savedAt:number}>>{
+  const db=await openDb();
+  try{return await new Promise((resolve,reject)=>{
+    const items:Array<{key:string;name:string;savedAt:number}>=[];
+    const req=db.transaction(STORE_NAME,'readonly').objectStore(STORE_NAME).openCursor();
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{const cursor=req.result;if(!cursor){resolve(items);return;}
+      const record=cursor.value as PdfRecoveryRecord;
+      if(record.bytes instanceof ArrayBuffer&&Date.now()-record.savedAt<=MAX_AGE_MS)
+        items.push({key:record.key,name:record.name,savedAt:record.savedAt});
+      cursor.continue();
+    };
+  });}finally{db.close();}
+}
+export async function clearLegacyPdfDrafts():Promise<void>{
+  const db=await openDb();
+  try{await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction(STORE_NAME,'readwrite');tx.objectStore(STORE_NAME).clear();
+    tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });}finally{db.close();}
+}

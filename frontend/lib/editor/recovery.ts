@@ -22,6 +22,37 @@ export interface RecoveryRecord {
   baseTimestamp?:number;
   preservePrevious?:boolean;
 }
+
+// Only offer legacy records with an identifiable original DOCX. Importing
+// creates a separate session and leaves the legacy record untouched.
+export async function listLegacyWordDrafts():Promise<Array<{key:string;name:string;timestamp:number}>> {
+  const db=await openRecoveryDb();
+  if(!db)return [];
+  try{return await new Promise((resolve,reject)=>{
+    const items:Array<{key:string;name:string;timestamp:number}>=[];
+    const req=db.transaction(STORE_NAME,"readonly").objectStore(STORE_NAME).openCursor();
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{const cursor=req.result;if(!cursor){resolve(items);return;}
+      const r=cursor.value as RecoveryRecord;
+      if(/\.docx$/i.test(r.fileName)&&r.original instanceof ArrayBuffer&&new Uint8Array(r.original,0,Math.min(2,r.original.byteLength)).join(",")==="80,75")
+        items.push({key:r.key,name:r.fileName,timestamp:r.timestamp});
+      cursor.continue();
+    };
+  });}finally{db.close();}
+}
+export async function deleteLegacyWordDrafts(key?:string):Promise<void>{
+  const db=await openRecoveryDb();
+  if(db)try{await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction(STORE_NAME,"readwrite");
+    const store=tx.objectStore(STORE_NAME);
+    if(key)store.delete(key);else store.clear();
+    tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });}finally{db.close();}
+  try{
+    if(key)localStorage.removeItem(key);
+    else for(let i=localStorage.length-1;i>=0;i--){const name=localStorage.key(i);if(name?.startsWith("zipdrop_editor_autosave_v2:"))localStorage.removeItem(name);}
+  }catch{/* Browser storage may be disabled. */}
+}
 export class RecoveryConflict extends Error{constructor(public latest:RecoveryRecord){super('A newer local version was saved in another editor.');}}
 const fingerprints=new WeakMap<ArrayBuffer,Promise<string>>();
 export function documentFingerprint(source:ArrayBuffer|string):Promise<string>{

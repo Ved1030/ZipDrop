@@ -14,6 +14,8 @@ import { removeBackground } from "@/utils/api";
 import styles from "./image-editor.module.css";
 import type { TeethStroke } from "@/lib/image/teethWhitening";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
+import LocalDrafts from '@/components/LocalDrafts';
+import {forkSession,isSessionActiveElsewhere,isSessionId,newSessionId,readSession,saveSession,saveSessionDraft,sessionInput,useActiveEditingSession} from '@/lib/editing-sessions';
 
 type Tool = "adjust" | "crop" | "resize" | "flip" | "filters" | "effects" | "teeth" | "text" | "draw" | "shapes" | "stickers" | "frames" | "watermark" | "background";
 type Format = "png" | "jpeg" | "webp";
@@ -40,6 +42,7 @@ const filters: Array<{ name: string; value: string }> = [
   { name: "Golden Hour", value: "sepia(.22) saturate(1.5) hue-rotate(-8deg) brightness(1.08)" }, { name: "Pastel", value: "saturate(.72) brightness(1.15) contrast(.82)" }, { name: "Black & White", value: "grayscale(1) contrast(1.1)" }, { name: "Natural", value: "saturate(1.08) contrast(1.03)" },
 ];
 const snapshotFor = (state: Snapshot): Snapshot => JSON.parse(JSON.stringify(state)) as Snapshot;
+type ImageDraft = {snapshot:Snapshot; removed?:Blob; format?:Format; quality?:number};
 
 interface ImageEditorProps {
   pageTitle?: string;
@@ -113,6 +116,11 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
   const [sourceMode, setSourceMode] = useState<"original" | "removed">("original");
   const backgroundSourceRef = useRef<{ original?: { file: File; url: string; image: HTMLImageElement }; removed?: { file: File; url: string; image: HTMLImageElement } }>({});
   const sourceUrlsRef = useRef<string[]>([]);
+  const sessionRef=useRef(''), booted=useRef(false);
+  const flushCurrent=useRef<(()=>Promise<boolean>)|null>(null), saveVersion=useRef(0);
+  const [sessionId,setSessionId]=useState(''),[sessionReady,setSessionReady]=useState(false);
+  useActiveEditingSession(sessionId);
+  const [draftStatus,setDraftStatus]=useState('');
   const [watermarkFont, setWatermarkFont] = useState("Space Grotesk");
   const [watermarkSize, setWatermarkSize] = useState(22);
   const [watermarkBold, setWatermarkBold] = useState(true);
@@ -153,9 +161,31 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
   const commit = useCallback((next: Partial<Snapshot>) => { if (JSON.stringify({ ...snapshot(), ...next }) === JSON.stringify(snapshot())) return; setHistory((items) => [...items.slice(-99), snapshot()]); setFuture([]); if (next.adjustments) setAdjustments(next.adjustments); if (typeof next.rotation === "number") setRotation(next.rotation); if (typeof next.flipX === "boolean") setFlipX(next.flipX); if (typeof next.flipY === "boolean") setFlipY(next.flipY); if (next.crop) { setCrop(next.crop); setCropDraft(next.crop); } if (next.output) setOutput(next.output); if (next.objects) setObjects(next.objects); if (next.drawPaths) setDrawPaths(next.drawPaths); if (next.teethStrokes) setTeethStrokes(next.teethStrokes); if (next.selectedFilter !== undefined) setSelectedFilter(next.selectedFilter); if (typeof next.filterIntensity === "number") setFilterIntensity(next.filterIntensity); if (next.sourceMode && next.sourceMode !== sourceMode) restoreSource(next.sourceMode); }, [restoreSource, snapshot, sourceMode]);
   const restore = useCallback((s: Snapshot) => { if (s.sourceMode !== sourceMode) restoreSource(s.sourceMode); setAdjustments(s.adjustments); setRotation(s.rotation); setFlipX(s.flipX); setFlipY(s.flipY); setCrop(s.crop); setCropDraft(s.crop); setOutput(s.output); setObjects(s.objects); setDrawPaths(s.drawPaths || []); setTeethStrokes(s.teethStrokes || []); setTeethIntensity(s.teethIntensity ?? 40); setTeethSoftness(s.teethSoftness ?? 60); setTeethActive(null); teethDrawingRef.current = []; setSelectedFilter(s.selectedFilter || "none"); setFilterIntensity(s.filterIntensity ?? 100); setSourceMode(s.sourceMode); }, [restoreSource, sourceMode]);
 
-  const loadFile = useCallback((nextFile: File) => {
+  const loadFile = useCallback((nextFile: File, resume?:{id:string;draft?:ImageDraft;existing?:boolean;code?:string}) => {
     if (!nextFile.type.startsWith("image/")) { setStatus("Please choose a PNG, JPEG, WEBP, GIF or SVG image."); return; }
-    const url = URL.createObjectURL(nextFile); sourceUrlsRef.current.push(url); const img = new Image(); img.onload = () => { imageRef.current = img; setFile(nextFile); backgroundSourceRef.current = { original: { file: nextFile, url, image: img } }; setSourceMode("original"); setOutput({ width: img.naturalWidth, height: img.naturalHeight }); setCrop({ x: 0, y: 0, width: 1, height: 1 }); setAdjustments(initialAdjustments); setObjects([]); setDrawPaths([]); setTeethStrokes([]); setTeethActive(null); setTeethCursor(null); teethDrawingRef.current = []; setFit(true); setZoom(100); setPan({ x: 0, y: 0 }); setHistory([]); setFuture([]); setStatus(""); }; img.onerror = () => { setStatus("This image could not be decoded. It may be corrupted."); }; img.src = url;
+    const url=URL.createObjectURL(nextFile);sourceUrlsRef.current.push(url);const img=new Image();
+    img.onload=()=>{void (async()=>{
+      if(!resume && flushCurrent.current && !await flushCurrent.current() &&
+        !window.confirm('The current draft could not be saved locally. Open another image anyway?')){
+        URL.revokeObjectURL(url);return;
+      }
+      const id=resume?.id||newSessionId();sessionRef.current=id;setSessionId(id);setSessionReady(false);
+      if(!resume){const address=new URL(location.href);['fileUrl','filename','code'].forEach(k=>address.searchParams.delete(k));address.searchParams.set('session',id);window.history.replaceState(window.history.state,'',address);}
+      imageRef.current=img;setFile(nextFile);backgroundSourceRef.current={original:{file:nextFile,url,image:img}};
+      setSourceMode('original');setOutput({width:img.naturalWidth,height:img.naturalHeight});setCrop({x:0,y:0,width:1,height:1});setCropDraft({x:0,y:0,width:1,height:1});
+      setAdjustments(initialAdjustments);setRotation(0);setFlipX(false);setFlipY(false);setObjects([]);setDrawPaths([]);setTeethStrokes([]);setSelectedFilter('none');setFilterIntensity(100);setTeethActive(null);setTeethCursor(null);teethDrawingRef.current=[];setFit(true);setZoom(100);setPan({x:0,y:0});setHistory([]);setFuture([]);setStatus('');
+      const draft=resume?.draft;
+      if(draft?.snapshot){
+        const s=draft.snapshot;
+        if(draft.format&&['png','jpeg','webp'].includes(draft.format))setFormat(draft.format);
+        if(typeof draft.quality==='number')setQuality(draft.quality);
+        if(draft.removed){try{const removed=new File([draft.removed],nextFile.name.replace(/\.[^.]+$/,'')+'.png',{type:'image/png'});const removedUrl=URL.createObjectURL(removed);sourceUrlsRef.current.push(removedUrl);const decoded=new Image();decoded.src=removedUrl;await decoded.decode();backgroundSourceRef.current.removed={file:removed,url:removedUrl,image:decoded};if(s.sourceMode==='removed'){imageRef.current=decoded;setFile(removed);}}catch{setStatus('A saved image asset could not be restored.');return;}}
+        setAdjustments(s.adjustments);setRotation(s.rotation);setFlipX(s.flipX);setFlipY(s.flipY);setCrop(s.crop);setCropDraft(s.crop);setOutput(s.output);setObjects(s.objects||[]);setDrawPaths(s.drawPaths||[]);setTeethStrokes(s.teethStrokes||[]);setTeethIntensity(s.teethIntensity??40);setTeethSoftness(s.teethSoftness??60);setSelectedFilter(s.selectedFilter||'none');setFilterIntensity(s.filterIntensity??100);setSourceMode(s.sourceMode);
+      }
+      try{if(!resume?.existing)await saveSession(sessionInput(id,'image',nextFile.name,nextFile.type,nextFile,resume?.code));setDraftStatus('Saved locally');setSessionReady(true);}
+      catch{setDraftStatus('Unable to save locally');}
+    })();};
+    img.onerror=()=>setStatus('This image could not be decoded. It may be corrupted.');img.src=url;
   }, []);
   useEffect(() => () => { sourceUrlsRef.current.forEach((url) => URL.revokeObjectURL(url)); }, []);
   useEffect(() => {
@@ -165,13 +195,16 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
     if (nextTool && toolGroups.some((group) => group.items.some((item) => item.id === nextTool))) setTool(nextTool);
   }, [pathname]);
   useEffect(() => {
+    if(booted.current)return;
+    booted.current=true;
     const params = new URLSearchParams(window.location.search);
     const fileUrl = params.get("fileUrl");
     const filename = params.get("filename");
-    if (!fileUrl || !filename || file) return;
-
-    let cancelled = false;
-    const extension = filename.split(".").pop()?.toLowerCase() || "";
+    const requested=params.get('session');
+    let id=isSessionId(requested)?requested:newSessionId();
+    if(id!==requested){const address=new URL(location.href);address.searchParams.set('session',id);window.history.replaceState(window.history.state,'',address);}
+    sessionRef.current=id;
+    const extension = (filename||'').split(".").pop()?.toLowerCase() || "";
     const extensionMime: Record<string, string> = {
       apng: "image/apng", avif: "image/avif", bmp: "image/bmp", gif: "image/gif", heic: "image/heic",
       heif: "image/heif", ico: "image/x-icon", jfif: "image/jpeg", jpe: "image/jpeg", jpeg: "image/jpeg",
@@ -181,20 +214,42 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
 
     (async () => {
       try {
+        if(await isSessionActiveElsewhere(id)){
+          const copy=await forkSession(id);
+          if(copy){id=copy.id;sessionRef.current=id;const address=new URL(location.href);address.searchParams.set('session',id);window.history.replaceState(window.history.state,'',address);}
+        }
+        setSessionId(id);
+        const saved=await readSession<ImageDraft>(id).catch(()=>null);
+        if(saved?.source){loadFile(new File([saved.source],saved.filename,{type:saved.mime}),{id,draft:saved.draft,existing:true});return;}
+        if(!fileUrl&&isSessionId(requested)){setStatus('This local draft is unavailable or has expired. Open an image to start a new session.');return;}
+        if(!fileUrl||!filename)return;
         setStatus("Opening image…");
         const response = await fetch(fileUrl, { credentials: "omit" });
         if (!response.ok) throw new Error(`Unable to fetch the received image (${response.status}).`);
         const blob = await response.blob();
         const type = blob.type.startsWith("image/") ? blob.type : extensionMime[extension] || blob.type;
         if (!type.startsWith("image/")) throw new Error("This received file is not a supported image.");
-        if (!cancelled) loadFile(new File([blob], filename, { type }));
+        loadFile(new File([blob], filename, { type }),{id,code:params.get('code')||undefined});
       } catch (error) {
-        if (!cancelled) setStatus(error instanceof Error ? error.message : "Unable to open the received image.");
+        setStatus(error instanceof Error ? error.message : "Unable to open the received image.");
       }
     })();
+  }, [loadFile]);
 
-    return () => { cancelled = true; };
-  }, [file, loadFile]);
+  useEffect(()=>{
+    if(!sessionReady||!sessionRef.current||!file)return;
+    const id=sessionRef.current;
+    const draft:ImageDraft={snapshot:snapshot(),format,quality,...(backgroundSourceRef.current.removed?{removed:backgroundSourceRef.current.removed.file}:{})};
+    const version=++saveVersion.current;
+    flushCurrent.current=async()=>{try{await saveSessionDraft(id,draft);return true;}catch{return false;}};
+    setDraftStatus('Unsaved changes');
+    const save=()=>{setDraftStatus('Saving locally...');void saveSessionDraft(id,draft).then(()=>{if(version===saveVersion.current)setDraftStatus('Saved locally');},()=>{if(version===saveVersion.current)setDraftStatus('Unable to save locally');});};
+    const timer=window.setTimeout(save,900);
+    const hidden=()=>{if(document.visibilityState==='hidden'){window.clearTimeout(timer);save();}};
+    const leave=()=>{window.clearTimeout(timer);save();};
+    document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',leave);
+    return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',leave);};
+  },[snapshot,sessionReady,file,format,quality]);
 
   const draw = useCallback((forceEdits = false) => {
     const canvas = canvasRef.current; const image = imageRef.current; if (!canvas || !image) return;
@@ -303,7 +358,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
         <div className={styles.mobileActions}><button onClick={() => fileInputRef.current?.click()}><FolderOpen size={20}/><span>Open File</span></button><button aria-label="Undo" onClick={undo} disabled={!history.length}><Undo2 size={20}/></button><button aria-label="Redo" onClick={redo} disabled={!future.length}><Redo2 size={20}/></button><button className={styles.mobileExport} disabled={!file} onClick={() => setMobileSheet("export")}><Download size={17}/>Export</button></div>
       </header>}
       <aside className={styles.left}>{toolGroups.map((group) => <div key={group.title}><h3>{group.title}</h3>{group.items.map((item) => { const Icon = item.icon; return <button key={item.id} className={tool === item.id ? styles.activeTool : ""} onClick={() => setTool(item.id)}><Icon size={17} />{item.label}</button>; })}</div>)}</aside>
-        <main className={styles.canvasPanel}><div className={styles.toolbar}>
+        <main className={styles.canvasPanel}><div className={styles.toolbar}><LocalDrafts currentId={sessionId}/>{draftStatus&&<span role="status">{draftStatus}</span>}
           <div className={styles.toolbarRow}>
             <button onClick={undo} disabled={!history.length}><Undo2 size={16} />Undo</button>
             <button onClick={redo} disabled={!future.length}><Redo2 size={16} />Redo</button>

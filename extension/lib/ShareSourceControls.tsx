@@ -7,7 +7,7 @@ import { ShareSizeError } from './shareFilesPolicy';
 
 function DriveIcon(){return <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M8 3h6L6 18H0z"/><path fill="#4285f4" d="M0 18h18l4-6H4z"/><path fill="#fbbc04" d="M8 3h7l9 15h-7z"/></svg>}
 
-export function ShareSourceControls({disabled,remaining,onFiles,onFolder,onDrive,onImport}:{disabled:boolean;remaining:number;onFiles:()=>void;onFolder:()=>void;onDrive:()=>void;onImport:(files:File[])=>boolean}){
+export function ShareSourceControls({disabled,remaining,driveStatus,onFiles,onFolder,onDrive,onImport}:{disabled:boolean;remaining:number;driveStatus?:string;onFiles:()=>void;onFolder:()=>void;onDrive:()=>void;onImport:(files:File[])=>boolean}){
   const [urlOpen,setUrlOpen]=useState(false);
   return <>
     <div className="share-source-grid">
@@ -16,6 +16,7 @@ export function ShareSourceControls({disabled,remaining,onFiles,onFolder,onDrive
       <button type="button" disabled={disabled} onClick={onDrive}><DriveIcon/> Google Drive</button>
       <button type="button" disabled={disabled} onClick={()=>setUrlOpen(true)}><Link2 size={16}/> From URL</button>
     </div>
+    {driveStatus&&<small role="status">{driveStatus}</small>}
     <div className="drop share-drop"><span className="popup-upload-icon"><Upload size={23} aria-hidden="true"/></span><p>Drag and drop files here</p><small>Maximum 1 GB combined</small></div>
     {urlOpen&&<UrlDialog remaining={remaining} onClose={()=>setUrlOpen(false)} onImport={onImport}/>}
   </>;

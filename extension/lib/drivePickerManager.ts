@@ -2,17 +2,18 @@ import { getPickedDriveFiles, importDriveFiles } from './driveImport';
 import { releaseImportedFile } from './shareImports';
 import { put, remove } from './store';
 import { MAX_BYTES } from './core';
-import { PICKER_ORIGIN, PICKER_PATH, PICKER_RESULT, PICKER_SESSION, validPickerIds, validPickerSender, type PickerSession } from './drivePickerProtocol';
+import { PICKER_ORIGIN, PICKER_PATH, PICKER_RESULT, PICKER_SESSION, validPickerIds, validPickerSender, type PickerSession, type PickerTarget } from './drivePickerProtocol';
 
 let importing:AbortController|undefined;
 const read=async()=> (await chrome.storage.session.get(PICKER_SESSION))[PICKER_SESSION] as PickerSession|undefined;
 const save=async(session:PickerSession)=>chrome.storage.session.set({[PICKER_SESSION]:session});
 
-export async function openDrivePicker(remaining:number){
+export async function openDrivePicker(remaining:number,target:PickerTarget){
   if(!Number.isSafeInteger(remaining)||remaining<0||remaining>MAX_BYTES)throw new Error('Invalid available file size.');
+  if(target!=='popup'&&target!=='panel')throw new Error('Invalid Google Drive destination.');
   const previous=await read();
   if(previous&&['opening','picking','importing','complete'].includes(previous.state))throw new Error('A Google Drive selection is already open.');
-  const session:PickerSession={id:crypto.randomUUID(),remaining,state:'opening'};
+  const session:PickerSession={id:crypto.randomUUID(),remaining,target,state:'opening'};
   await save(session);
   try{
     const url=new URL(PICKER_PATH,PICKER_ORIGIN);
@@ -20,9 +21,11 @@ export async function openDrivePicker(remaining:number){
     const window=await chrome.windows.create({url:url.href,type:'popup',width:1050,height:760});
     if(window?.id===undefined)throw new Error('Could not open Google Drive.');
     await save({...session,windowId:window.id,state:'picking'});
-  }catch{
-    await save({...session,state:'error',message:'Could not open Google Drive. Please try again.'});
-    throw new Error('Could not open Google Drive. Please try again.');
+  }catch(error){
+    const detail=error instanceof Error?error.message:'Chrome did not create a window.';
+    const message='Could not create the Google Drive window. '+detail;
+    await save({...session,state:'error',message});
+    throw new Error(message);
   }
 }
 

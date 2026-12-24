@@ -110,9 +110,9 @@ export default defineBackground(()=>{
     if(sender.id!==chrome.runtime.id || !msg || typeof msg!=='object') return;
     const m=msg as {type?:string;action?:string;url?:string;id?:string;filename?:string;reset?:boolean};
     if(m.type==='drive-picker-open'){
-      const remaining=(msg as {remaining?:unknown}).remaining;
-      if(typeof remaining!=='number'){reply({ok:false});return;}
-      void openDrivePicker(remaining).then(()=>reply({ok:true}),error=>reply({ok:false,message:error instanceof Error?error.message:'Could not open Google Drive.'}));
+      const {remaining,target}=msg as {remaining?:unknown;target?:unknown};
+      if(typeof remaining!=='number'||(target!=='popup'&&target!=='panel')){reply({ok:false,message:'Invalid Google Drive launch request.'});return;}
+      void openDrivePicker(remaining,target).then(()=>reply({ok:true}),error=>reply({ok:false,message:error instanceof Error?error.message:'Could not open Google Drive.'}));
       return true;
     }
     if(m.type==='drive-auth-cancel'&&typeof m.id==='string'){

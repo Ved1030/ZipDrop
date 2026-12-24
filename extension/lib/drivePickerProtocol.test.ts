@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PICKER_ORIGIN, PICKER_PATH, validPickerIds, validPickerSender, type PickerSession } from './drivePickerProtocol';
 
 describe('Google Picker handoff',()=>{
-  const session:PickerSession={id:'operation',remaining:100,windowId:42,state:'picking'};
+  const session:PickerSession={id:'operation',remaining:100,target:'panel',windowId:42,state:'picking'};
   it('accepts only the expected origin, path, window and operation',()=>{
     const url=PICKER_ORIGIN+PICKER_PATH;
     expect(validPickerSender(url,42,session,'operation')).toBe(true);

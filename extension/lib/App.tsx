@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Upload, Send, Download, FileText, RotateCcw, Copy, Settings, Share2, Repeat2, Archive, Save, Link, X } from 'lucide-react';
 import { actionAllowed, conversionLimit, conversionsFor, detectFile, formatSize, MAX_BYTES, safeFilename, validCode, validateSize, type Action, type Operation } from './core';
-import { get, getOperation, put, remove, take } from './store';
+import { commitPickerDraft, get, getOperation, put, remove, take } from './store';
 import { PICKER_RESULT, PICKER_SESSION, type PickerSession } from './drivePickerProtocol';
 import { receiveContent, ReceiveLookupError, type ReceivedFile } from './api';
 import { ReceiveCode } from './ReceiveCode';
@@ -23,6 +23,7 @@ type Pending={action:Action;url?:string;name?:string;context?:boolean;message?:s
 type SavedOp=Operation & {capId?:string;options?:Record<string,string>;inputName?:string;inputKind?:string};
 type View=Action|'receive';
 type PanelDraft={view:View;file?:File;shareFiles?:File[];capId:string;code:string;level:string;archive:boolean;wordMode:string;dpi:string;pages:string;grayscale:boolean;opId?:string;created:number};
+const DRIVE_POPUP_DRAFT='drive-popup-share-draft';
 export function App({popup=false}:{popup?:boolean}){
   return <PolicyGate popup={popup}><Workspace popup={popup}/></PolicyGate>;
 }
@@ -30,6 +31,9 @@ function Workspace({popup}:{popup:boolean}){
   const [view,setView]=useState<View>('share');
   const [file,setFile]=useState<File>();
   const [shareFiles,setShareFiles]=useState<File[]>([]);
+  const [driveDraftReady,setDriveDraftReady]=useState(!popup);
+  const [driveDraftActive,setDriveDraftActive]=useState(false);
+  const [driveStatus,setDriveStatus]=useState('');
   const [shareTab,setShareTab]=useState<'files'|'text'>('files');
   const shareSelection=useRef<File[]>([]);
   const [shareSizeError,setShareSizeError]=useState<ShareSizeError>();
@@ -72,6 +76,21 @@ function Workspace({popup}:{popup:boolean}){
   const choices=conversionsFor(kind);
   const running=op?.state==='running';
   function replaceShareFiles(files:File[]){shareSelection.current=files;setShareFiles(files);setFile(files[0]);setShareSizeError(undefined);}
+  useEffect(()=>{
+    if(!popup)return;
+    let alive=true;
+    void get<File[]>(DRIVE_POPUP_DRAFT).then(files=>{
+      if(!alive)return;
+      if(files){replaceShareFiles(files);setDriveDraftActive(true);}
+    }).catch(()=>{if(alive)setError('Could not restore the Google Drive selection.');})
+      .finally(()=>{if(alive)setDriveDraftReady(true);});
+    return ()=>{alive=false;};
+  },[popup]);
+  useEffect(()=>{
+    if(popup&&driveDraftReady&&driveDraftActive){
+      void put(DRIVE_POPUP_DRAFT,shareFiles).catch(()=>setError('Could not save the Google Drive selection.'));
+    }
+  },[popup,driveDraftReady,driveDraftActive,shareFiles]);
   useEffect(()=>{
     if(!receiveRetryAt)return;
     const timer=window.setInterval(()=>{
@@ -140,7 +159,7 @@ function Workspace({popup}:{popup:boolean}){
     void poll();const timer=setInterval(()=>void poll(),700);
     return ()=>{alive=false;clearInterval(timer);};
   },[op?.id]);
-  function reset(){folderController.current?.abort();receiving.current?.abort();receiving.current=null;for(const f of shareSelection.current)void releaseImportedFile(f);if(op){void remove('output:'+op.id);void remove('outputs:'+op.id);void remove('op:'+op.id);}setOp(undefined);setOutput(undefined);setExtracted([]);replaceShareFiles([]);setShareTab('files');setFolderLimitError(false);setCapId('');setArchive(false);setError('');setReceived([]);setReceivedText(undefined);setPendingUrl('');setContextPending(undefined);setBusy(false);void remove('latest');}
+  function reset(){folderController.current?.abort();receiving.current?.abort();receiving.current=null;for(const f of shareSelection.current)void releaseImportedFile(f);if(popup&&driveDraftActive){setDriveDraftActive(false);void remove(DRIVE_POPUP_DRAFT);}if(op){void remove('output:'+op.id);void remove('outputs:'+op.id);void remove('op:'+op.id);}setOp(undefined);setOutput(undefined);setExtracted([]);replaceShareFiles([]);setShareTab('files');setFolderLimitError(false);setCapId('');setArchive(false);setError('');setReceived([]);setReceivedText(undefined);setPendingUrl('');setContextPending(undefined);setBusy(false);void remove('latest');}
   function applyPending(p:Pending){
     setView(p.action);replaceShareFiles([]);setCapId('');setOutput(undefined);setOp(undefined);
     setPendingUrl(p.url||'');setError(p.message||'');setContextPending(p.context&&p.url?p:undefined);
@@ -236,30 +255,47 @@ function Workspace({popup}:{popup:boolean}){
   function launchDrivePicker(){
     const remaining=MAX_BYTES-shareSelection.current.reduce((n,f)=>n+f.size,0);
     const start=async()=>{
-      const response=await chrome.runtime.sendMessage({type:'drive-picker-open',remaining}) as {ok:boolean;message?:string};
-      if(!response?.ok)throw new Error(response?.message||'Could not open Google Drive. Please try again.');
+      if(popup){
+        await put(DRIVE_POPUP_DRAFT,shareSelection.current);
+        setDriveDraftActive(true);
+      }
+      const response=await chrome.runtime.sendMessage({type:'drive-picker-open',remaining,target:popup?'popup':'panel'}) as {ok:boolean;message?:string};
+      if(!response?.ok)throw new Error(response?.message||'Chrome did not acknowledge the Google Drive launch.');
     };
-    if(!popup){void start().catch(e=>setError(e instanceof Error?e.message:'Could not open Google Drive.'));return;}
-    if(windowId===undefined){setError('Could not identify the browser window.');return;}
-    // Opening the side panel must remain on the original click gesture.
-    const opening=chrome.sidePanel.open({windowId});
-    const draft:PanelDraft={view,file,shareFiles,capId,code,level,archive,wordMode,dpi,pages,grayscale,opId:op?.id,created:Date.now()};
-    void Promise.all([opening,put('popup-draft',draft).then(()=>put('popup-handoff',draft.created))])
-      .then(start).then(()=>window.close()).catch(e=>{void remove('popup-handoff');setError(e instanceof Error?e.message:'Could not open Google Drive.');});
+    // Only the dedicated side-panel button calls panel(). Chrome may close
+    // this popup when the picker window opens, so save the draft first.
+    void start().catch(e=>setError(e instanceof Error?e.message:'Google Drive launch failed.'));
   }
   useEffect(()=>{
-    if(popup||busy||running||folderStatus)return;
+    if(!driveDraftReady||busy||running||folderStatus)return;
     let checking=false,alive=true;
     const poll=()=>{
       if(checking)return;checking=true;
       void (async()=>{
         const session=(await chrome.storage.session.get(PICKER_SESSION))[PICKER_SESSION] as PickerSession|undefined;
-        if(!alive||!session)return;
+        if(!alive)return;
+        if(!session||session.target!==(popup?'popup':'panel')){setDriveStatus('');return;}
+        setDriveStatus(session.state==='opening'||session.state==='picking'?'Google Drive selection window is open.':
+          session.state==='importing'?'Importing Google Drive files…':'');
         if(session.state==='error'){
           setError(session.message||'Google Drive import failed. Please try again.');
           await chrome.storage.session.remove(PICKER_SESSION);return;
         }
         if(session.state!=='complete')return;
+        if(popup){
+          let combined:File[]|undefined;
+          try{combined=await commitPickerDraft(PICKER_RESULT,DRIVE_POPUP_DRAFT,shareSelection.current);}
+          catch(error){
+            const rejected=await take<File[]>(PICKER_RESULT);
+            if(rejected)await Promise.all(rejected.map(releaseImportedFile));
+            if(alive)setError(error instanceof Error?error.message:'Could not save the imported files.');
+            await chrome.storage.session.remove(PICKER_SESSION);return;
+          }
+          if(!combined)return;
+          if(alive){setDriveDraftActive(true);setView('share');setShareTab('files');replaceShareFiles(combined);setError('');setDriveStatus('');}
+          await chrome.storage.session.remove(PICKER_SESSION);
+          return;
+        }
         const files=await take<File[]>(PICKER_RESULT);
         if(!files)return;
         if(!alive){await Promise.all(files.map(releaseImportedFile));return;}
@@ -270,7 +306,7 @@ function Workspace({popup}:{popup:boolean}){
     };
     poll();const timer=setInterval(poll,700);
     return ()=>{alive=false;clearInterval(timer);};
-  },[popup,busy,running,folderStatus]);
+  },[popup,driveDraftReady,busy,running,folderStatus]);
   useEffect(()=>{
     if(popup)return;
     let polling=false;
@@ -385,7 +421,7 @@ function Workspace({popup}:{popup:boolean}){
             <button type="button" role="tab" disabled={running||busy||!!folderStatus} aria-selected={shareTab==='files'} onClick={()=>setShareTab('files')}><Upload size={15}/> Upload Files</button>
             <button type="button" role="tab" disabled={running||busy||!!folderStatus} aria-selected={shareTab==='text'} onClick={()=>setShareTab('text')}><FileText size={15}/> Share Text</button>
           </div>
-          {shareTab==='files'?<ShareSourceControls disabled={running||busy||!!folderStatus} remaining={MAX_BYTES-shareFiles.reduce((n,f)=>n+f.size,0)}
+          {shareTab==='files'?<ShareSourceControls disabled={running||busy||!!folderStatus||(popup&&!driveDraftReady)} driveStatus={driveStatus} remaining={MAX_BYTES-shareFiles.reduce((n,f)=>n+f.size,0)}
             onFiles={()=>input.current?.click()} onFolder={()=>folderInput.current?.click()} onDrive={launchDrivePicker} onImport={addShareFiles}/>:<ShareTextPanel/>}
         </>:popup?<PopupUpload view={view} disabled={running||busy||!!folderStatus} onBrowse={()=>input.current?.click()}/>:
           <div className="drop"><Upload size={26}/><p>Drop a file here</p><button disabled={running||busy||!!folderStatus} onClick={()=>input.current?.click()}>Choose File</button><small>Maximum 1 GB</small></div>}

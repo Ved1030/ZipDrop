@@ -20,6 +20,7 @@ interface ToolUploadAreaProps {
   browseLabel?: string;
   folders?: boolean;
   imports?: boolean;
+  dropContent?: ReactNode;
 }
 
 export default function ToolUploadArea({
@@ -35,6 +36,7 @@ export default function ToolUploadArea({
   browseLabel = "Choose Files",
   folders = false,
   imports = true,
+  dropContent,
 }: ToolUploadAreaProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
@@ -133,7 +135,7 @@ export default function ToolUploadArea({
         onChange={handleInputChange}
         disabled={disabled}
       />
-      <UploadDropContent />
+      {dropContent ?? <UploadDropContent />}
     </div>
     {error && <p role="alert" style={{color:"var(--danger)",fontSize:13}}>{error}</p>}
     {children}

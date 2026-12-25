@@ -1,8 +1,8 @@
 "use client";
-import { ToolWorkspaceAction } from "@/components/tool/ToolWorkspaceFrame";
+import { ToolWorkspaceAction, ToolWorkspaceTarget } from "@/components/tool/ToolWorkspaceFrame";
 
 import { useEffect, useRef, useState } from "react";
-import { FileUp } from "lucide-react";
+import { ArrowRight, ClipboardPaste, Copy, Download, Eraser, FileText, FileUp, LoaderCircle } from "lucide-react";
 import {
   inputLimit, LIVE_LIMIT, PREVIEW_LIMIT, processCodec, readTextFile,
   type CodecId, type CodecJob, type CodecOptions, type CodecResult,
@@ -10,6 +10,7 @@ import {
 import { Modes, Statistics, styles, Toggle, UtilitySettingsHeading, UtilityWorkspace } from "./UtilityWorkspace";
 import ToolUploadArea from "@/components/tool/ToolUploadArea";
 import extra from "./utility.module.css";
+import ui from "./utilityStandard.module.css";
 import { formatBytes } from "./files";
 
 const choices: Record<CodecId, readonly (readonly [CodecOptions["mode"], string, string])[]> = {
@@ -151,7 +152,7 @@ export default function CodecWorkspace({id, tip}: {id: CodecId; tip: string}) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const settings = <>
+  const settings = <div className={ui.settings}>
     <Modes value={options.mode} choices={choices[id]} onChange={value => update("mode", value)} />
     <UtilitySettingsHeading>{enc64 ? "Encoding Options" : encUrl ? "Encoding Options" : "Decoding Options"}</UtilitySettingsHeading>
     {enc64 && <>
@@ -175,23 +176,24 @@ export default function CodecWorkspace({id, tip}: {id: CodecId; tip: string}) {
       </details>
     </>}
     <p>Input limit {limit.toLocaleString()} bytes.</p>
-    <ToolWorkspaceAction>    <div className={styles.toolbar}>
+    <ToolWorkspaceAction><div className={ui.generate}>
       <button type="button" className={`btn-cyan ${styles.primary}`} disabled={busy || (!activeInput && !activeFile)}
-        onClick={() => {invalidate(); setRun(value => value + 1);}}>{action}</button>
+        onClick={() => {invalidate(); setRun(value => value + 1);}}>{busy?<LoaderCircle size={17} aria-hidden="true"/>:<ArrowRight size={17} aria-hidden="true"/>}{action}</button>
     </div></ToolWorkspaceAction>
     <p role="status" className={styles.status}>{busy ? "Processing…" : notice}</p>
     {error && <p role="alert" className={styles.error}>{error}</p>}
-  </>;
+  </div>;
   const inputLabel = dec64 ? "Base64 Input" : id === "url-decode" ? "Encoded Input" : "Input Text";
   const output = result?.text ?? "";
-  return <UtilityWorkspace tip={tip} settings={settings} className={extra.utilityWorkspace}>
-    <section className={styles.pane}>
+  return <UtilityWorkspace tip={tip} importSources={enc64} customActionTarget settings={settings} className={ui.workspace}>
+    <section className={`${styles.pane} ${ui.codec}`}>
       {useFile ? <>
-        <div className={`${extra.dropZone} ${extra.fileDropZone}`}>
+        <div className={ui.upload}>
           <ToolUploadArea label="Drag and drop a file" subLabel="Encode the original file bytes."
             icon={<FileUp size={24} aria-hidden="true"/>} onFileSelect={files => {void upload(files?.[0]);}}
+            browseLabel="Choose File" dropContent={<><span className={ui.dropIcon}><FileUp size={24} aria-hidden="true"/></span>
+              <strong>Drag and drop a file</strong><small>Encode the original file bytes.</small><span className={`btn-cyan ${ui.browse}`}>Choose File</span></>}
             maxFileSize={limit} formatBytes={formatBytes}>
-            <button type="button" className="btn-cyan">Choose File</button>
           </ToolUploadArea>
         </div>
         {file && <div className={extra.fileRow}><span><strong>{file.name}</strong> · {formatBytes(file.size)}</span>
@@ -199,23 +201,24 @@ export default function CodecWorkspace({id, tip}: {id: CodecId; tip: string}) {
         </div>}
       </> : <>
         <label htmlFor="utility-input">{inputLabel}</label>
-        <div className={styles.toolbar}>
-          <button type="button" className={button} onClick={() => void paste()}>Paste</button>
-          <label className={button}>Upload .txt
+        <div className={`${styles.toolbar} ${ui.toolbar}`}>
+          <button type="button" className={button} onClick={() => void paste()}><ClipboardPaste size={16} aria-hidden="true"/>Paste</button>
+          <label className={button}><FileUp size={16} aria-hidden="true"/>Upload .txt
             <input type="file" accept=".txt,text/plain" aria-label="Upload text"
               onChange={event => {void upload(event.target.files?.[0]); event.target.value = "";}} />
           </label>
-          <button type="button" className={button} onClick={() => edit(samples[id])}>Sample text</button>
-          <button type="button" className={button} onClick={() => edit("")}>Clear</button>
+          <button type="button" className={button} onClick={() => edit(samples[id])}><FileText size={16} aria-hidden="true"/>Sample text</button>
+          <button type="button" className={button} onClick={() => edit("")}><Eraser size={16} aria-hidden="true"/>Clear</button>
         </div>
         <textarea id="utility-input" value={input} onChange={event => edit(event.target.value)} spellCheck={false} />
       </>}
     </section>
-    <section className={`${styles.result} ${styles.editableResult}`} aria-label="Results">
+    <ToolWorkspaceTarget/>
+    <section className={`${styles.result} ${styles.editableResult} ${ui.codec}`} aria-label="Results">
       <h2>Result</h2>
       {result?.rows ? <>
-        <div className={extra.tableWrap} tabIndex={0} aria-label="Query parameters">
-          <table className={styles.frequency}>
+        <div className={extra.tableWrap}>
+          <table className={ui.dataTable} aria-label="Query parameters">
             <thead><tr><th scope="col">Parameter</th><th scope="col">Value</th></tr></thead>
             <tbody>{result.rows.slice(0, 200).map(([name, value], index) =>
               <tr key={index}><td>{name}</td><td>{value}</td></tr>)}</tbody>
@@ -223,16 +226,16 @@ export default function CodecWorkspace({id, tip}: {id: CodecId; tip: string}) {
         </div>
         {result.rows.length > 200 && <p>Showing 200 rows. Copy or download the complete JSON result.</p>}
       </> : result?.bytes ? <>
-        <p>Decoded file ready to download.</p>
+        <div className={ui.resultHeader}><p>Decoded file ready to download.</p></div>
         {previewImages && result.mime && <RasterPreview bytes={result.bytes} mime={result.mime} />}
       </> : <textarea aria-label="Output" readOnly value={output.slice(0, PREVIEW_LIMIT)} />}
       {!result?.rows && output.length > PREVIEW_LIMIT && <p>Preview limited to 24,000 characters. Copy or download the full result.</p>}
       {result && <>
         <Statistics entries={result.stats} />
-        <div className={styles.toolbar}>
-          {result.text !== undefined && <button type="button" className={button} onClick={() => void copy()}>Copy</button>}
+        <div className={`${styles.toolbar} ${ui.toolbar}`}>
+          {result.text !== undefined && <button type="button" className={button} onClick={() => void copy()}><Copy size={16} aria-hidden="true"/>Copy</button>}
           <button type="button" className={button} onClick={download}>
-            {result.bytes ? "Download file" : result.rows ? "Download .json" : "Download .txt"}
+            <Download size={16} aria-hidden="true"/>{result.bytes ? "Download file" : result.rows ? "Download .json" : "Download .txt"}
           </button>
           {result.text !== undefined && !result.rows && <button type="button" className={button} onClick={() => {
             if (output.length > limit || new Blob([output]).size > limit) {

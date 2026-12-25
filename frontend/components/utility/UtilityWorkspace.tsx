@@ -12,16 +12,18 @@ export function UtilitySettingsHeading({ children }: { children: ReactNode }) {
   return <h2 className={styles.settingsHeading}><Settings2 size={18} aria-hidden="true" />{children}</h2>;
 }
 
-export function UtilityWorkspace({ tip, settings, children, result, className }: {
+export function UtilityWorkspace({ tip, settings, children, result, className, importSources = false, customActionTarget = false }: {
   tip: string;
   settings: ReactNode;
   children: ReactNode;
   result?: ReactNode;
   className?: string;
+  importSources?: boolean;
+  customActionTarget?: boolean;
 }) {
   return <>
   <div className={`${styles.workspace} zw-flow${className ? ` ${className}` : ""}`}>
-    <section className={`zd-tool-card ${styles.workCard} zw-primary`}>{children}<ToolWorkspaceTarget/></section>
+    <section className={`zd-tool-card ${styles.workCard} zw-primary`}>{children}{!customActionTarget && <ToolWorkspaceTarget/>}</section>
     <ToolSettingsSidebar className={`zd-tool-card ${styles.settings}`} title="Tool Settings">
       {settings}
     </ToolSettingsSidebar>
@@ -29,7 +31,9 @@ export function UtilityWorkspace({ tip, settings, children, result, className }:
   </div>
   <ToolWorkspaceInformation>
     <ToolInfoBlock title="How it works" items={[tip]} variant="notes" />
-    <ToolInfoBlock title="Privacy & Security" items={["Processing runs in your browser. Your input and results stay on this device."]} variant="privacy" />
+    <ToolInfoBlock title="Privacy & Security" items={[importSources
+      ? "Processing runs in your browser. Importing from Google Drive or a URL requires a network connection."
+      : "Processing runs in your browser. Your input and results stay on this device."]} variant="privacy" />
   </ToolWorkspaceInformation>
   </>;
 }

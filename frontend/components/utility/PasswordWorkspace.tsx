@@ -2,18 +2,28 @@
 import { ToolWorkspaceAction } from "@/components/tool/ToolWorkspaceFrame";
 
 import { useRef, useState } from "react";
+import { BookText, Copy, KeyRound, RefreshCw, Sparkles } from "lucide-react";
 import { defaultPasswordOptions, generatePassphrases, generatePasswords } from "@/lib/utility/password";
-import { Modes, styles, Toggle, UtilitySettingsHeading, UtilityWorkspace } from "./UtilityWorkspace";
-import extra from "./utility.module.css";
+import { styles, UtilitySettingsHeading, UtilityWorkspace } from "./UtilityWorkspace";
+import ui from "./passwordWorkspace.module.css";
 
 const modeChoices = [
-  ["random", "Random Password", "Combine your selected character types."],
-  ["phrase", "Passphrase", "Join randomly selected words."],
+  ["random", "Random Password", "Custom character mix"],
+  ["phrase", "Passphrase", "Random word combinations"],
 ] as const;
 const characterLabels = {
   uppercase: "Include uppercase", lowercase: "Include lowercase",
   numbers: "Include numbers", symbols: "Include symbols",
 };
+
+function PasswordToggle({label, hint, checked, onChange}: {
+  label: string; hint?: string; checked: boolean; onChange: (value: boolean) => void;
+}) {
+  return <label className={ui.toggle}>
+    <span><strong>{label}</strong>{hint && <small>{hint}</small>}</span>
+    <input type="checkbox" role="switch" checked={checked} onChange={event => onChange(event.target.checked)} />
+  </label>;
+}
 
 export default function PasswordWorkspace({tip}: {tip: string}) {
   const [mode, setMode] = useState<"random" | "phrase">("random");
@@ -55,8 +65,18 @@ export default function PasswordWorkspace({tip}: {tip: string}) {
   };
   const bits = result?.bits ?? 0;
   const strength = bits < 40 ? "Low" : bits < 60 ? "Moderate" : bits < 90 ? "High" : "Very high";
-  return <UtilityWorkspace tip={tip} settings={<>
-    <Modes value={mode} choices={modeChoices} onChange={value => change(() => setMode(value))} />
+  return <UtilityWorkspace tip={tip} settings={<div className={ui.settings}>
+    <fieldset className={ui.modes}>
+      <legend>Mode</legend>
+      {modeChoices.map(([id, title, description]) => {
+        const Icon = id === "random" ? KeyRound : BookText;
+        return <label className={ui.modeCard} key={id}>
+          <input name="password-mode" type="radio" checked={mode === id} onChange={() => change(() => setMode(id))} />
+          <Icon size={19} aria-hidden="true" />
+          <strong>{title}</strong><small>{description}</small>
+        </label>;
+      })}
+    </fieldset>
     <UtilitySettingsHeading>Password Options</UtilitySettingsHeading>
     {phrase ? <>
       <label className={styles.field}>Word count
@@ -67,13 +87,13 @@ export default function PasswordWorkspace({tip}: {tip: string}) {
           <option value="-">Hyphen</option><option value=" ">Space</option><option value=".">Period</option><option value="_">Underscore</option>
         </select>
       </label>
-      <Toggle label="Capitalize each word" checked={capitalize} onChange={value => change(() => setCapitalize(value))} />
+      <PasswordToggle label="Capitalize each word" checked={capitalize} onChange={value => change(() => setCapitalize(value))} />
       <p className={styles.inputStats}>Word list by Joseph Bonneau and the Electronic Frontier Foundation, CC BY 3.0 US.</p>
     </> : <>
       {(Object.keys(characterLabels) as (keyof typeof characterLabels)[]).map(key =>
-        <Toggle key={key} label={characterLabels[key]} checked={options.enabled[key]}
+        <PasswordToggle key={key} label={characterLabels[key]} checked={options.enabled[key]}
           onChange={value => change(() => setOptions(current => ({...current, enabled:{...current.enabled, [key]:value}})))} />)}
-      <Toggle label="Exclude ambiguous characters (0, O, l, 1)" checked={options.excludeAmbiguous}
+      <PasswordToggle label="Exclude ambiguous characters" hint="0, O, l, 1" checked={options.excludeAmbiguous}
         onChange={value => change(() => setOptions(current => ({...current, excludeAmbiguous:value})))} />
     </>}
     <label className={styles.field}>Number to generate
@@ -82,17 +102,18 @@ export default function PasswordWorkspace({tip}: {tip: string}) {
         {[1, 2, 3, 5, 10].map(count => <option key={count} value={count}>{count}</option>)}
       </select>
     </label>
-    <ToolWorkspaceAction>    <div className={styles.toolbar}><button className={`btn-cyan ${styles.primary}`} type="button" onClick={() => void generate()}>Generate</button></div></ToolWorkspaceAction>
+    <ToolWorkspaceAction><div className={ui.generate}><button className="btn-cyan" type="button" onClick={() => void generate()}><Sparkles size={17} aria-hidden="true" />Generate</button></div></ToolWorkspaceAction>
     {error && <p role="alert" className={styles.error}>{error}</p>}
-  </>} className={extra.utilityWorkspace}>
+  </div>} className={ui.workspace}>
+  <div className={ui.output}>
     <h2>{phrase ? "Your passphrase" : "Your password"}</h2>
     {result ? <>
-      <div className={extra.passwordValue}>{result.values[0]}</div>
-      <meter className={extra.meter} min={0} max={100} value={Math.min(100, bits)} aria-label="Estimated password entropy" />
+      <div className={ui.passwordValue}>{result.values[0]}</div>
+      <meter className={ui.meter} min={0} max={100} value={Math.min(100, bits)} aria-label="Estimated password entropy" />
       <p>{strength} strength · {Math.floor(bits)} bits of estimated entropy per result</p>
     </> : <p>Choose your options and select Generate.</p>}
-    {!phrase && <div className={extra.length}>
-      <label className={styles.field}>Password length
+    {!phrase && <div className={ui.length}>
+      <label className={ui.lengthLabel}><span>Password length</span>
         <input type="number" min={8} max={128} value={options.length || ""}
           onChange={e => change(() => setOptions({...options, length:Number(e.target.value)}))} />
       </label>
@@ -100,16 +121,17 @@ export default function PasswordWorkspace({tip}: {tip: string}) {
         value={Math.max(8, Math.min(128, options.length))}
         onChange={e => change(() => setOptions({...options, length:Number(e.target.value)}))} />
     </div>}
-    {result && <div className={styles.toolbar}>
-      <button className="btn-ghost" type="button" onClick={() => void copy(result.values[0])}>Copy</button>
-      <button className="btn-ghost" type="button" onClick={() => void generate()}>Regenerate</button>
+    {result && <div className={ui.actions}>
+      <button className="btn-ghost" type="button" onClick={() => void copy(result.values[0])}><Copy size={16} aria-hidden="true" />Copy</button>
+      <button className="btn-ghost" type="button" onClick={() => void generate()}><RefreshCw size={16} aria-hidden="true" />Regenerate</button>
     </div>}
     {result && result.values.length > 1 && <section>
       <h3>More results</h3>
-      <ol className={extra.passwordList}>{result.values.slice(1).map((value, index) => <li key={index}>{value}
-        <button className="btn-ghost" type="button" onClick={() => void copy(value)}>Copy result {index + 2}</button>
+      <ol className={ui.passwordList}>{result.values.slice(1).map((value, index) => <li key={index}><span>{value}</span>
+        <button className="btn-ghost" type="button" onClick={() => void copy(value)}><Copy size={15} aria-hidden="true" />Copy result {index + 2}</button>
       </li>)}</ol>
     </section>}
     <p className={styles.status} role="status">{notice}</p>
+  </div>
   </UtilityWorkspace>;
 }

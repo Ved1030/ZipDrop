@@ -1,0 +1,82 @@
+.workspace { min-width:0; }
+.workspace > :global(.zd-tool-card) { box-sizing:border-box; width:100%; min-width:0; }
+.workspace > :global(.zw-primary) { padding:clamp(20px,2vw,24px); }
+.settings { display:grid; gap:12px; min-width:0; container-type:inline-size; }
+.settings h2 { margin:0; font-size:17px; line-height:1.35; }
+.settings h2 svg { color:var(--primary-teal); flex:none; }
+.settings fieldset { gap:8px; margin:0; }
+.settings fieldset legend { font-size:16px; margin-bottom:8px; }
+.settings fieldset label { align-items:flex-start; min-height:76px; padding:10px 8px; gap:6px; overflow-wrap:normal; }
+.settings fieldset label input { margin:2px 0 0; }
+.settings fieldset label span { min-width:0; }
+.settings fieldset label strong { font-size:14px; }
+.settings fieldset label small { font-size:12px; line-height:1.4; margin-top:3px; }
+.settings label[role], .settings label:has(input[role="switch"]) { min-width:0; min-height:42px; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-card); margin:0; font-size:14px; line-height:1.4; }
+.settings label:has(input[role="switch"]:checked) { border-color:rgba(var(--brand-rgb),.45); background:var(--teal-light); }
+.settings input[role="switch"] { flex:none; width:36px; height:20px; }
+.settings input[role="switch"]:checked::before { margin-left:16px; }
+.settings select { box-sizing:border-box; width:100%; min-width:0; min-height:42px; padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-card); color:var(--text-primary); font:inherit; }
+.settings label:has(select) { display:grid; gap:6px; font-size:14px; font-weight:600; }
+.settings details { margin:0; padding:10px; border:1px solid var(--border); border-radius:9px; }
+.settings summary { display:flex; align-items:center; justify-content:space-between; font-size:14px; font-weight:600; list-style:none; }
+.settings summary::-webkit-details-marker { display:none; }
+.settings summary::after { content:""; width:8px; height:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); margin:0 4px 4px; }
+.settings details[open] summary::after { transform:rotate(225deg); margin-top:5px; }
+.settings details[open] summary { margin-bottom:10px; }
+.settings p { margin:0; font-size:13px; color:var(--text-secondary); }
+.settings [role="alert"] { color:var(--danger); }
+.settings :is(input,select,summary):focus-visible, .toolbar :is(button,label):focus-within { outline:2px solid var(--primary-teal); outline-offset:2px; }
+.generate { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:16px auto 0; width:100%; }
+.generate button:first-child { width:min(100%,340px); min-height:44px; justify-content:center; border-radius:9px; }
+.generate button:disabled { opacity:.55; cursor:not-allowed; }
+.generate :global(.lucide-loader-circle) { animation:utility-spin 1s linear infinite; }
+@keyframes utility-spin { to { transform:rotate(360deg); } }
+:global(.zw-action-target) .generate { margin-top:0; }
+.toolbar { gap:8px; margin:10px 0; }
+.toolbar :is(button,label) { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:8px 11px; border-radius:8px; font-size:14px; font-weight:550; }
+.toolbar svg { flex:none; }
+.codec { min-width:0; }
+.codec textarea { box-sizing:border-box; width:100%; min-width:0; height:160px; min-height:140px; padding:12px; line-height:1.5; resize:vertical; border-radius:9px; }
+.codec textarea[readonly] { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:14px; }
+.codec label { font-size:15px; }
+.codec .toolbar label { font-size:14px; }
+.upload { min-width:0; container-type:inline-size; }
+.upload :global(.universal-upload) { display:grid; gap:12px; }
+.upload :global(.upload-sources) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.upload :global(.upload-sources) > button { display:flex; align-items:center; justify-content:center; gap:5px; min-height:42px; min-width:0; padding:6px 4px; font-size:13px; white-space:nowrap; }
+.upload :global(.universal-drop) { min-height:180px; margin:0; padding:14px; gap:8px; text-align:center; }
+.dropIcon { display:grid; place-items:center; width:44px; height:44px; border-radius:10px; background:var(--bg-card); color:var(--primary-teal); }
+.browse { display:inline-flex; justify-content:center; align-items:center; min-width:132px; min-height:44px; padding:8px 16px; border-radius:9px; font-size:14px; }
+.fileRow { min-width:0; }
+.fileRow > span { min-width:0; overflow-wrap:anywhere; }
+.fileResult { min-width:0; container-type:inline-size; }
+.resultHeader { padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--border); }
+.resultHeader h2 { font-size:19px; margin:0 0 4px; }
+.resultHeader p { color:var(--text-secondary); margin:0; overflow-wrap:anywhere; }
+.dataTable { width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; }
+.dataTable :is(th,td) { padding:10px 12px; vertical-align:top; text-align:left; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.dataTable th { width:34%; font-weight:600; }
+.dataTable td { font-size:14px; }
+.dataTable tr[data-sensitive="true"] { background:var(--teal-light); }
+.technical { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+.fieldGroup { margin:12px 0; }
+.fieldGroup h3 { margin:0 0 6px; font-size:15px; font-weight:650; }
+:global(.zw-page-host):has(.workspace) :global(.zw-information) { border-top:1px solid var(--border); padding-top:16px; }
+:global(.zw-page-host):has(.workspace) :global(.zd-tool-info-heading h3) { font-size:16px; }
+@media(min-width:768px) {
+  :global(.zw-page-layout):has(:global(.zw-settings)[data-collapsed="false"] .settings) { --zw-settings-width:clamp(280px,25vw,360px); }
+  :global(.zw-page-settings):has(.settings) { padding:18px; }
+}
+@container (max-width:250px) {
+  .settings fieldset { grid-template-columns:minmax(0,1fr); }
+  .settings fieldset label { min-height:0; }
+}
+@container (max-width:360px) {
+  .upload :global(.upload-sources) > button { flex-direction:column; gap:3px; min-height:48px; font-size:12px; }
+}
+@media(max-width:767px) {
+  .workspace > :global(.zw-primary) { padding:16px; }
+  .generate button:first-child { width:100%; }
+  .dataTable :is(th,td) { padding:9px 6px; }
+}
+@media(prefers-reduced-motion:reduce) { .generate :global(.lucide-loader-circle) { animation:none; } }

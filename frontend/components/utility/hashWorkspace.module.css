@@ -1,0 +1,63 @@
+.workspace { min-width:0; }
+.workspace > :global(.zw-primary) { box-sizing:border-box; padding:clamp(16px,2vw,24px); }
+:global(.zw-frame) .workspace > :global(.zw-primary),
+:global(.zw-frame) .workspace > section:not(:global(.zw-primary)) { width:100%; max-width:900px; margin-inline:auto; }
+.settings { display:grid; gap:12px; min-width:0; }
+.settings > h2 { margin:0; font-size:17px; line-height:1.35; }
+.settings > h2 svg { color:var(--primary-teal); flex:none; }
+.options { display:grid; gap:9px; min-width:0; }
+.option { display:flex; align-items:center; justify-content:space-between; gap:10px; box-sizing:border-box; min-height:42px; padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-card); cursor:pointer; }
+.option > span { display:flex; align-items:center; gap:8px; min-width:0; color:var(--primary-teal); }
+.option strong { color:var(--text-primary); font-size:.875rem; font-weight:650; }
+.option:has(input:checked) { border-color:var(--primary-teal); background:var(--teal-light); }
+.option input { appearance:none; display:grid; align-items:center; flex:none; box-sizing:border-box; width:36px; height:20px; margin:0; border:1px solid var(--text-muted); border-radius:999px; background:var(--border); cursor:pointer; }
+.option input::before { content:""; width:14px; height:14px; margin-left:2px; border-radius:50%; background:white; box-shadow:0 1px 2px #0002; transition:transform .15s ease; }
+.option input:checked { background:var(--primary-teal); border-color:var(--primary-teal); }
+.option input:checked::before { transform:translateX(16px); }
+.settings :is(input,select):focus-visible, .result :is(input,button):focus-visible { outline:2px solid var(--primary-teal); outline-offset:2px; }
+.format { display:grid; gap:7px; margin:2px 0 0; font-size:.875rem; font-weight:650; }
+.format select { width:100%; min-width:0; min-height:42px; box-sizing:border-box; padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-card); color:var(--text-primary); font:inherit; font-weight:500; }
+.upload { container-type:inline-size; min-width:0; }
+.upload :global(.universal-upload) { display:grid; gap:14px; min-width:0; }
+.workspace .upload :global(.upload-sources) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.workspace .upload :global(.upload-sources) > button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:42px; padding:7px 5px; white-space:nowrap; }
+.upload :global(.universal-drop) { box-sizing:border-box; min-height:190px; margin:0; gap:6px; padding:12px; text-align:center; }
+.dropIcon { display:inline-flex; align-items:center; justify-content:center; gap:7px; width:66px; height:40px; border:1px solid var(--border); border-radius:10px; color:var(--primary-teal); background:var(--bg-card); }
+.upload :global(.universal-drop) small { color:var(--text-secondary); font-size:.78rem; font-weight:500; }
+.browse { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:130px; min-height:36px; padding:7px 16px; margin-top:4px; border-radius:8px; font-size:.875rem; line-height:1.2; }
+.generate { display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:8px; width:100%; margin:14px auto 0; }
+.generate button { min-height:42px; border-radius:9px; }
+.generate button:first-child { width:min(100%,240px); }
+.generate button:disabled { opacity:.55; cursor:not-allowed; }
+.result { container-type:inline-size; min-width:0; }
+.resultHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+.resultHeader h2 { margin:0 0 4px; font-size:1.1rem; }
+.resultHeader p { margin:0; color:var(--text-secondary); font-size:.85rem; overflow-wrap:anywhere; }
+.resultCount { flex:none; padding:5px 9px; border-radius:8px; color:var(--primary-teal); background:var(--teal-light); font-size:.8rem; font-weight:650; }
+.results { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin:14px 0; }
+.resultCard { display:grid; gap:8px; min-width:0; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-card); }
+.resultLabel { display:flex; align-items:center; gap:7px; min-width:0; color:var(--primary-teal); }
+.resultLabel strong { color:var(--text-primary); font-size:.9rem; }
+.copy { margin-left:auto; min-height:30px; padding:5px 10px; border:1px solid var(--border); border-radius:7px; background:var(--bg-card); color:var(--text-primary); font:inherit; font-size:.78rem; cursor:pointer; }
+.copy:hover { border-color:var(--primary-teal); background:var(--teal-light); }
+.digest { display:block; min-width:0; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.83rem; line-height:1.55; overflow-wrap:anywhere; }
+.compare { margin-top:14px; }
+.compare input { min-height:42px; }
+.comparisonStatus { padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:.875rem; }
+.comparisonStatus[data-match="true"] { color:var(--primary-teal); background:var(--teal-light); }
+.comparisonStatus[data-match="false"] { color:var(--danger); }
+:global(.zw-page-host):has(.workspace) :global(.zw-information) { border-top:1px solid var(--border); padding-top:16px; }
+:global(.zw-page-host):has(.workspace) :global(.zd-tool-info-heading h3) { font-size:1rem; }
+@container (min-width:600px) { .results { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (max-width:360px) {
+  .workspace .upload :global(.upload-sources) > button { flex-direction:column; gap:3px; min-height:48px; font-size:.72rem; padding:4px 2px; }
+}
+@media(min-width:768px) {
+  :global(.zw-page-layout):has(:global(.zw-settings)[data-collapsed="false"] .settings) { --zw-settings-width:clamp(280px,25vw,360px); }
+  :global(.zw-page-settings):has(.settings) { padding:18px; }
+}
+@media(max-width:767px) {
+  .workspace > :global(.zw-primary) { padding:16px; }
+  .resultHeader { align-items:flex-start; flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:reduce) { .option input::before { transition:none; } }

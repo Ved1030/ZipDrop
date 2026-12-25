@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, BarChart3, ClipboardPaste, Clock3, Copy, Download, Eraser, FileText, FlaskConical, Hash, MessageSquare, Settings2, Type, Upload } from "lucide-react";
+import { ArrowLeftRight, BarChart3, ClipboardPaste, Clock3, Copy, Download, Eraser, FileText, FlaskConical, Hash, MessageSquare, Type, Upload } from "lucide-react";
 import type { TextTool } from "../../config/textTools";
 import { limits, PREVIEW_LIMIT, REGEX_TIMEOUT_MS } from "../../lib/text/limits";
 import { defaults, type DiffRow, type Options, type Result } from "../../lib/text/types";
@@ -287,7 +287,7 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
     {outputTools}
   </>;
   return <>
-  <div className={`${styles.workspace} ${styles.textWorkspace} zw-flow`}>
+  <div className={`${styles.workspace} zw-flow`}>
     <section className={`zd-tool-card ${styles.workCard} zw-primary`}>
       <div className={compare ? styles.compareInputs : styles.single}>{input(0,compare ? "Original" : "Input Text")}{compare && input(1,"Changed")}</div>
       {compare && <div className={styles.toolbar}>
@@ -295,7 +295,6 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
         <button type="button" className={button} onClick={()=>{edit("",0);edit("",1);}}><Eraser size={15} aria-hidden="true" />Clear both</button>
       </div>}
       <ToolWorkspaceTarget/>
-      {!counting && <section className={`${styles.result}${!compare ? ` ${styles.editableResult}` : ""}`} aria-label="Results">{resultContent}</section>}
     </section>
     <ToolSettingsSidebar className={`zd-tool-card ${styles.settings}`} title="Text Options">
       {mode && <fieldset className={styles.modeGroup}>
@@ -308,7 +307,6 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
       </fieldset>}
       {visibleModes && fields[tool.id].filter(([key])=>key === mode?.key).map(([key,label,values])=>
         setting([key, tool.id === "case-converter" ? "More cases" : label, values]))}
-      <h2 className={styles.settingsHeading}><Settings2 size={18} aria-hidden="true" />{search ? "Find and replace" : "Options"}</h2>
       {tool.id==="character-counter" && <label className={styles.field}>Limit preset
         <select value={[280,160,60].includes(options.limit) ? String(options.limit) : ""}
           onChange={(event)=>update("limit",Number(event.target.value))}>
@@ -360,11 +358,13 @@ export default function TextWorkspace({ tool }: { tool: TextTool }) {
       <p className={styles.status} aria-live="polite">{busy ? "Processing…" : notice}</p>
       {error && <p role="alert" className={styles.error}>{error}</p>}
     </ToolSettingsSidebar>
+    <section className={`zd-tool-card ${styles.result} ${styles.fullResult}`} aria-label={counting ? "Live statistics" : "Results"}>{resultContent}</section>
   </div>
-  {counting && <section className={`zd-tool-card ${styles.countResults}`} aria-label="Live statistics">{resultContent}</section>}
   <ToolWorkspaceInformation>
+    <div className={styles.infoGroup}>
     <ToolInfoBlock title="How it works" items={[tool.tip]} variant="notes" />
     <ToolInfoBlock title="Privacy & Security" items={["Text is processed locally in your browser.", "Your text is never uploaded to ZipDrop servers.", "No server-side text storage is required."]} variant="privacy" />
+    </div>
   </ToolWorkspaceInformation>
   </>;
 }
@@ -375,7 +375,7 @@ function DiffLine({row,side,granularity,current}: {row:DiffRow;side:boolean;gran
     ? edits.filter((edit)=>edit.kind!==(pane==="before"?"add":"remove")).map((edit,i)=>edit.kind==="same"
       ? <span key={i}>{edit.value}</span> : <mark key={i}>{edit.value}</mark>)
     : row[pane];
-  return <div className={`${styles.diff} ${side ? styles.side : ""} ${current ? styles.current : ""}`}>
+  return <div data-row-kind={row.kind} className={`${styles.diff} ${side ? styles.side : ""} ${current ? styles.current : ""}`}>
     {(side || row.kind!=="add") && <pre data-change={row.kind==="same"?"same":"remove"}>{row.before!==undefined
       ? <><span aria-hidden="true">{row.kind==="same" ? "  " : "− "}</span>{content("before")}</> : null}</pre>}
     {(side || row.kind!=="same") && (side || row.kind!=="remove") &&

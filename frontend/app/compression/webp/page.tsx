@@ -18,8 +18,8 @@ import { type CompressionResult, compressWebp } from "../../../utils/api";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
-const TOOL_NAME = "Compress WEBP";
-const TOOL_DESCRIPTION = "Compress a static WebP with adjustable lossy quality or lossless optimization, keeping animation limitations explicit.";
+const TOOL_NAME = "Compress WebP Images Online";
+const TOOL_DESCRIPTION = "Reduce the file size of a WebP image with adjustable quality or lossless encoding. Start by uploading a WebP, then choose a compression mode and download the result.";
 const CATEGORY = "COMPRESSION TOOLS";
 const ACCEPT = ".webp";
 const FILE_TYPE_LABEL = "WEBP image";

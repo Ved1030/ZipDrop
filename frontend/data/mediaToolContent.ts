@@ -212,10 +212,10 @@ export const MEDIA_TOOL_CONTENT: Record<string, MediaToolContent> = {
     "categoryPath": "/compression"
   },
   "/compression/webp": {
-    "h1": "Compress WEBP",
-    "title": "Compress WebP Online – Lossy and Lossless | ZipDrop",
-    "meta": "Reduce static WebP images using lossy quality controls or lossless optimization. Animated inputs are not preserved; review the still-image output.",
-    "intro": "Compress a static WebP with adjustable lossy quality or lossless optimization, keeping animation limitations explicit.",
+    "h1": "Compress WebP Images Online",
+    "title": "Compress WebP Images Online – Free",
+    "meta": "Compress WebP images online and reduce file size with adjustable quality. Free to use, no account needed. Upload, compress and download.",
+    "intro": "Reduce the file size of a WebP image with adjustable quality or lossless encoding. Start by uploading a WebP, then choose a compression mode and download the result.",
     "steps": [
       "Upload one WebP within the 50 MB limit, preferably a static image.",
       "Choose Lossy or Lossless; set a quality preset or custom lossy quality.",
@@ -316,10 +316,10 @@ export const MEDIA_TOOL_CONTENT: Record<string, MediaToolContent> = {
     "categoryPath": "/compression"
   },
   "/compression/extract-zip": {
-    "h1": "Extract ZIP",
-    "title": "Extract ZIP Files Online in Your Browser | ZipDrop",
-    "meta": "Inspect ZIP contents and download a selected file or a ZIP of chosen entries. Browser extraction has entry, expanded-size and compression-method limits.",
-    "intro": "Inspect the contents of a supported ZIP and choose which files to download without uploading the archive for extraction.",
+    "h1": "Unzip Files Online",
+    "title": "Unzip Files Online – Free ZIP Extractor",
+    "meta": "Extract ZIP files online without installing software. Upload a ZIP archive and download the files inside it. Free, with no account needed.",
+    "intro": "Open a ZIP archive in your browser and choose the files to extract. Start by selecting your archive, then download one file directly or selected files together as a ZIP.",
     "steps": [
       "Choose a ZIP archive and wait for its contents to be inspected.",
       "Select individual files or use Select All and Clear.",

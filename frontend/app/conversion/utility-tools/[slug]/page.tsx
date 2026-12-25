@@ -50,6 +50,7 @@ export async function generateMetadata({params}: Props) {
 export default async function UtilityToolPage({params}: Props) {
   const { slug } = await params;
   const {id,title,description,tip} = getUtility(slug);
+  const content = id === "file-hash" ? getTextUtilityContent("/utility-tools/file-hash") : undefined;
   const Icon = getRegisteredTool(id)?.icon ?? Wrench;
   const relatedLinks = utilityRecommendations[id].slice(0, 2).flatMap(relatedId => {
     const related = getRegisteredTool(relatedId);
@@ -57,7 +58,7 @@ export default async function UtilityToolPage({params}: Props) {
   });
   return <><Navbar /><main className="zd-tool-shell"><div className="zd-tool-container">
     <ToolWorkspaceFrame><UnifiedToolHeader backHref={utilityRoot} backLabel="Utility Tools" icon={<Icon size={22} />}
-      title={title} description={description} relatedLinks={[...relatedLinks, {href:utilityRoot,label:"All utility tools"}]} />
+      title={content?.h1 ?? title} description={content?.intro ?? description} relatedLinks={[...relatedLinks, {href:utilityRoot,label:"All utility tools"}]} />
     {id === "password-generator" ? <PasswordWorkspace tip={tip} />
       : id === "qr-generator" ? <QrWorkspace title={title} description={description} />
       : id === "file-hash" || id === "file-type-detector" || id === "metadata-viewer"

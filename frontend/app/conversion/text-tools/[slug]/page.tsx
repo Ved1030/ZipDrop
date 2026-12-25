@@ -51,10 +51,11 @@ export default async function TextToolPage({params}:Props) {
   const tool = textTools.find((entry)=>entry.slug===slug);
   if (!tool) notFound();
   const related = textTools.filter((entry)=>tool.recommendedTools.slice(0,3).some((id)=>id===entry.id));
+  const content = slug === "sorter" || slug === "formatter" ? getTextUtilityContent(tool.href) : undefined;
   const Icon = tool.category==="Text Analysis" ? Hash : tool.category==="Text Formatting" ? Type : Search;
   return <><Navbar/><main className="zd-tool-shell"><div className="zd-tool-container">
-    <ToolWorkspaceFrame><UnifiedToolHeader backHref={textRoot} backLabel="Text Tools" icon={<Icon size={22}/>} title={tool.title}
-      description={tool.description} relatedLinks={[...related.slice(0,2).map((item)=>({href:item.href,label:item.title})),
+    <ToolWorkspaceFrame><UnifiedToolHeader backHref={textRoot} backLabel="Text Tools" icon={<Icon size={22}/>} title={content?.h1 ?? tool.title}
+      description={content?.intro ?? tool.description} relatedLinks={[...related.slice(0,2).map((item)=>({href:item.href,label:item.title})),
         {href:textRoot,label:"All text tools"}]}/>
     <TextWorkspace key={tool.id} tool={tool} /></ToolWorkspaceFrame>
     <RecommendedTools toolId={tool.id}/>

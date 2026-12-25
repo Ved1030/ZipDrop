@@ -281,8 +281,8 @@ export const CONVERSION_WORKSPACE_COPY: Record<string, { h1: string; intro: stri
     ]
   },
   "jpg-to-pdf": {
-    "h1": "JPG to PDF",
-    "intro": "Place a JPG or JPEG into a PDF with selectable paper size, orientation and margins.",
+    "h1": "JPG to PDF Converter",
+    "intro": "Convert one JPG or JPEG image into a PDF. Start by choosing your photo, then set the paper size, orientation and margins before converting.",
     "notes": [
       "Input: JPG, JPEG. Output: PDF.",
       "Choose A4, Letter, Legal, A3 or A5, portrait/landscape orientation and margin in points.",
@@ -337,8 +337,8 @@ export const CONVERSION_WORKSPACE_COPY: Record<string, { h1: string; intro: stri
     ]
   },
   "html-to-pdf": {
-    "h1": "HTML to PDF",
-    "intro": "Convert supported HTML content into PDF with page size, margins, scale and background controls.",
+    "h1": "HTML to PDF Converter Online",
+    "intro": "Convert an uploaded HTML or HTM file into a PDF. Start by choosing your file, then adjust the page settings and download the converted document.",
     "notes": [
       "Input: HTML, HTM. Output: PDF.",
       "Choose paper size, portrait/landscape, scale, margins in mm and whether to print backgrounds.",

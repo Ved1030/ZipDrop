@@ -230,7 +230,7 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
       return (
         <>
           <h2>Open the document</h2>
-          <p>Keep the original DOCX in its current folder, then open <Link className="zd-blog-link" href="/editor">Edit a Word Document</Link>. Choose the file from the editor&apos;s Open File action and wait for the page canvas to finish laying out the document. The editor does not ask for an account before you begin.</p>
+          <p>Keep the original DOCX in its current folder, then open <Link className="zd-blog-link" href="/word-editor">Edit a Word Document</Link>. Choose the file from the editor&apos;s Open File action and wait for the page canvas to finish laying out the document. The editor does not ask for an account before you begin.</p>
           <p>Start by checking the page count, headings and any tables that matter to the change. A quick visual comparison with the original helps you notice a missing image or a font substitution before you type. If the document is important, keep a downloaded source copy separate from the edited result.</p>
           <h2>Make focused edits</h2>
           <ol>
@@ -258,7 +258,7 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
       return (
         <>
           <h2>Choose the DOCX</h2>
-          <p>When Microsoft Word is not installed, open the ZipDrop <Link className="zd-blog-link" href="/editor">DOCX editor</Link> in a modern browser. Use Open File to choose the document, then wait for the page cards and thumbnails to appear. A larger screen is helpful for tables, but the editor can also be opened on a phone for a quick review.</p>
+          <p>When Microsoft Word is not installed, open the ZipDrop <Link className="zd-blog-link" href="/word-editor">DOCX editor</Link> in a modern browser. Use Open File to choose the document, then wait for the page cards and thumbnails to appear. A larger screen is helpful for tables, but the editor can also be opened on a phone for a quick review.</p>
           <p>Keep the source file beside you while it loads. Compare the title, page count and first page with a preview from the sender so you know that the correct attachment is open. If the file is a template, avoid changing its original until you have decided which copy should become the working version.</p>
           <h2>Check the imported layout</h2>
           <ol>
@@ -352,7 +352,7 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
         return (
           <>
             <h2>{article.sections[0]}</h2>
-            <p>{article.intro} Open <Link className="zd-blog-link" href={toolHref}>{category === "File Sharing" ? "ZipDrop sharing" : `ZipDrop ${category.toLowerCase()}`}</Link> and follow the controls shown for the current task.</p>
+            <p>{article.intro} Open <Link className="zd-blog-link" href={toolHref}>{slug === "online-clipboard-alternatives" ? "ZipDrop text sharing" : category === "File Sharing" ? "ZipDrop sharing" : `ZipDrop ${category.toLowerCase()}`}</Link> and follow the controls shown for the current task.{slug === "best-file-sharing-website" && <> Visit the <Link className="zd-blog-link" href="/">ZipDrop homepage</Link> to explore the available tools.</>}{slug === "online-clipboard-alternatives" && <> Choose Share Text in the sharing card to enter your message.</>}</p>
             <h2>{article.sections[1]}</h2>
             <ol>
               <li>Keep the source file or text available and choose the matching ZipDrop workflow.</li>

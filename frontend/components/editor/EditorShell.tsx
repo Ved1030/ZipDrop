@@ -2,6 +2,9 @@
 
 import { useState, useCallback, useEffect, useRef,useMemo } from "react";
 import type { Editor } from "@tiptap/react";
+import type { Extensions } from "@tiptap/core";
+import type { ReactNode } from "react";
+import type { Doc } from "yjs";
 import { isShareCode } from "@/lib/sharePolicy";
 import type { DocumentLayout, PageInfo, PaginatedEditorHandle } from "@/lib/editor/paginated-types";
 import EditorHeader from "./EditorHeader";
@@ -28,8 +31,15 @@ import type { NativeImport } from "@/lib/editor/docx/types";
 import {readSession, saveSessionDraft} from '@/lib/editing-sessions';
 import { exportEditorDocx,legacyExportEnabled,safeDocumentName,saveExport,DOCX_MIME } from "@/lib/editor/docx/editor-export";
 import { modelText } from "@/lib/editor/docx/export";
+import CollaborationDialog from "@/components/collaboration/CollaborationDialog";
+import { collaborationEnabled } from "@/lib/collaboration/client";
 
 interface EditorShellProps {
+  collaboration?: {
+    doc: Doc; extensions: Extensions; status: string; locked: boolean;
+    controls: (editor: Editor | null, layout: DocumentLayout) => ReactNode;
+    openIndependent: (file?: File) => void;
+  };
   fileName: string;
   fileType: string;
   fileSize: string;
@@ -113,6 +123,7 @@ function readLayout(key: string): DocumentLayout {
 }
 
 export default function EditorShell({
+  collaboration,
   fileName,
   fileType,
   fileSize,
@@ -158,6 +169,7 @@ export default function EditorShell({
   const [infoDrawerOpen, setInfoDrawerOpen] = useState(false);
   const changeViewMode=useCallback((mode:'single'|'multiple'|'reading')=>{setViewMode(mode);setPagesDrawerOpen(false);setInfoDrawerOpen(false);},[]);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
+  const [collaborationOpen, setCollaborationOpen] = useState(false);
   const [imageMessage,setImageMessage]=useState("");
   const [exportMessage,setExportMessage]=useState("");
   const [recoveryOffer,setRecoveryOffer]=useState<RecoveryRecord|null>(null);
@@ -174,7 +186,7 @@ export default function EditorShell({
   const [stage01aPagination,setStage01aPagination]=useState(false);
   useEffect(()=>{setStage01aPagination(localStorage.getItem('zipdrop.pagination.stage01a')==='true');},[]);
   useEffect(()=>{setLegacyPagination(localStorage.getItem('zipdrop.pagination.rollback') === 'true');},[]);
-  const WordCanvas = legacyPagination ? LegacyTipTapDocumentCanvas : stage01aPagination ? Stage01ADocumentCanvas : TipTapDocumentCanvas;
+  const WordCanvas = collaboration ? TipTapDocumentCanvas : legacyPagination ? LegacyTipTapDocumentCanvas : stage01aPagination ? Stage01ADocumentCanvas : TipTapDocumentCanvas;
 
   const canvasHandleRef = useRef<PaginatedEditorHandle>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -187,6 +199,7 @@ export default function EditorShell({
   const sourceRef=useRef({fileName,fileType,documentIdentity,docxBuffer,initialContent});sourceRef.current={fileName,fileType,documentIdentity,docxBuffer,initialContent};
   const sourceHash=useRef<string|undefined>(undefined),revision=useRef(0),writer=useRef(crypto.randomUUID()),localEdits=useRef(false);
   const persist=useCallback(async(record:RecoveryRecord)=>{
+    if(collaboration)return false;
     if(!keyRef.current)return false;
     const current=editorRef.current;
     if(current&&!current.isDestroyed&&record.key===keyRef.current){const storage=(current.storage as unknown as {nativeImportAttributes?:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline']}}).nativeImportAttributes;record={...record,model:current.getJSON(),original:storage?.original,baseline:storage?.baseline};}
@@ -198,12 +211,12 @@ export default function EditorShell({
     if(saved){revision.current=record.timestamp;rememberActiveRecovery(record.key);pendingSaveRef.current=null;setIsSaving(false);setSaveError('');setLastSaved(new Date());}
     else{setSaveError('Local recovery could not be saved. Download a copy before leaving.');setIsSaving(true);}
     return saved;
-  },[editingSessionId]);
+  },[editingSessionId,collaboration]);
   const sourceDates=useMemo(()=>{const source=nativeImport?.parts['docProps/core.xml'];if(!source)return {};const xml=new DOMParser().parseFromString(source,'application/xml');const read=(key:string)=>{const raw=xml.getElementsByTagNameNS('*',key)[0]?.textContent,date=raw?new Date(raw):null;return date&&!Number.isNaN(date.getTime())?date:undefined;};return {created:read('created'),modified:read('modified')};},[nativeImport]);
   const createdAt=(sourceDates.created||openedAt.current).toLocaleString();
 
   const externalIdentity=hasFileUrl?documentIdentity:undefined;
-  useEffect(()=>{let active=true;if(detachedSource)return;recoveryHold.current=true;localEdits.current=false;
+  useEffect(()=>{let active=true;if(detachedSource||collaboration)return;recoveryHold.current=true;localEdits.current=false;
     const source=sourceRef.current;
     void (async()=>{const fingerprint=source.docxBuffer?await documentFingerprint(source.docxBuffer):source.initialContent?await documentFingerprint(source.initialContent):undefined;if(!active)return;
       sourceHash.current=fingerprint;revision.current=0;
@@ -211,10 +224,10 @@ export default function EditorShell({
       rememberActiveRecovery(key,true);setRecoveryKey(key);
     })().catch(()=>{if(active){setSaveError('Local recovery could not be initialized. Download a copy before leaving.');setIsSaving(false);}});
     return()=>{active=false;};
-  },[docxBuffer,initialContent,loadKey,hasFileUrl,externalIdentity,detachedSource]);
+  },[docxBuffer,initialContent,loadKey,hasFileUrl,externalIdentity,detachedSource,collaboration]);
 
   useEffect(() => {
-    if(!recoveryKey)return;
+    if(!recoveryKey||collaboration)return;
     let active = true;
     setRecoveryReady(false);
     recoveryHold.current=true;
@@ -229,7 +242,7 @@ export default function EditorShell({
       else{setRecoveryReady(true);setRecoveryOffer(null);if(pendingSaveRef.current){pendingSaveRef.current={...pendingSaveRef.current,key:recoveryKey};void persist(pendingSaveRef.current);}}
     }).catch(()=>{if(active){recoveryHold.current=false;setRecoveryReady(true);setSaveError('Local recovery is unavailable. Download a copy before leaving.');setIsSaving(false);}});
     return () => { active = false; };
-  }, [recoveryKey,persist,editingSessionId]);
+  }, [recoveryKey,persist,editingSessionId,collaboration]);
 
 
   const pageCount = pages.length;
@@ -241,6 +254,7 @@ export default function EditorShell({
     (html: string, nextLayout?: DocumentLayout) => {
       setContent(html);
       setLastOutputSize(null);
+      if(collaboration)return;
       setIsSaving(true);
       saveGeneration.current++;
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -251,7 +265,7 @@ export default function EditorShell({
         if(!recoveryHold.current||(editingSessionId&&recoveryReady))void persist(record);
       }, 1200);
     },
-    [fileName, fileType, recoveryKey, layout,editorInstance,persist,editingSessionId,recoveryReady]
+    [fileName, fileType, recoveryKey, layout,editorInstance,persist,editingSessionId,recoveryReady,collaboration]
   );
   useEffect(()=>{if(!editorInstance)return;const changed=({transaction}:{transaction:import('@tiptap/pm/state').Transaction})=>{if(transaction.docChanged&&transaction.getMeta('addToHistory')!==false)localEdits.current=true;};editorInstance.on('update',changed);return()=>{editorInstance.off('update',changed);};},[editorInstance]);
 
@@ -259,9 +273,22 @@ export default function EditorShell({
   layoutSaveRef.current=editorInstance&&recoveryReady?(next)=>handleContentChange(editorInstance.getHTML(),next):null;
   const handleLayoutChange = useCallback((next: DocumentLayout) => {
     setLayout(next);
+    if(collaboration){
+      collaboration.doc.getMap('meta').set('layoutData',next);
+      return;
+    }
     try { localStorage.setItem(`${recoveryKey}:layout`, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
     layoutSaveRef.current?.(next);
-  }, [recoveryKey]);
+  }, [recoveryKey,collaboration]);
+
+  const collaborationDoc=collaboration?.doc;
+  useEffect(()=>{
+    if(!collaborationDoc)return;
+    const meta=collaborationDoc.getMap('meta');
+    const apply=()=>{const next=meta.get('layoutData') as DocumentLayout|undefined;if(next)setLayout(next);};
+    apply();meta.observe(apply);return()=>meta.unobserve(apply);
+  },[collaborationDoc]);
+  useEffect(()=>{if(editorInstance&&collaboration)editorInstance.setEditable(!collaboration.locked,false);},[editorInstance,collaboration]);
 
   useEffect(()=>{
     const section=nativeImport?.sections[0];if(!section||detachedSource)return;
@@ -314,6 +341,7 @@ export default function EditorShell({
 
   const handleStartBlank = useCallback(async () => {
     if(editorInstance?.state.doc.textContent&&!await askConfirm('Start a new document? Download a copy first if you need the current document.'))return;
+    if(collaboration){collaboration.openIndependent();return;}
     if(pendingSaveRef.current&&!recoveryHold.current&&!await persist(pendingSaveRef.current))return;
     if(editingSessionId){window.location.assign('/editor?type=word');return;}
     const key=`${AUTOSAVE_PREFIX}draft-${crypto.randomUUID()}`;sourceHash.current=undefined;revision.current=0;setDetachedSource(true);setResumedType('docx');setRecoveryKey(key);rememberActiveRecovery(key,true);
@@ -326,7 +354,7 @@ export default function EditorShell({
     if(editorInstance){const storage=(editorInstance.storage as unknown as {nativeImportAttributes:{original:null;session:null;baseline:null}}).nativeImportAttributes;storage.original=null;storage.session=null;storage.baseline=null;editorInstance.view.dispatch(editorInstance.state.tr.setDocAttribute('layoutData',null).setDocAttribute('importMetadata',null));}
     canvasHandleRef.current?.setHTML("<p></p>");
     requestAnimationFrame(()=>canvasHandleRef.current?.focus("start"));
-  }, [editorInstance,persist,onRename,editingSessionId]);
+  }, [editorInstance,persist,onRename,editingSessionId,collaboration]);
 
   const restoreRecovery=useCallback(async()=>{
     const record=recoveryOffer;if(!record||!editorInstance)return;
@@ -365,9 +393,11 @@ const handleDownload = useCallback(async (format?: string) => {
     const html = canvasHandleRef.current?.getHTML() || content;
     const name = (saveAsNameRef.current || fileName).replace(/\.[^.]+$/, "") || "document";
     const fmt = format || resumedType || fileType || "docx";
+    if(collaboration&&!['docx','txt','html'].includes(fmt)&&
+      !await askConfirm('This export sends the document to the conversion service outside the collaboration session. Continue?'))return;
     const page = exportPageSize(layout);
 
-    if(editorInstance&&!legacyExportEnabled()){
+    if(editorInstance&&(!legacyExportEnabled()||collaboration)){
       try{
         const safeName=safeDocumentName(saveAsNameRef.current||fileName);
         if(fmt==="txt"){saveExport(new Blob([modelText(editorInstance.getJSON())],{type:"text/plain;charset=utf-8"}),safeName+".txt");return;}
@@ -475,7 +505,7 @@ const handleDownload = useCallback(async (format?: string) => {
       a.download = name + ".html";
       a.click();
     }
-  }, [fileName, fileType, content, layout,editorInstance,resumedType]);
+  }, [fileName, fileType, content, layout,editorInstance,resumedType,collaboration]);
 
   const handleRename = useCallback(async () => {
     const current = fileName.replace(/\.[^.]+$/, "");
@@ -503,12 +533,13 @@ const handleDownload = useCallback(async (format?: string) => {
 
   const handleShareEdited = useCallback(async () => {
     if (shareCode && !isShareCode(shareCode)) return;
+    if(collaboration&&!await askConfirm('Sharing creates a separate file on the ZipDrop sharing service. Continue?'))return;
     setShareLoading(true);
     setShareError('');shareAbort.current?.abort();const controller=new AbortController();shareAbort.current=controller;const timer=setTimeout(()=>controller.abort(),55000);
     try {
       const html = canvasHandleRef.current?.getHTML() || content;
       let res: Response;
-      if(editorInstance&&!legacyExportEnabled()){
+      if(editorInstance&&(!legacyExportEnabled()||collaboration)){
         const result=await exportEditorDocx(editorInstance,layout,fileName);setExportMessage(result.warnings.join(" "));
         const form=new FormData();form.append("file",new Blob([new Uint8Array(result.bytes)],{type:DOCX_MIME}),safeDocumentName(fileName)+"-edited.docx");if(shareCode)form.append("recipientCode",shareCode);
         res=await fetch("/api/share-edited",{method:"POST",body:form,signal:controller.signal});
@@ -554,9 +585,14 @@ const handleDownload = useCallback(async (format?: string) => {
       clearTimeout(timer);
       if(shareAbort.current===controller)setShareLoading(false);
     }
-  }, [shareCode, fileName, content,editorInstance,layout]);
+  }, [shareCode, fileName, content,editorInstance,layout,collaboration]);
 
   const handleOpenFile = useCallback(async () => {
+    if(collaboration){
+      if(!await askConfirm('Open an independent document? The shared workspace will remain unchanged.'))return;
+      const input=document.createElement('input');input.type='file';input.accept='.docx,.doc,.txt,.md,.rtf,.odt,.html';
+      input.onchange=()=>{const file=input.files?.[0];if(file)collaboration.openIndependent(file);};input.click();return;
+    }
     if(pendingSaveRef.current&&!recoveryHold.current){if(!await persist(pendingSaveRef.current)&&!await askConfirm('Local recovery could not be saved. Download a copy before opening another document. Continue anyway?'))return;}
     else if((isSaving||saveError)&&!await askConfirm('Local recovery is still pending. Open another document anyway?'))return;
     const input = document.createElement("input");
@@ -567,7 +603,7 @@ const handleDownload = useCallback(async (format?: string) => {
       if (file) onFileSelect(file);
     };
     input.click();
-  }, [onFileSelect,isSaving,saveError,persist]);
+  }, [onFileSelect,isSaving,saveError,persist,collaboration]);
 
   return (
     <div
@@ -587,18 +623,22 @@ const handleDownload = useCallback(async (format?: string) => {
       {viewMode==='reading'&&<div className="zd-reading-controls"><button type="button" className="zd-exit-reading" onClick={()=>changeViewMode('single')}>Return to editing</button><button type="button" className="zd-exit-reading" onClick={()=>setPagesDrawerOpen(v=>!v)}>Pages</button></div>}
       <Navbar/>
       <MobileNavDrawer open={siteMenuOpen} onClose={()=>setSiteMenuOpen(false)}/>
-      <MobileEditorChrome onOpen={handleOpenFile} kind="Word" onSiteMenu={()=>setSiteMenuOpen(true)} name={fileName||'Untitled.docx'} status={saveError?'Save failed':isSaving?'Saving…':'Saved locally'} tabs={['File','Format','Insert','Layout','More']} onSelect={tab=>window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-menu',{detail:tab}))} onBack={onBack} onDownload={()=>void handleDownload()} onShare={()=>{setShareCode('');setShareResult(null);setShareModalOpen(true);}}/>
+      <MobileEditorChrome onOpen={handleOpenFile} kind="Word" currentDraftId={editingSessionId} onSiteMenu={()=>setSiteMenuOpen(true)} name={fileName||'Untitled.docx'} status={collaboration?.status||(saveError?'Save failed':isSaving?'Saving…':'Saved locally')} tabs={['File','Format','Insert','Layout','More']} onSelect={tab=>window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-menu',{detail:tab}))} onBack={onBack} onDownload={()=>void handleDownload()} onShare={()=>{setShareCode('');setShareResult(null);setShareModalOpen(true);}} collaborationControls={collaboration?.controls(editorInstance,layout)} onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}/>
 
       <MenuBar
         actions={<EditorHeader
         fileName={fileName}
+        currentDraftId={editingSessionId}
         isSaving={isSaving}
         hasSaved={!!lastSaved}
+        collaborationStatus={collaboration?.status}
+        collaborationControls={collaboration?.controls(editorInstance,layout)}
         saveError={saveError}
         onSaveStatusClick={()=>{if(saveError&&!conflictReason){void askConfirm(saveError+' Download a copy now?').then(yes=>{if(yes)void handleDownload();});}}}
         onBack={async()=>{if((!isSaving&&!saveError)||await askConfirm('Local recovery is still pending. Leave the editor anyway?'))onBack();}}
         onDownload={handleDownload}
         onOpenFile={handleOpenFile}
+        onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}
         onShareEdited={() => {
           setShareCode("");
           setShareResult(null);
@@ -625,6 +665,10 @@ const handleDownload = useCallback(async (format?: string) => {
         onZoom={(delta) => setZoom((z) => Math.min(Math.max(z + delta, 50), 200))}
       />
       <Toolbar editor={editorInstance} showRulers={showRulers} />
+      {!collaboration && collaborationEnabled && collaborationOpen && editorInstance && <CollaborationDialog
+        filename={fileName || "Untitled.docx"} getSnapshot={async()=>({schema:editorInstance.schema,json:editorInstance.getJSON(),layout,
+          sourceId:documentIdentity || editingSessionId,privateSessionId:editingSessionId})}
+        onClose={()=>setCollaborationOpen(false)}/>}
       {exportMessage&&<div role="status" style={{padding:"5px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{exportMessage}<button aria-label="Dismiss export notice" onClick={()=>setExportMessage("")}>×</button></div>}
       {imageMessage&&<div role="alert" style={{padding:"6px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{imageMessage}<button onClick={()=>setImageMessage("")} aria-label="Dismiss image notice">×</button></div>}
 
@@ -638,6 +682,7 @@ const handleDownload = useCallback(async (format?: string) => {
           onClose={() => setPagesDrawerOpen(false)}
         />
         <WordCanvas
+          {...(collaboration?{collaborationExtensions:collaboration.extensions}:{})}
           ref={canvasHandleRef}
           initialHtml={detachedSource?'':restoredHtml || initialContent}
           docxBuffer={detachedSource?null:docxBuffer}

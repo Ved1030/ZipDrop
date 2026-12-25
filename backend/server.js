@@ -480,6 +480,11 @@ app.use((req, res, next) => {
 
 app.use(backendRateGuard);
 app.use(processingGuard);
+const { createCollaboration, mongoStore } = require("./collaboration/workspaces");
+// Keep maintenance available when new collaboration sessions are disabled.
+// The router and socket upgrade independently enforce the feature gate.
+const collaboration = createCollaboration({ store: mongoStore(mongoose.connection), logger: message => console.warn(message) });
+app.use("/collaboration", collaboration.router);
 app.use(express.json());
 
 /* --------------------------------
@@ -836,7 +841,8 @@ async function startServer() {
     // 5. Start accepting HTTP requests
     const PORT = process.env.PORT || 5000;
     const httpServer = http.createServer(app);
-    configureP2pWebSocket(httpServer);
+    configureP2pWebSocket(httpServer, Boolean(collaboration));
+    collaboration?.attach(httpServer, req => app.locals.clientAddress(req));
     httpServer.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
       if (!mongoConnected) {
@@ -980,8 +986,9 @@ function removeP2pReceiver(code, receiverId, reason = "Receiver disconnected") {
   admitQueuedP2pReceivers(code);
 }
 
-function configureP2pWebSocket(httpServer) {
+function configureP2pWebSocket(httpServer, collaborationEnabled = false) {
   httpServer.on("upgrade", (req, socket, head) => {
+    if (collaborationEnabled && new URL(req.url || "/", "http://localhost").pathname.replace(/^\/api(?=\/)/, "") === "/ws/collaboration") return;
     const origin = req.headers.origin;
     const allowedOrigin = process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGIN;
     if (allowedOrigin && origin && origin !== allowedOrigin) {

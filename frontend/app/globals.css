@@ -5000,6 +5000,9 @@ button.zd-primary-action{background:var(--primary-teal,#0A7A80);border-color:var
 .zd-word-actions{margin-left:auto;display:flex;align-items:center;gap:6px;padding-left:12px;flex-shrink:0;}
 .zd-word-actions>button{display:flex;align-items:center;gap:5px;white-space:nowrap;padding:6px 9px;border:0;border-radius:5px;background:transparent;color:var(--primary-teal);font:inherit;font-size:12px;cursor:pointer;}
 .zd-word-actions>button:hover{background:var(--teal-light);}.zd-word-actions>button.primary{background:var(--primary-teal);color:#fff;}
+.zd-word-actions>button.zd-collaborate-action{background:var(--teal-light);border:1px solid var(--primary-teal);color:var(--primary-teal);font-weight:600}
+.zd-word-actions>button.zd-collaborate-action:hover{background:var(--primary-teal);color:#fff}
+.zd-word-actions>button.zd-collaborate-action:focus-visible{outline:2px solid var(--primary-teal);outline-offset:2px}
 .zd-word-actions>.zd-save-status{font-size:11px;padding:4px;}.zd-word-actions>.zd-action-panel{display:none;}
 /* The Word editor has one command row and one formatting row below the site navbar. */
 .zd-editor-shell #menubar{flex-wrap:nowrap!important;align-items:center;min-height:38px;}

@@ -180,6 +180,20 @@ export async function listSessions(): Promise<EditingSession[]> {
     };
   });
 }
+// Read only source Blob metadata for the draft list. Do not load draft content.
+export async function sessionSourceSizes(ids: string[]): Promise<Record<string, number>> {
+  return transaction<Record<string, number>>("readonly", (_store, result, _fail, parts) => {
+    const sizes: Record<string, number> = {};
+    result(sizes);
+    for (const id of ids) {
+      const request = parts.get([id, "source"]);
+      request.onsuccess = () => {
+        const source = request.result?.value;
+        if (source instanceof Blob) sizes[id] = source.size;
+      };
+    }
+  });
+}
 export async function deleteSession(id?: string): Promise<void> {
   if (id) deleted.add(id); else deletionGeneration++;
   try {

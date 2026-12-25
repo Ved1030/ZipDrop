@@ -158,6 +158,12 @@ export default function PrivacyPage() {
               <p className="privacy-note"><strong>Honest limitation:</strong> This is not end-to-end encryption; the service holds the keys and can read the content.</p>
             </PrivacyCard>
 
+            <PrivacyCard number="04A" title="Collaborative Word workspaces" icon={Share2}>
+              <p>When ZipDrop Live is enabled, the six-digit code lets a guest request access. The host must approve the request before the guest receives the document. The server can read collaborative content during editing. Stored snapshots and filenames use server-managed encryption, which does not provide end-to-end encryption.</p>
+              <p>Workspaces expire no later than 24 hours after creation. Ending a workspace or reaching its expiry blocks access and triggers cleanup of its stored payload. Database journals, backups and logs may retain information according to their own retention policies. Copies already downloaded by participants remain on their devices.</p>
+              <p>Private drafts remain separate in browser storage. Collaborative recovery is also kept separately in the browser and cannot restore access to an ended workspace.</p>
+            </PrivacyCard>
+
             <PrivacyCard number="05" title="Retention and deletion" icon={Clock3}>
               <p>Server-stored file and text shares expire 15 minutes after creation by default. ZipDrop blocks access at expiry. Scheduled cleanup deletes the stored files and their associated share records. If storage deletion fails, cleanup retries and the share stays inaccessible. Access expiry does not promise immediate physical deletion. Copies may persist in provider backups for a limited period.</p>
               <p>If you want a file or transfer removed, email <a href={`mailto:${CONTACT_EMAIL}?subject=ZipDrop%20deletion%20request`}>{CONTACT_EMAIL}</a> with the 4-character code or the file URL and enough detail for us to identify it. We will remove it as soon as we reasonably can.</p>

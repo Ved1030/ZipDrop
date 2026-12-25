@@ -42,6 +42,7 @@ build/frontend/dev-server.log
 
 # Backend runtime artifacts
 backend/temp/*
+backend/.zipdrop-local/
 backend/api_test_output*.png
 backend/final_test_*.png
 backend/debug_*.txt

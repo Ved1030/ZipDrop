@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState,useMemo, type CSSProperties } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import type { Extensions } from "@tiptap/core";
 import type { DocumentLayout, PageInfo, PaginatedEditorHandle, MeasuredPage } from "@/lib/editor/paginated-types";
 import { editorExtensions } from "@/lib/editor/extensions";
 import { measuredPagination, paginationKey, manualPageBreak, paginationSpaceKey } from "@/lib/editor/measured-pagination";
@@ -12,6 +13,7 @@ import { noteReferences, sectionsFor, regionFor, regionVariant, updateContents }
 import { DOMSerializer } from '@tiptap/pm/model';
 
 interface Props {
+  collaborationExtensions?: Extensions;
   initialHtml?: string;
   docxBuffer?: ArrayBuffer | null;
   nativeImport?: NativeImport | null;
@@ -67,7 +69,7 @@ export function sanitizeEditorHtml(raw: string): string {
 }
 
 const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function TipTapDocumentCanvas(
-  { initialHtml = "", docxBuffer = null, nativeImport = null, loadKey = 0, zoom, spellCheck, layout, showPageBreaks, onEditorReady, onPagesChange, onActivePageChange, onContentChange,viewMode='single',onViewModeChange },
+  { collaborationExtensions, initialHtml = "", docxBuffer = null, nativeImport = null, loadKey = 0, zoom, spellCheck, layout, showPageBreaks, onEditorReady, onPagesChange, onActivePageChange, onContentChange,viewMode='single',onViewModeChange },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -89,8 +91,9 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
   contentCallbackRef.current = onContentChange;
 
   const editor = useEditor({
-    extensions: [...editorExtensions, measuredPagination, manualPageBreak],
-    content: sanitizeEditorHtml(initialHtml) || "<p></p>",
+    extensions: [...editorExtensions.map(extension => collaborationExtensions && extension.name === 'starterKit'
+      ? extension.configure({ undoRedo: false }) : extension), measuredPagination, manualPageBreak, ...(collaborationExtensions || [])],
+    ...(collaborationExtensions ? {} : { content: sanitizeEditorHtml(initialHtml) || "<p></p>" }),
     immediatelyRender: false,
     editorProps: {
       attributes: { class: "zd-tiptap-document", spellcheck: String(spellCheck), autocomplete: "off", autocorrect: "off", autocapitalize: "off" },
@@ -104,7 +107,7 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
       contentCallbackRef.current?.(html);
       scheduleMeasureRef.current(updated);
     },
-  });
+  }, [collaborationExtensions]);
 
   const measurePages = useCallback((e: Editor) => {
     if (e.isDestroyed) return;
@@ -204,7 +207,7 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
   useEffect(() => { if (editor) scheduleMeasure(editor); }, [editor, editorHeight, editorWidth, layout, zoom, scheduleMeasure,viewMode]);
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || collaborationExtensions) return;
     let cancelled = false;
     // Tiptap node views can synchronously flush React updates. Run imports
     // after the current React commit, and discard work for superseded editors.
@@ -258,7 +261,7 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
     }
     });
     return () => { cancelled = true; };
-  }, [docxBuffer, editor, initialHtml, loadKey, nativeImport]);
+  }, [collaborationExtensions, docxBuffer, editor, initialHtml, loadKey, nativeImport]);
 
   useEffect(() => {
     if (!editor) return;

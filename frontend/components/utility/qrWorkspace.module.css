@@ -84,3 +84,58 @@
   .type{padding-inline:5px;gap:5px}
   .typeIcon{width:28px;height:25px}
 }
+
+/* QR settings are portalled into the tool rail on desktop. Size the rail
+   and its controls together so the same rules also work in the mobile card. */
+.panel.settingsPanel{box-sizing:border-box;padding:18px;gap:16px;min-width:0}
+.settingsPanel :global(.zw-settings-content){display:grid;gap:16px;min-width:0;margin-top:0}
+.settingsPanel .panelTitle{gap:8px;line-height:1.3}
+.settingsPanel .panelTitle svg{flex:none;color:var(--primary-teal)}
+.settingsPanel .switcher{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.settingsPanel .switcher button{width:100%;min-height:40px;padding:8px;white-space:nowrap;border-radius:8px}
+.settingsPanel .designGrid{display:block;min-width:0}
+.settingsPanel .controls{container-type:inline-size;display:grid;gap:18px;min-width:0}
+.settingsPanel .control{gap:8px;font-size:.86rem}
+.settingsPanel .control legend{margin-bottom:8px;font-size:.86rem}
+.settingsPanel .swatches{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.settingsPanel .swatches label{box-sizing:border-box;min-height:40px;padding:6px;gap:5px;font-size:.73rem;white-space:nowrap;overflow-wrap:normal}
+.settingsPanel .swatches input{flex:none;width:22px;min-width:22px;height:24px}
+.settingsPanel .choices{gap:7px}
+.settingsPanel .patternChoices,.settingsPanel .sizeChoices{grid-template-columns:repeat(4,minmax(0,1fr))}
+.settingsPanel .cornerChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+.settingsPanel .choices button{min-height:38px;padding:6px 2px;font-size:.75rem;white-space:nowrap;border-radius:8px}
+.settingsPanel .choices button:hover,.settingsPanel .switcher button:hover{border-color:var(--primary-teal)}
+.settingsPanel .controls > label,.settingsPanel .advanced label{display:grid;gap:8px;min-width:0;font-size:.86rem;font-weight:700}
+.settingsPanel select{box-sizing:border-box;width:100%;min-height:40px;padding:8px 10px;font-size:.86rem;font-weight:500}
+.settingsPanel .drop{width:100%;min-height:94px;box-sizing:border-box;padding:10px;gap:4px}
+.settingsPanel .advanced{padding:10px;min-width:0}
+.settingsPanel .advanced summary{font-size:.86rem;min-height:24px;display:flex;align-items:center}
+.settingsPanel .advanced summary::before{content:'›';margin-right:8px;font-size:1.1rem;color:var(--primary-teal)}
+.settingsPanel .advanced[open]{display:grid;gap:10px}
+.settingsPanel .advanced[open] summary::before{transform:rotate(90deg)}
+.settingsPanel :is(button,input,select,summary):focus-visible{outline:2px solid var(--primary-teal);outline-offset:2px}
+.output{width:100%;max-width:420px;min-width:0;justify-self:center;margin-inline:auto;gap:12px}
+.preview{box-sizing:border-box;aspect-ratio:auto;width:100%;height:320px;max-height:340px;padding:16px}
+.preview > div{display:grid;justify-items:center;gap:8px;text-align:center}
+.preview img{width:min(100%,280px);max-height:100%;object-fit:contain}
+.download{gap:8px;grid-template-columns:minmax(0,1fr) auto}
+.secondary{gap:8px}
+.output button{min-height:40px;padding:8px 12px;font-size:.82rem;border-radius:8px;white-space:nowrap}
+.output select{min-height:40px;box-sizing:border-box;padding:8px;font-size:.82rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary)}
+@container (max-width:270px){
+  .settingsPanel .sizeChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .settingsPanel .swatches label{font-size:.69rem;padding:5px 3px;gap:3px}
+}
+@media(min-width:768px){
+  :global(.zw-page-layout):has(.settingsPanel[data-collapsed="false"]){--zw-settings-width:clamp(260px,26vw,360px)}
+  :global(.zw-page-settings):has(.settingsPanel[data-collapsed="false"]){padding:18px}
+  .panel.settingsPanel{padding:0}
+}
+@media(max-width:767px){
+  .preview{height:clamp(240px,72vw,320px)}
+  .identity{display:none}
+}
+@media(min-width:768px) and (max-width:1023px){
+  .workspace .types{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+  .typeLabel{overflow-wrap:normal}
+}

@@ -356,7 +356,7 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
       </section>
 
       <ToolWorkspaceTarget/></section>
-      <ToolSettingsSidebar className={`zd-tool-card ${ui.panel}`} title="QR Settings">
+      <ToolSettingsSidebar className={`zd-tool-card ${ui.panel} ${ui.settingsPanel}`} title="QR Settings">
         <h2 id="qr-design" className={ui.panelTitle}><SlidersHorizontal size={18} aria-hidden="true" />Customize &amp; Generate</h2>
         <div className={ui.switcher} role="group" aria-label="QR workspace view">
           <button type="button" aria-pressed={view==="customize"} onClick={()=>selectView("customize")}><SlidersHorizontal size={15} aria-hidden="true"/> Customize</button>
@@ -371,12 +371,12 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
               </div>
             </fieldset>
             <fieldset className={ui.control}><legend>Style (Pattern)</legend>
-              <div className={ui.choices}>
+              <div className={`${ui.choices} ${ui.patternChoices}`}>
                 {primaryPatterns.map(shape=><button type="button" key={shape} title={patternLabels[shape]} aria-label={patternLabels[shape]+" pattern"} aria-pressed={design.pattern===shape} onClick={()=>customize("pattern",shape)}><StyleSample shape={shape}/></button>)}
               </div>
             </fieldset>
             <fieldset className={ui.control}><legend>Corner Style</legend>
-              <div className={ui.choices}>
+              <div className={`${ui.choices} ${ui.cornerChoices}`}>
                 {corners.map(shape=><button type="button" key={shape} title={cornerLabels[shape]} aria-label={cornerLabels[shape]+" corner"} aria-pressed={design.corner===shape} onClick={()=>customize("corner",shape)}><StyleSample shape={shape} corner/></button>)}
               </div>
             </fieldset>
@@ -400,7 +400,7 @@ export default function QrWorkspace({title,description}:{title:string;descriptio
               </select>
             </label>
             <fieldset className={ui.control}><legend>Size (Resolution)</legend>
-              <div className={ui.choices}>
+              <div className={`${ui.choices} ${ui.sizeChoices}`}>
                 {[256,512,1024,2048].map(size=><button key={size} type="button" aria-pressed={design.size===size} onClick={()=>customize("size",size)}>{size} px</button>)}
               </div>
             </fieldset>

@@ -10,7 +10,7 @@ Workspaces expire at their original absolute deadline, capped at 24 hours. Acces
 
 Browser recovery records are encrypted with a non-extractable WebCrypto key stored in a separate IndexedDB object store. This protects against casual plaintext record inspection. Same-origin code and a compromised browser profile can still use the key. Local recovery cannot authorize a server connection. Private drafts retain their separate seven-day policy.
 
-The legacy relay is disabled in production and is rejected when `COLLABORATION_ENCRYPTED_ENABLED=true`. The frontend similarly hides the legacy entry point when `NEXT_PUBLIC_COLLABORATION_ENCRYPTED_ENABLED=true`. These reserved flags **do not enable encryption**. No encrypted transport is implemented. Never enable a production release on the strength of the local UI tests.
+The legacy relay is disabled in production by default. A separate explicit server-readable acknowledgement permits production activation only with a valid storage key and HTTPS origins. The relay is still rejected when `COLLABORATION_ENCRYPTED_ENABLED=true`. The frontend similarly requires a production acknowledgement and hides the entry point when `NEXT_PUBLIC_COLLABORATION_ENCRYPTED_ENABLED=true`. These encrypted-mode flags **do not enable encryption**. No encrypted transport is implemented. Production activation requires an explicit security decision beyond local UI tests.
 
 ## Protocol assessment
 

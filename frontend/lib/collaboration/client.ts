@@ -1,8 +1,9 @@
-// The current relay is server-readable. An encrypted request must fail closed
-// until the separately reviewed encrypted transport is implemented.
-export const collaborationEnabled = process.env.NODE_ENV !== "production" &&
-  process.env.NEXT_PUBLIC_COLLABORATION_ENABLED === "true" &&
-  process.env.NEXT_PUBLIC_COLLABORATION_ENCRYPTED_ENABLED !== "true";
+// The current relay is server-readable. Production requires explicit operator
+// acknowledgement; encrypted mode must never fall back to the legacy relay.
+export const collaborationEnabled = process.env.NEXT_PUBLIC_COLLABORATION_ENABLED === "true" &&
+  process.env.NEXT_PUBLIC_COLLABORATION_ENCRYPTED_ENABLED !== "true" &&
+  (process.env.NODE_ENV !== "production" ||
+    process.env.NEXT_PUBLIC_COLLABORATION_SERVER_READABLE_ACKNOWLEDGED === "true");
 const api = (process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com").replace(/\/$/, "").replace(/\/api$/, "");
 export type Member = { id: string; name: string; role: "host" | "editor"; status: string; color: string; presenceId: number; online?: boolean };
 export type LocalWorkspace = { id: string; token: string; filename?: string; update?: Uint8Array; dirty?: boolean };

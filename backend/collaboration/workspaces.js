@@ -15,10 +15,22 @@ const hash = token => crypto.createHash('sha256').update(token).digest('hex');
 const token = () => crypto.randomBytes(32).toString('base64url');
 const code = () => String(crypto.randomInt(1000000)).padStart(6, '0');
 const fail = (status, message) => Object.assign(new Error(message), { status });
-// The legacy relay reads document content. Never serve it in production or as
-// a fallback when the encrypted transport is requested.
-const enabled = () => process.env.NODE_ENV !== 'production' &&
-  process.env.COLLABORATION_ENABLED === 'true' && process.env.COLLABORATION_ENCRYPTED_ENABLED !== 'true';
+// The relay is server-readable. Production requires a separate, explicit risk
+// acknowledgement. An encrypted-mode request must never fall back to it.
+function productionReady(env) {
+  if (env.COLLABORATION_PRODUCTION_SERVER_READABLE_ACKNOWLEDGED !== 'true') return false;
+  const key = env.ENCRYPTION_MASTER_KEY || '';
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(key) || Buffer.from(key, 'base64').length !== 32 ||
+    Buffer.from(key, 'base64').toString('base64') !== key) return false;
+  const origins = (env.COLLABORATION_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  return origins.length > 0 && origins.every(origin => {
+    try { const url = new URL(origin); return url.protocol === 'https:' && url.origin === origin; }
+    catch { return false; }
+  });
+}
+const enabled = () => process.env.COLLABORATION_ENABLED === 'true' &&
+  process.env.COLLABORATION_ENCRYPTED_ENABLED !== 'true' &&
+  (process.env.NODE_ENV !== 'production' || productionReady(process.env));
 function originAllowed(origin) {
   if (!origin) return false;
   const allowed = (process.env.COLLABORATION_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -551,4 +563,4 @@ function createCollaboration({ store, logger = () => {} }) {
   timer.unref();
   return { router, attach, close() { clearInterval(timer); for (const ws of wss.clients) ws.close(); wss.close(); } };
 }
-module.exports = { createCollaboration, mongoStore, mergeState, originAllowed };
+module.exports = { createCollaboration, mongoStore, mergeState, originAllowed, enabled };

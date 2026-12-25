@@ -222,6 +222,22 @@ test('Mongo-backed authorization, CRDT convergence, isolation and lifecycle', { 
       if (encryptedFlag === undefined) delete process.env.COLLABORATION_ENCRYPTED_ENABLED;
       else process.env.COLLABORATION_ENCRYPTED_ENABLED = encryptedFlag;
     }
+    const productionNames = ['NODE_ENV', 'COLLABORATION_ALLOWED_ORIGINS', 'COLLABORATION_PRODUCTION_SERVER_READABLE_ACKNOWLEDGED'];
+    const previousProduction = Object.fromEntries(productionNames.map(name => [name, process.env[name]]));
+    try {
+      process.env.NODE_ENV = 'production';
+      process.env.COLLABORATION_ALLOWED_ORIGINS = 'https://www.getzipdrop.com';
+      delete process.env.COLLABORATION_PRODUCTION_SERVER_READABLE_ACKNOWLEDGED;
+      assert.equal((await post('/create', { filename:'Prod.docx', update }, null, 'https://www.getzipdrop.com')).status, 404);
+      process.env.COLLABORATION_PRODUCTION_SERVER_READABLE_ACKNOWLEDGED = 'true';
+      assert.equal((await post('/create', { filename:'Prod.docx', update }, null, 'https://evil.example')).status, 403);
+      assert.equal((await post('/create', { filename:'Prod.docx', update }, null, 'https://www.getzipdrop.com')).status, 200);
+    } finally {
+      for (const name of productionNames) {
+        if (previousProduction[name] === undefined) delete process.env[name];
+        else process.env[name] = previousProduction[name];
+      }
+    }
     const usage = process.cpuUsage(cpu);
     const finalStats = await db.command({ collStats:'collaboration_workspaces' });
     console.log('Integration process CPU ms', Math.round((usage.user + usage.system) / 1000),

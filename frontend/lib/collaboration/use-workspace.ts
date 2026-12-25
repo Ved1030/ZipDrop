@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from "y-protocols/awareness";
-import { collaborationRequest, collaborationSocket, decode, encode, readWorkspace, saveWorkspace, type Member } from "./client";
+import { collaborationRequest, collaborationSocket, decode, encode, readWorkspace, saveWorkspace, type Member, type LocalWorkspace } from "./client";
 
 const REMOTE = Symbol("remote");
 export type WorkspaceSession = { doc: Y.Doc; awareness: Awareness; member: Member };
-export function useWorkspace(id: string) {
+export function useWorkspace(id: string, created?: { id: string; token: string }) {
   const [session, setSession] = useState<WorkspaceSession | null>(null);
   const [status, setStatus] = useState("Connecting…");
   const [error, setError] = useState("");
@@ -20,6 +20,7 @@ export function useWorkspace(id: string) {
   const [waiting, setWaiting] = useState(false);
   const [locked, setLocked] = useState(false);
   const [token, setToken] = useState("");
+  const stopRef = useRef<(reason: "ended" | "revoked" | "left" | "error" | "replaced") => void>(() => {});
 
   useEffect(() => {
     let disposed = false, stopped = false, socket: WebSocket | undefined;
@@ -31,6 +32,34 @@ export function useWorkspace(id: string) {
     let inFlight: { id: string; generation: number; update: Uint8Array } | undefined;
     let writes = Promise.resolve();
     const remotes = new Map<number, { doc: Y.Doc; awareness: Awareness }>();
+    const stop = (reason: "ended" | "revoked" | "left" | "error" | "replaced") => {
+      if (stopped) return;
+      stopped = true; authorized = false;
+      if (retry) clearTimeout(retry);
+      if (flush) clearTimeout(flush);
+      if (presenceTimer) clearTimeout(presenceTimer);
+      // Keep a local, permanently disconnected snapshot before access is lost.
+      if (local && doc) {
+        const recovery = { ...local, dirty:false, recoveryOnly:true, update:Y.encodeStateAsUpdate(doc) };
+        dirty = false;
+        writes = writes.catch(() => {}).then(() => saveWorkspace(recovery)).then(() => {}).catch(() => {
+          if (!disposed) setError("Local recovery could not be saved. Download a copy now.");
+        });
+      }
+      socket?.close();
+      if (awareness) removeAwarenessStates(awareness, [...remotes.keys()], REMOTE);
+      for (const remote of remotes.values()) { remote.awareness.destroy(); remote.doc.destroy(); }
+      remotes.clear();
+      if (!disposed) {
+        setLocked(true); setWaiting(false); setMembers([]); setPending([]); setCode(""); setExpiresAt("");
+        setStatus(reason === "ended" ? "Session ended" : reason === "revoked" ? "Access removed" :
+          reason === "left" ? "Left collaboration" : reason === "replaced" ? "Session opened elsewhere" : "Synchronization stopped");
+        if (reason !== "left") setError(reason === "error" ?
+          "The collaboration update was rejected. Download or create a private copy of the local document." :
+          "Synchronization has stopped. You can download or create a private copy of the local document.");
+      }
+    };
+    stopRef.current = stop;
     const persist = () => {
       if (!local || !doc) return;
       const value = { ...local, dirty, ...(dirty ? { update: Y.encodeStateAsUpdate(doc) } : {}) };
@@ -47,7 +76,7 @@ export function useWorkspace(id: string) {
       if (!disposed) setStatus("Saving…");
     };
     const onUpdate = (update: Uint8Array, origin: unknown) => {
-      if (origin === REMOTE) return;
+      if (origin === REMOTE || stopped) return;
       dirty = true; generation++; pendingUpdates.push(update); persist();
       if (!disposed) setStatus(socket?.readyState === WebSocket.OPEN ? "Saving…" : "Unsynced changes");
       if (flush) clearTimeout(flush);
@@ -117,10 +146,10 @@ export function useWorkspace(id: string) {
             }
             remote.awareness.setLocalState({ user: { name: m.name, color: m.color }, cursor: msg.cursor });
             applyAwarenessUpdate(awareness, encodeAwarenessUpdate(remote.awareness, [m.presenceId]), REMOTE);
-          } else if (msg.type === "ended" || msg.type === "error") {
-            stopped = true; setLocked(true); setStatus(dirty ? "Unsynced changes" : "Session ended");
-            setError("Workspace access has ended or the update was rejected. Download a local copy if needed.");
-            ws.close();
+          } else if (msg.type === "ended" || msg.type === "revoked" || msg.type === "replaced") {
+            stop(msg.type);
+          } else if (msg.type === "error") {
+            stop("error");
           }
         } catch { stopped = true; setError("The collaboration response could not be read."); ws.close(); }
       };
@@ -128,8 +157,8 @@ export function useWorkspace(id: string) {
         if (disposed || socket !== ws) return;
         authorized = false;
         if (inFlight) { pendingUpdates.unshift(inFlight.update); inFlight = undefined; }
-        if (event.code === 1008) { stopped = true; setLocked(true); }
-        if (stopped) { setStatus(dirty ? "Unsynced changes" : "Session ended"); return; }
+        if (stopped) return;
+        if (event.code === 1008) { stop("revoked"); return; }
         setStatus(dirty ? "Unsynced changes" : navigator.onLine ? "Reconnecting…" : "Offline");
         retry = setTimeout(connect, Math.min(15000, 1000 * 2 ** Math.min(attempts++, 4)));
       };
@@ -138,11 +167,19 @@ export function useWorkspace(id: string) {
     let savedUpdate: Uint8Array | undefined;
     const start = async () => {
       try {
-        const stored = await readWorkspace(id);
+        // A newly created room has already been authorized by the create response.
+        // The socket still authenticates and supplies the authoritative document.
+        const stored: LocalWorkspace | undefined = created?.id === id ? created : await readWorkspace(id);
         if (disposed) return;
         if (!stored) { setError("No saved access to this workspace in this browser."); setStatus("Unavailable"); return; }
         local = { id, token: stored.token, filename: stored.filename }; setToken(stored.token);
         dirty = !!stored.dirty; savedUpdate = stored.update;
+        if (stored.recoveryOnly && savedUpdate) {
+          setFilename(stored.filename || "Recovered document.docx");
+          initialize({ id:crypto.randomUUID(), name:"Local copy", role:"editor", status:"local", color:"#008b8b",
+            presenceId:Math.floor(Math.random()*2000000000)+1 }, savedUpdate);
+          stop("ended"); return;
+        }
         if (dirty && savedUpdate) pendingUpdates.push(savedUpdate);
         const check = async () => {
           const result = await collaborationRequest(`/${id}/status`, {}, stored.token);
@@ -155,7 +192,8 @@ export function useWorkspace(id: string) {
           if (result.status !== "approved") throw new Error("Workspace access is unavailable.");
           setWaiting(false); setFilename(result.filename); connect();
         };
-        await check();
+        if (created?.id === id) connect();
+        else await check();
       } catch (e) { failed(e); }
     };
     const failed = (e: unknown) => {
@@ -175,6 +213,7 @@ export function useWorkspace(id: string) {
     window.addEventListener("pagehide", pagehide);
     return () => {
       disposed = true; if (retry) clearTimeout(retry); if (flush) clearTimeout(flush);
+      stopRef.current = () => {};
       if (presenceTimer) clearTimeout(presenceTimer);
       window.removeEventListener("pagehide", pagehide);
       if (dirty) persist();
@@ -183,7 +222,7 @@ export function useWorkspace(id: string) {
       for (const remote of remotes.values()) { remote.awareness.destroy(); remote.doc.destroy(); }
       doc?.destroy();
     };
-  }, [id]);
+  }, [id, created]);
 
   const action = useCallback(async (action: string, memberId?: string) => {
     if (!token) throw new Error("Workspace authorization is unavailable.");
@@ -191,6 +230,10 @@ export function useWorkspace(id: string) {
     if (changesJoin) setAllowJoin(action === "allow");
     try {
       await collaborationRequest(`/${id}/action`, { action, memberId }, token);
+      if (action === "end") stopRef.current("ended");
+      if (action === "leave") stopRef.current("left");
+      if (action === "remove") setMembers(current => current.filter(m => m.id !== memberId));
+      if (action === "approve" || action === "decline") setPending(current => current.filter(m => m.id !== memberId));
     } catch (error) {
       if (changesJoin) setAllowJoin(action !== "allow");
       throw error;

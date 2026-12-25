@@ -6,7 +6,7 @@ export const collaborationEnabled = process.env.NEXT_PUBLIC_COLLABORATION_ENABLE
     process.env.NEXT_PUBLIC_COLLABORATION_SERVER_READABLE_ACKNOWLEDGED === "true");
 const api = (process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com").replace(/\/$/, "").replace(/\/api$/, "");
 export type Member = { id: string; name: string; role: "host" | "editor"; status: string; color: string; presenceId: number; online?: boolean };
-export type LocalWorkspace = { id: string; token: string; filename?: string; update?: Uint8Array; dirty?: boolean };
+export type LocalWorkspace = { id: string; token: string; filename?: string; update?: Uint8Array; dirty?: boolean; recoveryOnly?: boolean };
 export function encode(bytes: Uint8Array) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -14,10 +14,10 @@ export function encode(bytes: Uint8Array) {
 }
 export function decode(value: string) { return Uint8Array.from(atob(value), c => c.charCodeAt(0)); }
 export function newCredential() { return encode(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
-export async function collaborationRequest(path: string, body: unknown, token?: string) {
+export async function collaborationRequest(path: string, body: unknown, token?: string, signal?: AbortSignal) {
   const response = await fetch(`${api}/api/collaboration${path}`, {
     method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body), cache: "no-store", credentials: "omit",
+    body: JSON.stringify(body), cache: "no-store", credentials: "omit", signal,
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Collaboration is unavailable.");

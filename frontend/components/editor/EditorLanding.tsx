@@ -8,6 +8,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { EDITOR_DIRECTORY, EDITOR_DIRECTORY_FAQS } from '@/data/editorContent';
 import { SITE_URL } from '@/lib/site';
 import { collaborationEnabled } from '@/lib/collaboration/client';
+import LiveLandingBanner from '@/components/collaboration/LiveLandingBanner';
 
 const STEPS = [
   {
@@ -68,7 +69,7 @@ export default function EditorLanding(){
   <div className={styles.badge}><PenLine size={22} aria-hidden="true"/>ZipDrop Editor</div>
   <h1>{EDITOR_DIRECTORY.h1}</h1>
   <p className={styles.intro}>{EDITOR_DIRECTORY.description}</p>
-  {collaborationEnabled && <p><Link href="/collaboration">Join Collaboration</Link></p>}
+  {collaborationEnabled && <LiveLandingBanner/>}
   <div className={styles.cards}>
    <section className={`${styles.card} ${styles.word}`} aria-labelledby="word-editor-title">
     <div className={styles.fileIcon} aria-hidden="true"><FileText size={100} strokeWidth={1.3}/><span>W</span></div>

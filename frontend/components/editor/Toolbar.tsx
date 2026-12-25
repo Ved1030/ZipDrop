@@ -178,7 +178,7 @@ export default function Toolbar({ editor, showRulers }: ToolbarProps) {
     editor.chain().focus().toggleCode().run();
   }, [editor]);
 
-  if (!editor) return null;
+  if (!editor || editor.isDestroyed) return null;
 
   const primaryActions = (
     <>

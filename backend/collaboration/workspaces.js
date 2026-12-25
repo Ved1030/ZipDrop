@@ -343,7 +343,10 @@ function createCollaboration({ store, logger = () => {} }) {
     for (const peer of sockets.values()) {
       if (peer.roomId !== room._id) continue;
       const m = room.members.find(x => x.id === peer.memberId && x.status === 'approved');
-      if (room.state !== 'active' || !m) { send(peer.ws, { type: 'ended' }); peer.ws.close(1008); continue; }
+      if (room.state !== 'active' || !m) {
+        send(peer.ws, { type: room.state !== 'active' ? 'ended' : 'revoked' });
+        peer.ws.close(1008); continue;
+      }
       send(peer.ws, { type: 'members', members: room.members.filter(x => x.status === 'approved').map(x => ({
         ...publicMember(x), online: [...sockets.values()].some(p => p.roomId === room._id && p.memberId === x.id),
       })), pending: m.role === 'host' ? room.members.filter(x => x.status === 'pending' && Date.now() - +x.requestedAt < REQUEST_MS).map(publicMember) : [],
@@ -471,7 +474,7 @@ function createCollaboration({ store, logger = () => {} }) {
           if (ws.readyState !== WebSocket.OPEN) return;
           // One live connection per membership keeps its cursor identity unique.
           for (const existing of sockets.values()) if (existing.roomId === room._id && existing.memberId === m.id) {
-            send(existing.ws, { type: 'ended' }); existing.ws.close(1008);
+            send(existing.ws, { type: 'replaced' }); existing.ws.close(1008);
           }
           peer = { ws, roomId: room._id, memberId: m.id, token: msg.token };
           sockets.set(connectionId, peer); clearTimeout(timeout);
@@ -544,7 +547,7 @@ function createCollaboration({ store, logger = () => {} }) {
               try {
                 auth(room, p.token);
                 send(p.ws, { type: 'sync', document: room.document, revision: room.revision });
-              } catch { send(p.ws, { type: 'ended' }); p.ws.close(1008); }
+              } catch { send(p.ws, { type: 'revoked' }); p.ws.close(1008); }
             }
             await announce(room);
           }

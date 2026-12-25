@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/react";
 import type { Extensions } from "@tiptap/core";
 import type { ReactNode } from "react";
 import type { Doc } from "yjs";
+import dynamic from "next/dynamic";
 import { isShareCode } from "@/lib/sharePolicy";
 import type { DocumentLayout, PageInfo, PaginatedEditorHandle } from "@/lib/editor/paginated-types";
 import EditorHeader from "./EditorHeader";
@@ -34,12 +35,20 @@ import { modelText } from "@/lib/editor/docx/export";
 import CollaborationDialog from "@/components/collaboration/CollaborationDialog";
 import { collaborationEnabled } from "@/lib/collaboration/client";
 
+const LiveController = dynamic(() => import("@/components/collaboration/CollaborativeEditor"), { ssr: false, loading: () => null });
+
+export type EditorCollaboration = {
+  doc: Doc; extensions: Extensions; status: string; locked: boolean;
+  controls: (editor: Editor | null, layout: DocumentLayout) => ReactNode;
+  openIndependent: (file?: File) => void;
+  download: (format?: string) => void;
+  share: () => void;
+  filename?: string;
+  rename?: (name:string) => void;
+};
+
 interface EditorShellProps {
-  collaboration?: {
-    doc: Doc; extensions: Extensions; status: string; locked: boolean;
-    controls: (editor: Editor | null, layout: DocumentLayout) => ReactNode;
-    openIndependent: (file?: File) => void;
-  };
+  collaboration?: EditorCollaboration;
   fileName: string;
   fileType: string;
   fileSize: string;
@@ -123,7 +132,7 @@ function readLayout(key: string): DocumentLayout {
 }
 
 export default function EditorShell({
-  collaboration,
+  collaboration: externalCollaboration,
   fileName,
   fileType,
   fileSize,
@@ -139,6 +148,61 @@ export default function EditorShell({
   onFileSelect,
   onRename,
 }: EditorShellProps) {
+  const [embeddedCollaboration, setEmbeddedCollaboration] = useState<EditorCollaboration>();
+  const [createdWorkspace, setCreatedWorkspace] = useState<{id:string; token:string}>();
+  const activatedLive = useRef(false);
+  const activateLive = useCallback((value:EditorCollaboration) => {
+    if (!activatedLive.current) {
+      activatedLive.current = true;
+      setEditorInstance(null);
+    }
+    setEmbeddedCollaboration(value);
+  }, []);
+  const collaboration = externalCollaboration || embeddedCollaboration;
+  const connection = useRef<{resolve:()=>void; reject:(error:Error)=>void; timer:ReturnType<typeof setTimeout>} | null>(null);
+  const viewPosition = useRef<{top:number; left:number; windowY:number; windowX:number; from:number; to:number; previous:Editor} | null>(null);
+  const connectCreated = useCallback((room:{id:string; token:string}) => {
+    const canvas = document.getElementById("editor-canvas");
+    if (editorRef.current) viewPosition.current = {
+      top:canvas?.scrollTop || 0, left:canvas?.scrollLeft || 0, windowY:window.scrollY, windowX:window.scrollX,
+      from:editorRef.current.state.selection.from, to:editorRef.current.state.selection.to, previous:editorRef.current,
+    };
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        connection.current = null; setCreatedWorkspace(undefined);
+        reject(new Error("Connection is taking too long. Retry to reconnect to this workspace."));
+      }, 30000);
+      connection.current = {resolve, reject, timer};
+      setCreatedWorkspace(room);
+    });
+  }, []);
+  const liveReady = useCallback(() => {
+    const pending = connection.current;
+    if (!pending) return;
+    clearTimeout(pending.timer); connection.current = null;
+    if (createdWorkspace) window.history.replaceState(window.history.state, "", "/collaboration/" + createdWorkspace.id);
+    setCollaborationOpen(false); pending.resolve();
+  }, [createdWorkspace]);
+  const liveFailed = useCallback((message:string) => {
+    const pending = connection.current;
+    if (!pending) return;
+    clearTimeout(pending.timer); connection.current = null; setCreatedWorkspace(undefined);
+    pending.reject(new Error(message));
+  }, []);
+  const editorReady = useCallback((next:Editor | null) => {
+    if (next?.isDestroyed) return;
+    setEditorInstance(next);
+    const position = viewPosition.current;
+    if (!next || !position || next === position.previous || next.isDestroyed) return;
+    viewPosition.current = null;
+    const max = next.state.doc.content.size;
+    if (max > 1) next.commands.setTextSelection({from:Math.min(position.from,max-1),to:Math.min(position.to,max-1)});
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const canvas = document.getElementById("editor-canvas");
+      if (canvas) { canvas.scrollTop = position.top; canvas.scrollLeft = position.left; }
+      window.scrollTo(position.windowX, position.windowY);
+    }));
+  }, []);
   const [recoveryKey,setRecoveryKey]=useState('');
   const restoredHtml='';
   const [content, setContent] = useState(() => restoredHtml || initialContent);
@@ -274,7 +338,8 @@ export default function EditorShell({
   const handleLayoutChange = useCallback((next: DocumentLayout) => {
     setLayout(next);
     if(collaboration){
-      collaboration.doc.getMap('meta').set('layoutData',next);
+      const meta=collaboration.doc.getMap('meta');
+      if(JSON.stringify(meta.get('layoutData'))!==JSON.stringify(next)) meta.set('layoutData',next);
       return;
     }
     try { localStorage.setItem(`${recoveryKey}:layout`, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
@@ -291,12 +356,15 @@ export default function EditorShell({
   useEffect(()=>{if(editorInstance&&collaboration)editorInstance.setEditable(!collaboration.locked,false);},[editorInstance,collaboration]);
 
   useEffect(()=>{
-    const section=nativeImport?.sections[0];if(!section||detachedSource)return;
+    // The collaborative document already contains the imported layout.
+    // Reapplying the private import on each collaboration update creates
+    // a metadata feedback loop between participants.
+    const section=nativeImport?.sections[0];if(!section||detachedSource||collaboration)return;
     handleLayoutChange({...DEFAULT_LAYOUT,pageSize:"Custom",orientation:section.orientation,
       customWidth:section.orientation==="landscape"?section.height:section.width,
       customHeight:section.orientation==="landscape"?section.width:section.height,
       margins:section.margins,columns:1});
-  },[nativeImport,handleLayoutChange,detachedSource]);
+  },[nativeImport,handleLayoutChange,detachedSource,collaboration]);
 
   const handleReplaceAll = useCallback(() => {
     const query = findText;
@@ -508,13 +576,13 @@ const handleDownload = useCallback(async (format?: string) => {
   }, [fileName, fileType, content, layout,editorInstance,resumedType,collaboration]);
 
   const handleRename = useCallback(async () => {
-    const current = fileName.replace(/\.[^.]+$/, "");
+    const current = (collaboration?.filename || fileName).replace(/\.[^.]+$/, "");
     const next = (await askText("Rename document", current))?.trim();
-    if (next && next !== current) onRename?.(`${next}.${fileType || "docx"}`);
-  }, [fileName, fileType, onRename]);
+    if (next && next !== current) (collaboration?.rename || onRename)?.(`${next}.${fileType || "docx"}`);
+  }, [fileName, fileType, onRename, collaboration]);
 
   const handleSaveAs = useCallback(async () => {
-    const current = fileName.replace(/\.[^.]+$/, "");
+    const current = (collaboration?.filename || fileName).replace(/\.[^.]+$/, "");
     const next = (await askText("Save a copy as", current))?.trim();
     if (!next) return;
     saveAsNameRef.current = next;
@@ -623,11 +691,11 @@ const handleDownload = useCallback(async (format?: string) => {
       {viewMode==='reading'&&<div className="zd-reading-controls"><button type="button" className="zd-exit-reading" onClick={()=>changeViewMode('single')}>Return to editing</button><button type="button" className="zd-exit-reading" onClick={()=>setPagesDrawerOpen(v=>!v)}>Pages</button></div>}
       <Navbar/>
       <MobileNavDrawer open={siteMenuOpen} onClose={()=>setSiteMenuOpen(false)}/>
-      <MobileEditorChrome onOpen={handleOpenFile} kind="Word" currentDraftId={editingSessionId} onSiteMenu={()=>setSiteMenuOpen(true)} name={fileName||'Untitled.docx'} status={collaboration?.status||(saveError?'Save failed':isSaving?'Saving…':'Saved locally')} tabs={['File','Format','Insert','Layout','More']} onSelect={tab=>window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-menu',{detail:tab}))} onBack={onBack} onDownload={()=>void handleDownload()} onShare={()=>{setShareCode('');setShareResult(null);setShareModalOpen(true);}} collaborationControls={collaboration?.controls(editorInstance,layout)} onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}/>
+      <MobileEditorChrome onOpen={handleOpenFile} kind="Word" currentDraftId={editingSessionId} onSiteMenu={()=>setSiteMenuOpen(true)} name={collaboration?.filename||fileName||'Untitled.docx'} status={collaboration?.status||(saveError?'Save failed':isSaving?'Saving…':'Saved locally')} tabs={['File','Format','Insert','Layout','More']} onSelect={tab=>window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-menu',{detail:tab}))} onBack={onBack} onDownload={()=>collaboration?collaboration.download():void handleDownload()} onShare={()=>{if(collaboration){collaboration.share();return;}setShareCode('');setShareResult(null);setShareModalOpen(true);}} collaborationControls={collaboration?.controls(editorInstance,layout)} onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}/>
 
       <MenuBar
         actions={<EditorHeader
-        fileName={fileName}
+        fileName={collaboration?.filename || fileName}
         currentDraftId={editingSessionId}
         isSaving={isSaving}
         hasSaved={!!lastSaved}
@@ -636,10 +704,11 @@ const handleDownload = useCallback(async (format?: string) => {
         saveError={saveError}
         onSaveStatusClick={()=>{if(saveError&&!conflictReason){void askConfirm(saveError+' Download a copy now?').then(yes=>{if(yes)void handleDownload();});}}}
         onBack={async()=>{if((!isSaving&&!saveError)||await askConfirm('Local recovery is still pending. Leave the editor anyway?'))onBack();}}
-        onDownload={handleDownload}
+        onDownload={collaboration?.download || handleDownload}
         onOpenFile={handleOpenFile}
         onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}
         onShareEdited={() => {
+          if(collaboration){collaboration.share();return;}
           setShareCode("");
           setShareResult(null);
           setShareModalOpen(true);
@@ -657,7 +726,7 @@ const handleDownload = useCallback(async (format?: string) => {
         editor={editorInstance}
         onNewDocument={handleStartBlank}
         onOpenFile={handleOpenFile}
-        onDownload={(format) => handleDownload(format)}
+        onDownload={(format) => collaboration ? collaboration.download(format) : handleDownload(format)}
         onFindReplace={() => { setReplaceStatus(""); setFindReplaceOpen(true); }}
         onRename={handleRename}
         onSaveAs={handleSaveAs}
@@ -668,7 +737,10 @@ const handleDownload = useCallback(async (format?: string) => {
       {!collaboration && collaborationEnabled && collaborationOpen && editorInstance && <CollaborationDialog
         filename={fileName || "Untitled.docx"} getSnapshot={async()=>({schema:editorInstance.schema,json:editorInstance.getJSON(),layout,
           sourceId:documentIdentity || editingSessionId,privateSessionId:editingSessionId})}
+        onCreated={connectCreated}
         onClose={()=>setCollaborationOpen(false)}/>}
+      {createdWorkspace && <LiveController id={createdWorkspace.id} created={createdWorkspace}
+        embedded={{editor:editorInstance,layout,onChange:activateLive,onReady:liveReady,onFailure:liveFailed}}/>}
       {exportMessage&&<div role="status" style={{padding:"5px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{exportMessage}<button aria-label="Dismiss export notice" onClick={()=>setExportMessage("")}>×</button></div>}
       {imageMessage&&<div role="alert" style={{padding:"6px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{imageMessage}<button onClick={()=>setImageMessage("")} aria-label="Dismiss image notice">×</button></div>}
 
@@ -694,7 +766,7 @@ const handleDownload = useCallback(async (format?: string) => {
           showPageBreaks={showPageBreaks}
           viewMode={viewMode}
           onViewModeChange={changeViewMode}
-          onEditorReady={setEditorInstance}
+          onEditorReady={editorReady}
           onPagesChange={setPages}
           onActivePageChange={setActivePage}
           onContentChange={handleContentChange}
@@ -703,7 +775,7 @@ const handleDownload = useCallback(async (format?: string) => {
           nativeLayout={!legacyPagination&&!stage01aPagination}
           importReport={detachedSource?undefined:nativeImport?.report}
           info={{
-            fileName,
+            fileName:collaboration?.filename || fileName,
             fileType: resumedType || fileType || "DOCX",
             fileSize: lastOutputSize===null?(fileSize||'Not exported yet'):`${lastOutputSize.toLocaleString()} B`,
             sizeLabel:lastOutputSize===null?'Source file size':'Last export size',

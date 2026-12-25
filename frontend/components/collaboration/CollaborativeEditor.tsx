@@ -10,7 +10,7 @@ import Collaboration from "@tiptap/extension-collaboration";
 import { yCursorPlugin } from "@tiptap/y-tiptap";
 import { Users, Settings, X, Copy, Download, LogOut, ShieldAlert } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import EditorShell from "@/components/editor/EditorShell";
+import EditorShell, { type EditorCollaboration } from "@/components/editor/EditorShell";
 import type { DocumentLayout } from "@/lib/editor/paginated-types";
 import { DOCX_MIME, exportEditorDocx, safeDocumentName, saveExport } from "@/lib/editor/docx/editor-export";
 import { modelText } from "@/lib/editor/docx/export";
@@ -35,12 +35,23 @@ function ExpiryCountdown({ expiresAt }: { expiresAt: string }) {
   return <p>Expires in {Math.floor(seconds / 3600)}h {Math.floor(seconds / 60) % 60}m {seconds % 60}s</p>;
 }
 
-export default function CollaborativeEditor({ id }: { id: string }) {
-  const room = useWorkspace(id);
+type Embedded = {
+  editor: Editor | null; layout: DocumentLayout;
+  onChange: (value: EditorCollaboration) => void;
+  onReady: () => void; onFailure: (message: string) => void;
+};
+
+export default function CollaborativeEditor({ id, created, embedded }: {
+  id: string; created?: { id: string; token: string }; embedded?: Embedded;
+}) {
+  const room = useWorkspace(id, created);
+  const connectionState = useRef({status:room.status, locked:room.locked});
+  connectionState.current = {status:room.status, locked:room.locked};
   const router = useRouter();
-  const [panel, setPanel] = useState(false);
+  const [panel, setPanel] = useState(!!embedded);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   const [sharedName, setSharedName] = useState("");
   const currentEditor = useRef<Editor | null>(null);
   const currentLayout = useRef<DocumentLayout | undefined>(undefined);
@@ -71,10 +82,12 @@ export default function CollaborativeEditor({ id }: { id: string }) {
       return [yCursorPlugin(awareness, { awarenessStateFilter: (_client, remote) => remote !== awareness.clientID })];
     } }),
   ] : [], [room.session]);
-  const run = async (fn: () => Promise<void>) => {
+  const run = async (fn: () => Promise<unknown>) => {
+    if (running.current) return;
+    running.current = true;
     setBusy(true); setNotice("");
     try { await fn(); } catch (error) { setNotice(error instanceof Error ? error.message : "Action failed."); }
-    finally { setBusy(false); }
+    finally { running.current = false; setBusy(false); }
   };
   const openIndependent = (file?: File) => {
     if (!file) { router.push("/editor?type=word"); return; }
@@ -86,45 +99,89 @@ export default function CollaborativeEditor({ id }: { id: string }) {
   };
   const action = (name: string, memberId?: string, confirmation?: string) => {
     if (confirmation && !window.confirm(confirmation)) return;
-    void run(() => room.action(name, memberId));
+    void run(async () => { await room.action(name, memberId); setNotice("Action completed."); });
   };
-  const exportCopy = async (editor: Editor | null, layout: DocumentLayout, kind: "download" | "private" | "share") => {
-    if (!editor) return;
-    if (kind === "share" && room.status !== "Synced") throw new Error("Wait for synchronization before sharing.");
+  const exportCopy = async (editor: Editor | null, layout: DocumentLayout, kind: "download" | "private" | "share", requestedFormat?: string, navigate = true) => {
+    if (!editor || editor.isDestroyed) throw new Error("The document is not ready yet.");
+    if (kind === "share") {
+      const deadline = Date.now() + 10000;
+      while (connectionState.current.status !== "Synced" && !connectionState.current.locked && Date.now() < deadline)
+        await new Promise(resolve => setTimeout(resolve, 100));
+      if (connectionState.current.status !== "Synced" && !connectionState.current.locked)
+        throw new Error("Wait for synchronization before sharing.");
+    }
     if (kind === "share" && !window.confirm("Sharing creates a separate file on the ZipDrop sharing service. Continue?")) return;
-    if (kind === "download" && !["docx", "txt", "html"].includes(format) &&
+    const outputFormat = requestedFormat || format;
+    if (kind === "download" && !["docx", "txt", "html"].includes(outputFormat) &&
       !window.confirm("This export sends the document to the conversion service outside the collaboration session. Continue?")) return;
     const name = safeDocumentName(sharedName || room.filename) + "-edited";
-    if (kind === "download" && format === "txt") {
+    if (kind === "download" && outputFormat === "txt") {
       saveExport(new Blob([modelText(editor.getJSON())], { type: "text/plain;charset=utf-8" }), name + ".txt"); return;
     }
-    if (kind === "download" && format === "html") {
+    if (kind === "download" && outputFormat === "html") {
       saveExport(new Blob(['<!DOCTYPE html><meta charset="utf-8">' + editor.getHTML()], { type: "text/html;charset=utf-8" }), name + ".html"); return;
     }
     const result = await exportEditorDocx(editor, layout, room.filename);
     const blob = new Blob([new Uint8Array(result.bytes)], { type: DOCX_MIME });
     if (kind === "download") {
-      if (format === "docx") saveExport(blob, name + ".docx");
+      if (outputFormat === "docx") saveExport(blob, name + ".docx");
       else {
-        const form = new FormData(); form.append("file", blob, name + ".docx"); form.append("format", format);
+        const form = new FormData(); form.append("file", blob, name + ".docx"); form.append("format", outputFormat);
         const response = await fetch("/api/editor/export-convert", { method: "POST", body: form });
         if (!response.ok) throw new Error("Document conversion failed.");
-        saveExport(await response.blob(), name + "." + format);
+        saveExport(await response.blob(), name + "." + outputFormat);
       }
     } else if (kind === "private") {
       const session = newSessionId();
       await saveSession(sessionInput(session, "word", name + ".docx", DOCX_MIME, blob, undefined, "handoff"));
-      router.push("/editor?session=" + session);
+      if (navigate) router.push("/editor?session=" + session);
+      return session;
     } else {
       const form = new FormData(); form.append("file", blob, name + ".docx");
       const response = await fetch("/api/share-edited", { method: "POST", body: form });
-      const data = await response.json();
-      if (!response.ok || !/^[A-Za-z0-9]{4}$/.test(data.code || "")) throw new Error("Could not share this copy.");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !/^[A-Za-z0-9]{4}$/.test(data.code || "")) throw new Error(data.error || "Could not share this copy.");
       setNotice("New sharing code: " + data.code);
     }
     if (result.warnings.length && kind !== "share") setNotice(result.warnings.join(" "));
   };
   const isHost = room.session?.member.role === "host";
+  if (embedded) { currentEditor.current = embedded.editor; currentLayout.current = embedded.layout; }
+  const embeddedRef = useRef(embedded);
+  embeddedRef.current = embedded;
+  const announced = useRef(false);
+  const controls = (editor: Editor | null, layout: DocumentLayout) => {
+    currentEditor.current = editor; currentLayout.current = layout;
+    return <button type="button" className="zd-collaborate-action" aria-label="Collaboration settings"
+      title="Collaboration settings" onClick={()=>setPanel(v=>!v)} aria-expanded={panel}>
+      <Users size={16}/>
+      <span className={styles.inlineAvatars}>{room.members.filter(m=>m.online).map(m=>
+        <span key={m.id} title={m.name} className={styles.avatar} style={{background:m.color}}>{avatarLabel(m.name)}</span>)}</span>
+      <Settings size={16}/>{isHost && room.pending.length > 0 && <span>{room.pending.length}</span>}
+    </button>;
+  };
+  const config: EditorCollaboration | undefined = room.session ? {
+    doc: room.session.doc, extensions, status: "Collaborative mode · " + room.status, locked: room.locked,
+    filename: sharedName || room.filename,
+    rename: name => { if (name.length <= 180 && !/[\x00-\x1f/\\]/.test(name)) doc?.getMap("meta").set("filename", name); },
+    openIndependent,
+    download: requestedFormat => { void run(async () => { await exportCopy(currentEditor.current, currentLayout.current!, "download", requestedFormat || "docx"); }); },
+    share: () => { setPanel(true); void run(async () => { await exportCopy(currentEditor.current, currentLayout.current!, "share"); }); },
+    controls,
+  } : undefined;
+  const configRef = useRef(config);
+  configRef.current = config;
+  useEffect(() => {
+    const target = embeddedRef.current;
+    if (!target) return;
+    if (configRef.current && (room.status === "Synced" || announced.current)) {
+      target.onChange(configRef.current);
+      if (!announced.current) { announced.current = true; target.onReady(); }
+    } else if (room.status === "Unavailable" || room.locked) {
+      target.onFailure(room.error || "Could not connect to the workspace.");
+    }
+  }, [room.session, room.status, room.locked, room.error, room.members, room.pending, extensions, panel, busy, format, sharedName, room.filename]);
+  if (!room.session && embedded) return null;
   if (!room.session) return <><Navbar/><main className={styles.entry}>
     <h1>Collaborative Editing</h1><p role="status">{room.status}</p>
     {room.error && <p role="alert">{room.error}</p>}
@@ -132,23 +189,13 @@ export default function CollaborativeEditor({ id }: { id: string }) {
     <p><Link href="/collaboration">Enter a collaboration code</Link></p>
   </main></>;
   return <div className={styles.workspace} style={{display:"contents"}}>
-    <EditorShell fileName={sharedName || room.filename || "Document.docx"} fileType="docx" fileSize="" initialContent=""
+    {!embedded && <EditorShell fileName={sharedName || room.filename || "Document.docx"} fileType="docx" fileSize="" initialContent=""
       hasFileUrl={false} onBack={()=>router.push("/editor?type=word")} onFileSelect={openIndependent}
       onRename={name=>{ if (name.length <= 180 && !/[\x00-\x1f/\\]/.test(name)) doc?.getMap("meta").set("filename", name); }}
-      collaboration={{
-        doc: room.session.doc, extensions, status: "Collaborative mode · " + room.status, locked: room.locked,
-        openIndependent,
-        controls: (editor, layout) => {
-          currentEditor.current = editor; currentLayout.current = layout;
-          return <button type="button" className="zd-collaborate-action" aria-label="Collaboration settings"
-            title="Collaboration settings" onClick={()=>setPanel(v=>!v)} aria-expanded={panel}>
-            <Users size={16}/>
-            <span className={styles.inlineAvatars}>{room.members.filter(m=>m.online).map(m=>
-              <span key={m.id} title={m.name} className={styles.avatar} style={{background:m.color}}>{avatarLabel(m.name)}</span>)}</span>
-            <Settings size={16}/>{isHost && room.pending.length > 0 && <span>{room.pending.length}</span>}
-          </button>;
-        },
-      }}/>
+      collaboration={config!}/>}
+    {!panel && (room.locked || notice) && typeof document !== "undefined" && createPortal(
+      <aside className={styles.requestNotice} role="status"><p>{notice || room.error || room.status}</p>
+        <button onClick={()=>setPanel(true)}>Document actions</button></aside>, document.body)}
     {!panel && isHost && room.pending.length > 0 && typeof document !== "undefined" && createPortal(
       <aside className={styles.requestNotice} aria-label="Join request" role="status">
         <div className={styles.memberRow}>
@@ -181,10 +228,10 @@ export default function CollaborativeEditor({ id }: { id: string }) {
           {room.pending.map(m=><div key={m.id}><p>{m.name} requests access</p><div className={styles.actionGrid}>
             <button disabled={busy} onClick={()=>action("approve",m.id)}>Accept</button>
             <button disabled={busy} onClick={()=>action("decline",m.id)}>Reject</button></div></div>)}</section>}
-        <section><h3>Workspace settings</h3><ExpiryCountdown expiresAt={room.expiresAt}/>
+        <section><h3>Workspace settings</h3>{room.locked ? <p role="status">{room.status}</p> : <ExpiryCountdown expiresAt={room.expiresAt}/>}
           {isHost && <label className={styles.toggleLabel}>
             <span>Allow new join requests</span>
-            <input type="checkbox" role="switch" checked={room.allowJoin === true} disabled={busy || room.allowJoin === null}
+            <input type="checkbox" role="switch" checked={room.allowJoin === true} disabled={busy || room.locked || room.allowJoin === null}
               onChange={()=>action(room.allowJoin?"disable":"allow")}/>
           </label>}</section>
         <section><h3>Document actions</h3>
@@ -193,13 +240,17 @@ export default function CollaborativeEditor({ id }: { id: string }) {
           <div className={styles.actionGrid}>
             <button disabled={busy} onClick={()=>currentLayout.current&&void run(()=>exportCopy(currentEditor.current,currentLayout.current!,"download"))}><Download size={15}/> Download Latest</button>
             <button disabled={busy} onClick={()=>currentLayout.current&&void run(()=>exportCopy(currentEditor.current,currentLayout.current!,"private"))}>Create Private Copy</button>
-            <button disabled={busy || room.status!=="Synced"} onClick={()=>currentLayout.current&&void run(()=>exportCopy(currentEditor.current,currentLayout.current!,"share"))}>Share Edited Copy</button>
+            <button disabled={busy || (!room.locked && room.status!=="Synced")} onClick={()=>currentLayout.current&&void run(async()=>{await exportCopy(currentEditor.current,currentLayout.current!,"share");})}>Share Edited Copy</button>
           </div></section>
         <section><h3>Session actions</h3><div className={styles.actionGrid}>
-          <button disabled={busy} onClick={()=>{if(window.confirm("Leave this collaboration?"))void run(async()=>{
-            if(!isHost){await room.action("leave");await forgetWorkspace(id);} router.push("/editor?type=word");
+          <button disabled={busy || room.locked} onClick={()=>{if(window.confirm("Leave this collaboration and open an independent private copy?"))void run(async()=>{
+            if (!currentLayout.current) throw new Error("The document is not ready yet.");
+            const session = await exportCopy(currentEditor.current,currentLayout.current,"private",undefined,false);
+            if (!session) throw new Error("Could not save a private copy.");
+            if(!isHost) await room.action("leave");
+            router.push("/editor?session=" + session);
           });}}><LogOut size={15}/> Leave</button>
-          {isHost && <button className={styles.danger} disabled={busy} onClick={()=>action("end",undefined,"End collaboration for everyone?")}>End Collaboration</button>}
+          {isHost && <button className={styles.danger} disabled={busy || room.locked} onClick={()=>action("end",undefined,"End collaboration for everyone? Ask participants to save or download their latest work first. Synchronization will stop and the code will be invalidated.")}>End Collaboration</button>}
         </div></section>
         {(notice || room.error) && <p role="status">{notice || room.error}</p>}
       </aside>, document.body)}

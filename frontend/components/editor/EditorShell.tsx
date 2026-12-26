@@ -29,7 +29,8 @@ import InsertPickers from './InsertPickers';
 import TableSelectionUI from './TableSelectionUI';
 import {askText,askConfirm,showMessage} from '@/lib/editor/dialogs';
 import type { NativeImport } from "@/lib/editor/docx/types";
-import {readSession, saveSessionDraft} from '@/lib/editing-sessions';
+import {readSession, saveChangedDraft, sessionInput, publishDraftUrl} from '@/lib/editing-sessions';
+import SaveDocumentDialog from './SaveDocumentDialog';
 import { exportEditorDocx,legacyExportEnabled,safeDocumentName,saveExport,DOCX_MIME } from "@/lib/editor/docx/editor-export";
 import { modelText } from "@/lib/editor/docx/export";
 import CollaborationDialog from "@/components/collaboration/CollaborationDialog";
@@ -61,6 +62,7 @@ interface EditorShellProps {
   /** Stable source identity used to isolate autosave/recovery between documents. */
   documentIdentity?: string;
   editingSessionId?: string;
+  requireDraftName?: boolean;
   storageUnavailable?: boolean;
   onBack: () => void;
   onFileSelect: (file: File) => void;
@@ -143,6 +145,7 @@ export default function EditorShell({
   hasFileUrl,
   documentIdentity,
   editingSessionId,
+  requireDraftName,
   storageUnavailable,
   onBack,
   onFileSelect,
@@ -256,6 +259,14 @@ export default function EditorShell({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveAsNameRef = useRef<string | null>(null);
   const pendingSaveRef=useRef<RecoveryRecord|null>(null);
+  const namedDraft=useRef(false);
+  const namingDismissed=useRef(false);
+  const initialDraftState=useRef<{model:string;layout:string;name:string}|null>(null);
+  const [namingOpen,setNamingOpen]=useState(false);
+  const [namingBusy,setNamingBusy]=useState(false);
+  const [namingError,setNamingError]=useState('');
+  const currentLayoutRef=useRef(layout);currentLayoutRef.current=layout;
+  const currentNameRef=useRef(fileName);currentNameRef.current=fileName;
   const saveGeneration=useRef(0);
   const recoveryHold=useRef(true);
   const editorRef=useRef(editorInstance);editorRef.current=editorInstance;
@@ -269,7 +280,14 @@ export default function EditorShell({
     if(current&&!current.isDestroyed&&record.key===keyRef.current){const storage=(current.storage as unknown as {nativeImportAttributes?:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline']}}).nativeImportAttributes;record={...record,model:current.getJSON(),original:storage?.original,baseline:storage?.baseline};}
     record={...record,sourceFingerprint:sourceHash.current,writer:writer.current,baseTimestamp:revision.current};
     const generation=++saveGeneration.current;
-    let saved=false;try{if(editingSessionId){await saveSessionDraft(editingSessionId,record);saved=true;}else saved=await writeEditorRecovery(record);}catch(error){if(error instanceof RecoveryConflict){recoveryHold.current=true;setRecoveryOffer(error.latest);setConflictReason(error.message);setSaveError(error.message);setIsSaving(false);return false;}if(editingSessionId){setSaveError(error instanceof Error?error.message:'Unable to save locally.');setIsSaving(false);return false;}}
+    if(!namedDraft.current)return false;
+    setIsSaving(true);
+    let saved=false;try{if(editingSessionId){
+      const original=record.original||sourceRef.current.docxBuffer;
+      const source=original?new Blob([original],{type:DOCX_MIME}):undefined;
+      await saveChangedDraft(sessionInput(editingSessionId,'word',record.fileName,DOCX_MIME,source),record);
+      publishDraftUrl(editingSessionId);saved=true;
+    }else saved=await writeEditorRecovery(record);}catch(error){if(error instanceof RecoveryConflict){recoveryHold.current=true;setRecoveryOffer(error.latest);setConflictReason(error.message);setSaveError(error.message);setIsSaving(false);return false;}if(editingSessionId){setSaveError(error instanceof Error?error.message:'Unable to save locally.');setIsSaving(false);return false;}}
     if(!saved){try{localStorage.setItem(record.key,JSON.stringify({...record,original:undefined,baseline:undefined}));saved=!record.original;}catch{/* Keep dirty state and expose failure. */}}
     if(generation!==saveGeneration.current)return saved;
     if(saved){revision.current=record.timestamp;rememberActiveRecovery(record.key);pendingSaveRef.current=null;setIsSaving(false);setSaveError('');setLastSaved(new Date());}
@@ -285,7 +303,7 @@ export default function EditorShell({
     void (async()=>{const fingerprint=source.docxBuffer?await documentFingerprint(source.docxBuffer):source.initialContent?await documentFingerprint(source.initialContent):undefined;if(!active)return;
       sourceHash.current=fingerprint;revision.current=0;
       const key=hasFileUrl?autosaveKey(source.fileName,source.fileType,source.documentIdentity):fingerprint?autosaveKey(source.fileName,source.fileType,`file:${source.fileName}:${fingerprint}`):activeRecoveryKey()||`${AUTOSAVE_PREFIX}draft-${crypto.randomUUID()}`;
-      rememberActiveRecovery(key,true);setRecoveryKey(key);
+      setRecoveryKey(key);
     })().catch(()=>{if(active){setSaveError('Local recovery could not be initialized. Download a copy before leaving.');setIsSaving(false);}});
     return()=>{active=false;};
   },[docxBuffer,initialContent,loadKey,hasFileUrl,externalIdentity,detachedSource,collaboration]);
@@ -293,6 +311,7 @@ export default function EditorShell({
   useEffect(() => {
     if(!recoveryKey||collaboration)return;
     let active = true;
+    namedDraft.current=false;namingDismissed.current=false;initialDraftState.current=null;
     setRecoveryReady(false);
     recoveryHold.current=true;
     void (async()=>{let saved=editingSessionId?(await readSession<RecoveryRecord>(editingSessionId))?.draft||null:await readEditorRecoveryRecord(recoveryKey);const source=sourceRef.current;
@@ -301,6 +320,7 @@ export default function EditorShell({
       return saved;
     })().then((saved) => {
       if(!active)return;
+      namedDraft.current=!!saved;
       recoveryHold.current=!!saved;
       if(saved){revision.current=saved.timestamp;if(saveTimerRef.current)clearTimeout(saveTimerRef.current);setRecoveryOffer(saved);}
       else{setRecoveryReady(true);setRecoveryOffer(null);if(pendingSaveRef.current){pendingSaveRef.current={...pendingSaveRef.current,key:recoveryKey};void persist(pendingSaveRef.current);}}
@@ -315,36 +335,64 @@ export default function EditorShell({
   const chars=useMemo(()=>{const value=plainText.replace(/\n/g,'');return editorInstance?(typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length:Array.from(value).length):countChars(content);},[plainText,editorInstance,content]);
 
   const handleContentChange = useCallback(
-    (html: string, nextLayout?: DocumentLayout) => {
+    (html: string, nextLayout?: DocumentLayout, nextName?:string) => {
       setContent(html);
       setLastOutputSize(null);
       if(collaboration)return;
-      setIsSaving(true);
+      if(!localEdits.current&&!nextLayout&&!nextName)return;
+      const model=editorRef.current?.getJSON();
+      if(initialDraftState.current && model &&
+        JSON.stringify(model)===initialDraftState.current.model &&
+        JSON.stringify(nextLayout||currentLayoutRef.current)===initialDraftState.current.layout &&
+        (nextName||currentNameRef.current)===initialDraftState.current.name && !namedDraft.current) {
+        if(saveTimerRef.current)clearTimeout(saveTimerRef.current);
+        pendingSaveRef.current=null;setIsSaving(false);return;
+      }
+      setIsSaving(false);
       saveGeneration.current++;
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       const storage=(editorInstance?.storage as unknown as {nativeImportAttributes?:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline']}})?.nativeImportAttributes;
-      const record:RecoveryRecord={key:recoveryKey,fileName,fileType,content:html,layout:nextLayout||layout,timestamp:Date.now(),model:editorInstance?.getJSON(),original:storage?.original,baseline:storage?.baseline};
+      const record:RecoveryRecord={key:recoveryKey,fileName:nextName||fileName,fileType,content:html,layout:nextLayout||layout,timestamp:Date.now(),model:editorInstance?.getJSON(),original:storage?.original,baseline:storage?.baseline};
       pendingSaveRef.current=record;
       saveTimerRef.current = setTimeout(() => {
+        if(!namedDraft.current){setIsSaving(false);if(!namingDismissed.current)setNamingOpen(true);return;}
         if(!recoveryHold.current||(editingSessionId&&recoveryReady))void persist(record);
       }, 1200);
     },
     [fileName, fileType, recoveryKey, layout,editorInstance,persist,editingSessionId,recoveryReady,collaboration]
   );
-  useEffect(()=>{if(!editorInstance)return;const changed=({transaction}:{transaction:import('@tiptap/pm/state').Transaction})=>{if(transaction.docChanged&&transaction.getMeta('addToHistory')!==false)localEdits.current=true;};editorInstance.on('update',changed);return()=>{editorInstance.off('update',changed);};},[editorInstance]);
+  const handoffPrompted=useRef(false);
+  useEffect(()=>{
+    if(!requireDraftName||!recoveryReady||!editorInstance||collaboration||namedDraft.current||handoffPrompted.current)return;
+    handoffPrompted.current=true;
+    const storage=(editorInstance.storage as unknown as {nativeImportAttributes?:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline']}}).nativeImportAttributes;
+    pendingSaveRef.current={key:recoveryKey,fileName,fileType,content:editorInstance.getHTML(),layout:currentLayoutRef.current,
+      timestamp:Date.now(),model:editorInstance.getJSON(),original:storage?.original,baseline:storage?.baseline};
+    setNamingOpen(true);
+  },[requireDraftName,recoveryReady,editorInstance,collaboration,recoveryKey,fileName,fileType]);
+  useEffect(()=>{if(!editorInstance)return;const changed=({transaction}:{transaction:import('@tiptap/pm/state').Transaction})=>{
+    if(transaction.docChanged&&transaction.getMeta('addToHistory')!==false&&!transaction.getMeta('preventUpdate')){
+      initialDraftState.current ||= {model:JSON.stringify(transaction.before.toJSON()),layout:JSON.stringify(currentLayoutRef.current),name:currentNameRef.current};
+      localEdits.current=true;
+    }
+  };editorInstance.on('transaction',changed);return()=>{editorInstance.off('transaction',changed);};},[editorInstance]);
 
   const layoutSaveRef=useRef<((next:DocumentLayout)=>void)|null>(null);
   layoutSaveRef.current=editorInstance&&recoveryReady?(next)=>handleContentChange(editorInstance.getHTML(),next):null;
-  const handleLayoutChange = useCallback((next: DocumentLayout) => {
+  const handleLayoutChange = useCallback((next: DocumentLayout, userInitiated=true) => {
+    if(JSON.stringify(next)===JSON.stringify(currentLayoutRef.current))return;
+    if(userInitiated&&!collaboration&&editorRef.current){
+      initialDraftState.current ||= {model:JSON.stringify(editorRef.current.getJSON()),layout:JSON.stringify(currentLayoutRef.current),name:currentNameRef.current};
+      localEdits.current=true;
+    }
     setLayout(next);
     if(collaboration){
       const meta=collaboration.doc.getMap('meta');
       if(JSON.stringify(meta.get('layoutData'))!==JSON.stringify(next)) meta.set('layoutData',next);
       return;
     }
-    try { localStorage.setItem(`${recoveryKey}:layout`, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
-    layoutSaveRef.current?.(next);
-  }, [recoveryKey,collaboration]);
+    if(userInitiated)layoutSaveRef.current?.(next);
+  }, [collaboration]);
 
   const collaborationDoc=collaboration?.doc;
   useEffect(()=>{
@@ -363,7 +411,7 @@ export default function EditorShell({
     handleLayoutChange({...DEFAULT_LAYOUT,pageSize:"Custom",orientation:section.orientation,
       customWidth:section.orientation==="landscape"?section.height:section.width,
       customHeight:section.orientation==="landscape"?section.width:section.height,
-      margins:section.margins,columns:1});
+      margins:section.margins,columns:1},false);
   },[nativeImport,handleLayoutChange,detachedSource,collaboration]);
 
   const handleReplaceAll = useCallback(() => {
@@ -388,7 +436,7 @@ export default function EditorShell({
   }, [editorInstance, findText, replaceText]);
 
   useEffect(() => {
-    const flush=()=>{const record=pendingSaveRef.current;if(!record||recoveryHold.current)return;void persist(record);if(!editingSessionId)try{localStorage.setItem(record.key,JSON.stringify({...record,original:undefined,baseline:undefined}));}catch{/* Keep the browser leave warning. */}};
+    const flush=()=>{const record=pendingSaveRef.current;if(!record||recoveryHold.current||!namedDraft.current)return;void persist(record);if(!editingSessionId)try{localStorage.setItem(record.key,JSON.stringify({...record,original:undefined,baseline:undefined}));}catch{/* Keep the browser leave warning. */}};
     const hidden=()=>{if(document.visibilityState==='hidden')flush();};
     window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',flush);document.addEventListener('visibilitychange',hidden);
     return () => {
@@ -398,8 +446,8 @@ export default function EditorShell({
   }, [persist,editingSessionId]);
 
   useEffect(() => {
-    if (!isSaving&&!saveError) return;
     const warn = (event: BeforeUnloadEvent) => {
+      if(!pendingSaveRef.current&&!saveError)return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -407,9 +455,31 @@ export default function EditorShell({
     return () => window.removeEventListener("beforeunload", warn);
   }, [isSaving,saveError]);
 
+  useEffect(()=>{
+    const guard=(event:MouseEvent)=>{
+      const link=(event.target as Element|null)?.closest('a[href]') as HTMLAnchorElement|null;
+      if(!pendingSaveRef.current||!link||link.target==='_blank'||event.ctrlKey||event.metaKey||event.shiftKey)return;
+      if(!window.confirm('You have unsaved changes. Leave the editor?')){event.preventDefault();event.stopImmediatePropagation();}
+    };
+    document.addEventListener('click',guard,true);return()=>document.removeEventListener('click',guard,true);
+  },[]);
+
+  const confirmDocumentName=async(name:string)=>{
+    const pending=pendingSaveRef.current;
+    if(!pending)return;
+    setNamingBusy(true);setNamingError('');
+    namedDraft.current=true;
+    const record={...pending,fileName:name,content:editorRef.current?.getHTML()||pending.content,layout:currentLayoutRef.current,timestamp:Date.now()};
+    const saved=await persist(record);
+    if(saved){onRename?.(name);namingDismissed.current=false;setNamingOpen(false);}
+    else{namedDraft.current=false;setNamingError('Could not save locally. Please try again.');}
+    setNamingBusy(false);
+  };
+
   const handleStartBlank = useCallback(async () => {
     if(editorInstance?.state.doc.textContent&&!await askConfirm('Start a new document? Download a copy first if you need the current document.'))return;
     if(collaboration){collaboration.openIndependent();return;}
+    if(pendingSaveRef.current&&!namedDraft.current){if(!window.confirm('Your changes are not saved locally. Discard them and start a new document?'))return;pendingSaveRef.current=null;}
     if(pendingSaveRef.current&&!recoveryHold.current&&!await persist(pendingSaveRef.current))return;
     if(editingSessionId){window.location.assign('/editor?type=word');return;}
     const key=`${AUTOSAVE_PREFIX}draft-${crypto.randomUUID()}`;sourceHash.current=undefined;revision.current=0;setDetachedSource(true);setResumedType('docx');setRecoveryKey(key);rememberActiveRecovery(key,true);
@@ -578,8 +648,15 @@ const handleDownload = useCallback(async (format?: string) => {
   const handleRename = useCallback(async () => {
     const current = (collaboration?.filename || fileName).replace(/\.[^.]+$/, "");
     const next = (await askText("Rename document", current))?.trim();
-    if (next && next !== current) (collaboration?.rename || onRename)?.(`${next}.${fileType || "docx"}`);
-  }, [fileName, fileType, onRename, collaboration]);
+    if (next && next !== current) {
+      const name=`${next}.${fileType || "docx"}`;
+      (collaboration?.rename || onRename)?.(name);
+      if(!collaboration&&editorRef.current){
+        initialDraftState.current ||= {model:JSON.stringify(editorRef.current.getJSON()),layout:JSON.stringify(currentLayoutRef.current),name:currentNameRef.current};
+        localEdits.current=true;handleContentChange(editorRef.current.getHTML(),undefined,name);
+      }
+    }
+  }, [fileName, fileType, onRename, collaboration,handleContentChange]);
 
   const handleSaveAs = useCallback(async () => {
     const current = (collaboration?.filename || fileName).replace(/\.[^.]+$/, "");
@@ -587,7 +664,7 @@ const handleDownload = useCallback(async (format?: string) => {
     if (!next) return;
     saveAsNameRef.current = next;
     void handleDownload(fileType === "txt" ? "txt" : "docx").finally(() => { saveAsNameRef.current = null; });
-  }, [fileName, fileType, handleDownload]);
+  }, [fileName, fileType, handleDownload,collaboration?.filename]);
 
   const handlePrint=useCallback(()=>{if(editorInstance)void printDocument(editorInstance).catch(error=>setExportMessage(error instanceof Error?error.message:'Printing failed.'));},[editorInstance]);
   useEffect(()=>{const shortcuts=(event:KeyboardEvent)=>{
@@ -691,7 +768,7 @@ const handleDownload = useCallback(async (format?: string) => {
       {viewMode==='reading'&&<div className="zd-reading-controls"><button type="button" className="zd-exit-reading" onClick={()=>changeViewMode('single')}>Return to editing</button><button type="button" className="zd-exit-reading" onClick={()=>setPagesDrawerOpen(v=>!v)}>Pages</button></div>}
       <Navbar/>
       <MobileNavDrawer open={siteMenuOpen} onClose={()=>setSiteMenuOpen(false)}/>
-      <MobileEditorChrome onOpen={handleOpenFile} kind="Word" currentDraftId={editingSessionId} onSiteMenu={()=>setSiteMenuOpen(true)} name={collaboration?.filename||fileName||'Untitled.docx'} status={collaboration?.status||(saveError?'Save failed':isSaving?'Saving…':'Saved locally')} tabs={['File','Format','Insert','Layout','More']} onSelect={tab=>window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-menu',{detail:tab}))} onBack={onBack} onDownload={()=>collaboration?collaboration.download():void handleDownload()} onShare={()=>{if(collaboration){collaboration.share();return;}setShareCode('');setShareResult(null);setShareModalOpen(true);}} collaborationControls={collaboration?.controls(editorInstance,layout)} onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}/>
+      <MobileEditorChrome onOpen={handleOpenFile} kind="Word" currentDraftId={editingSessionId} onSiteMenu={()=>setSiteMenuOpen(true)} name={collaboration?.filename||fileName||'Untitled.docx'} status={collaboration?.status||(saveError?'Save failed':isSaving?'Saving locally...':pendingSaveRef.current?'Unsaved changes':lastSaved?'Saved locally':'No unsaved changes')} tabs={['File','Format','Insert','Layout','More']} onSelect={tab=>window.dispatchEvent(new CustomEvent('zipdrop:mobile-word-menu',{detail:tab}))} onBack={()=>{if(!pendingSaveRef.current||window.confirm('You have unsaved changes. Leave the editor?'))onBack();}} onDownload={()=>collaboration?collaboration.download():void handleDownload()} onShare={()=>{if(collaboration){collaboration.share();return;}setShareCode('');setShareResult(null);setShareModalOpen(true);}} collaborationControls={collaboration?.controls(editorInstance,layout)} onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}/>
 
       <MenuBar
         actions={<EditorHeader
@@ -699,11 +776,12 @@ const handleDownload = useCallback(async (format?: string) => {
         currentDraftId={editingSessionId}
         isSaving={isSaving}
         hasSaved={!!lastSaved}
+        hasChanges={!!pendingSaveRef.current}
         collaborationStatus={collaboration?.status}
         collaborationControls={collaboration?.controls(editorInstance,layout)}
         saveError={saveError}
-        onSaveStatusClick={()=>{if(saveError&&!conflictReason){void askConfirm(saveError+' Download a copy now?').then(yes=>{if(yes)void handleDownload();});}}}
-        onBack={async()=>{if((!isSaving&&!saveError)||await askConfirm('Local recovery is still pending. Leave the editor anyway?'))onBack();}}
+        onSaveStatusClick={()=>{if(!namedDraft.current&&pendingSaveRef.current){setNamingOpen(true);return;}if(saveError&&!conflictReason){void askConfirm(saveError+' Download a copy now?').then(yes=>{if(yes)void handleDownload();});}}}
+        onBack={async()=>{if((!pendingSaveRef.current&&!isSaving&&!saveError)||await askConfirm('Local recovery is still pending. Leave the editor anyway?'))onBack();}}
         onDownload={collaboration?.download || handleDownload}
         onOpenFile={handleOpenFile}
         onCollaborate={!collaboration&&collaborationEnabled&&editorInstance?()=>setCollaborationOpen(true):undefined}
@@ -734,6 +812,11 @@ const handleDownload = useCallback(async (format?: string) => {
         onZoom={(delta) => setZoom((z) => Math.min(Math.max(z + delta, 50), 200))}
       />
       <Toolbar editor={editorInstance} showRulers={showRulers} />
+      {namingDismissed.current&&!namedDraft.current&&pendingSaveRef.current&&<button type="button" onClick={()=>setNamingOpen(true)}>Save locally</button>}
+      {namingOpen&&!collaboration&&<SaveDocumentDialog
+        suggestion={(fileName||'').replace(/\.docx$/i,'').replace(/^Untitled(?: document)?$/i,'')}
+        busy={namingBusy} error={namingError} onSave={name=>void confirmDocumentName(name)}
+        onDismiss={()=>{namingDismissed.current=true;setNamingOpen(false);setNamingError('');setIsSaving(false);}}/>}
       {!collaboration && collaborationEnabled && collaborationOpen && editorInstance && <CollaborationDialog
         filename={fileName || "Untitled.docx"} getSnapshot={async()=>({schema:editorInstance.schema,json:editorInstance.getJSON(),layout,
           sourceId:documentIdentity || editingSessionId,privateSessionId:editingSessionId})}

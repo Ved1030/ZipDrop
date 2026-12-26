@@ -8,6 +8,7 @@ interface EditorHeaderProps {
   fileName: string;
   isSaving: boolean;
   hasSaved?: boolean;
+  hasChanges?: boolean;
   saveError?: string;
   onSaveStatusClick?: ()=>void;
   onBack: ()=>void;
@@ -21,14 +22,14 @@ interface EditorHeaderProps {
   collaborationStatus?: string;
   collaborationControls?: ReactNode;
 }
-export default function EditorHeader({isSaving,hasSaved,saveError,onSaveStatusClick,onDownload,onOpenFile,onShareEdited,onTogglePages,onToggleInfo,onCollaborate,currentDraftId,collaborationStatus,collaborationControls}:EditorHeaderProps) {
+export default function EditorHeader({isSaving,hasSaved,hasChanges,saveError,onSaveStatusClick,onDownload,onOpenFile,onShareEdited,onTogglePages,onToggleInfo,onCollaborate,currentDraftId,collaborationStatus,collaborationControls}:EditorHeaderProps) {
   const [anchor,setAnchor]=useState<MenuAnchor|null>(null);
   return <div className="zd-word-actions">
     <LocalDrafts currentId={currentDraftId}/>
     {collaborationStatus ? <span className="zd-save-status" role="status">{collaborationStatus}</span> :
       <button className="zd-save-status" onClick={onSaveStatusClick} title={saveError||"Changes saved locally in this browser"} aria-live="polite" style={{color:saveError?"#b42318":undefined}}>
         {saveError?<AlertCircle size={13}/>:isSaving?<LoaderCircle size={13}/>:<Check size={13}/>}
-        <span>{saveError?"Unable to save locally":isSaving?"Saving locally...":hasSaved?"Saved locally":"Unsaved changes"}</span>
+        <span>{saveError?"Unable to save locally":isSaving?"Saving locally...":hasChanges?"Unsaved changes":hasSaved?"Saved locally":"No unsaved changes"}</span>
       </button>}
     <button className="zd-action-panel" aria-label="Show pages" title="Pages" onClick={onTogglePages}><PanelLeft size={16}/></button>
     <button className="zd-action-panel" aria-label="Show document information" title="Document information" onClick={onToggleInfo}><Info size={16}/></button>

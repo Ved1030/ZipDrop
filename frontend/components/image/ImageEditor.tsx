@@ -15,7 +15,7 @@ import styles from "./image-editor.module.css";
 import type { TeethStroke } from "@/lib/image/teethWhitening";
 import RecommendedTools from "@/components/recommendations/RecommendedTools";
 import LocalDrafts from '@/components/LocalDrafts';
-import {forkSession,isSessionActiveElsewhere,isSessionId,newSessionId,readSession,saveSession,saveSessionDraft,sessionInput,useActiveEditingSession} from '@/lib/editing-sessions';
+import {forkSession,isSessionActiveElsewhere,isSessionId,newSessionId,readSession,saveChangedDraft,sessionInput,publishDraftUrl,useActiveEditingSession} from '@/lib/editing-sessions';
 
 type Tool = "adjust" | "crop" | "resize" | "flip" | "filters" | "effects" | "teeth" | "text" | "draw" | "shapes" | "stickers" | "frames" | "watermark" | "background";
 type Format = "png" | "jpeg" | "webp";
@@ -118,6 +118,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
   const sourceUrlsRef = useRef<string[]>([]);
   const sessionRef=useRef(''), booted=useRef(false);
   const flushCurrent=useRef<(()=>Promise<boolean>)|null>(null), saveVersion=useRef(0);
+  const savedSignature=useRef(''), draftId=useRef(''), pendingDraft=useRef(false), sourceCode=useRef<string|undefined>(undefined);
   const [sessionId,setSessionId]=useState(''),[sessionReady,setSessionReady]=useState(false);
   useActiveEditingSession(sessionId);
   const [draftStatus,setDraftStatus]=useState('');
@@ -170,7 +171,9 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
         URL.revokeObjectURL(url);return;
       }
       const id=resume?.id||newSessionId();sessionRef.current=id;setSessionId(id);setSessionReady(false);
-      if(!resume){const address=new URL(location.href);['fileUrl','filename','code'].forEach(k=>address.searchParams.delete(k));address.searchParams.set('session',id);window.history.replaceState(window.history.state,'',address);}
+      savedSignature.current='';draftId.current=id;pendingDraft.current=false;sourceCode.current=resume?.code;
+      flushCurrent.current=null;
+      if(!resume){const address=new URL(location.href);['fileUrl','filename','code','session'].forEach(k=>address.searchParams.delete(k));window.history.replaceState(window.history.state,'',address);}
       imageRef.current=img;setFile(nextFile);backgroundSourceRef.current={original:{file:nextFile,url,image:img}};
       setSourceMode('original');setOutput({width:img.naturalWidth,height:img.naturalHeight});setCrop({x:0,y:0,width:1,height:1});setCropDraft({x:0,y:0,width:1,height:1});
       setAdjustments(initialAdjustments);setRotation(0);setFlipX(false);setFlipY(false);setObjects([]);setDrawPaths([]);setTeethStrokes([]);setSelectedFilter('none');setFilterIntensity(100);setTeethActive(null);setTeethCursor(null);teethDrawingRef.current=[];setFit(true);setZoom(100);setPan({x:0,y:0});setHistory([]);setFuture([]);setStatus('');
@@ -182,8 +185,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
         if(draft.removed){try{const removed=new File([draft.removed],nextFile.name.replace(/\.[^.]+$/,'')+'.png',{type:'image/png'});const removedUrl=URL.createObjectURL(removed);sourceUrlsRef.current.push(removedUrl);const decoded=new Image();decoded.src=removedUrl;await decoded.decode();backgroundSourceRef.current.removed={file:removed,url:removedUrl,image:decoded};if(s.sourceMode==='removed'){imageRef.current=decoded;setFile(removed);}}catch{setStatus('A saved image asset could not be restored.');return;}}
         setAdjustments(s.adjustments);setRotation(s.rotation);setFlipX(s.flipX);setFlipY(s.flipY);setCrop(s.crop);setCropDraft(s.crop);setOutput(s.output);setObjects(s.objects||[]);setDrawPaths(s.drawPaths||[]);setTeethStrokes(s.teethStrokes||[]);setTeethIntensity(s.teethIntensity??40);setTeethSoftness(s.teethSoftness??60);setSelectedFilter(s.selectedFilter||'none');setFilterIntensity(s.filterIntensity??100);setSourceMode(s.sourceMode);
       }
-      try{if(!resume?.existing)await saveSession(sessionInput(id,'image',nextFile.name,nextFile.type,nextFile,resume?.code));setDraftStatus('Saved locally');setSessionReady(true);}
-      catch{setDraftStatus('Unable to save locally');}
+      setDraftStatus(resume?.existing?'Saved locally':'');setSessionReady(true);
     })();};
     img.onerror=()=>setStatus('This image could not be decoded. It may be corrupted.');img.src=url;
   }, []);
@@ -202,7 +204,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
     const filename = params.get("filename");
     const requested=params.get('session');
     let id=isSessionId(requested)?requested:newSessionId();
-    if(id!==requested){const address=new URL(location.href);address.searchParams.set('session',id);window.history.replaceState(window.history.state,'',address);}
+    if(id!==requested){const address=new URL(location.href);address.searchParams.delete('session');window.history.replaceState(window.history.state,'',address);}
     sessionRef.current=id;
     const extension = (filename||'').split(".").pop()?.toLowerCase() || "";
     const extensionMime: Record<string, string> = {
@@ -216,7 +218,7 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
       try {
         if(await isSessionActiveElsewhere(id)){
           const copy=await forkSession(id);
-          if(copy){id=copy.id;sessionRef.current=id;const address=new URL(location.href);address.searchParams.set('session',id);window.history.replaceState(window.history.state,'',address);}
+          if(copy){id=copy.id;sessionRef.current=id;}
         }
         setSessionId(id);
         const saved=await readSession<ImageDraft>(id).catch(()=>null);
@@ -240,16 +242,30 @@ export default function ImageEditor({ pageTitle = "Image Editor", pageDescriptio
     if(!sessionReady||!sessionRef.current||!file)return;
     const id=sessionRef.current;
     const draft:ImageDraft={snapshot:snapshot(),format,quality,...(backgroundSourceRef.current.removed?{removed:backgroundSourceRef.current.removed.file}:{})};
+    const s=draft.snapshot;
+    const signature=JSON.stringify({...s,teethIntensity:s.teethStrokes.length?s.teethIntensity:undefined,
+      teethSoftness:s.teethStrokes.length?s.teethSoftness:undefined,filterIntensity:s.selectedFilter==='none'?undefined:s.filterIntensity});
+    if(!savedSignature.current){savedSignature.current=signature;return;}
+    if(signature===savedSignature.current){pendingDraft.current=false;flushCurrent.current=null;return;}
+    const source=backgroundSourceRef.current.original?.file||file;
     const version=++saveVersion.current;
-    flushCurrent.current=async()=>{try{await saveSessionDraft(id,draft);return true;}catch{return false;}};
+    pendingDraft.current=true;
+    const persist=async()=>{try{
+      await saveChangedDraft(sessionInput(id,'image',source.name,source.type,source,sourceCode.current),draft);
+      if(draftId.current===id){publishDraftUrl(id);savedSignature.current=signature;if(version===saveVersion.current)pendingDraft.current=false;}
+      return true;
+    }catch{return false;}};
+    flushCurrent.current=persist;
     setDraftStatus('Unsaved changes');
-    const save=()=>{setDraftStatus('Saving locally...');void saveSessionDraft(id,draft).then(()=>{if(version===saveVersion.current)setDraftStatus('Saved locally');},()=>{if(version===saveVersion.current)setDraftStatus('Unable to save locally');});};
+    const save=()=>{setDraftStatus('Saving locally...');void persist().then(ok=>{if(version===saveVersion.current)setDraftStatus(ok?'Saved locally':'Unable to save locally');});};
     const timer=window.setTimeout(save,900);
     const hidden=()=>{if(document.visibilityState==='hidden'){window.clearTimeout(timer);save();}};
     const leave=()=>{window.clearTimeout(timer);save();};
     document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',leave);
     return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',leave);};
   },[snapshot,sessionReady,file,format,quality]);
+  useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(pendingDraft.current){e.preventDefault();e.returnValue='';}};
+    window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[]);
 
   const draw = useCallback((forceEdits = false) => {
     const canvas = canvasRef.current; const image = imageRef.current; if (!canvas || !image) return;

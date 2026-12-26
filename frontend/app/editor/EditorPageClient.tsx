@@ -8,7 +8,7 @@ import { PDFDocument } from "pdf-lib";
 import { parseDocxInWorker } from "@/lib/editor/docx/client";
 import type { NativeImport } from "@/lib/editor/docx/types";
 import {clearActiveWordRecovery} from '@/lib/editor/recovery';
-import {forkSession,isSessionActiveElsewhere,isSessionId,newSessionId,readSession,saveSession,sessionInput,useActiveEditingSession,type SessionKind} from '@/lib/editing-sessions';
+import {forkSession,isSessionActiveElsewhere,isSessionId,newSessionId,readSession,useActiveEditingSession} from '@/lib/editing-sessions';
 import {
   cleanupExpiredTransfers,
   describeTransferError,
@@ -105,6 +105,7 @@ function EditorPageInner() {
   const importController=useRef<AbortController|null>(null);
   const sessionRef=useRef(''), sourceSaved=useRef(false), booted=useRef(false), restoredFile=useRef(false);
   const [sessionId,setSessionId]=useState('');
+  const [requireDraftName,setRequireDraftName]=useState(false);
   const [sessionReady,setSessionReady]=useState(false);
   const [storageUnavailable,setStorageUnavailable]=useState(false);
   useActiveEditingSession(sessionId);
@@ -198,13 +199,8 @@ function EditorPageInner() {
         setDocxBuffer(null);
         setContent(text.split("\n").map((l) => `<p>${l || "&nbsp;"}</p>`).join(""));
       }
-      if(sessionRef.current && !sourceSaved.current){
-        const kind:SessionKind=ext==='pdf'?'pdf':'word';
-        const sourceParams=new URLSearchParams(window.location.search);
-        const code=sourceParams.get('code')||undefined;
-        try{await saveSession(sessionInput(sessionRef.current,kind,name,source.type,source,code,sourceParams.has('transfer')?'handoff':undefined));sourceSaved.current=true;}
-        catch{setStorageUnavailable(true);}
-      }
+      // Opening a file keeps its source in memory until an edit is saved.
+      sourceSaved.current=true;
       setLoadKey((k) => k + 1);
     } catch (err) {
       if(controller.signal.aborted)return;
@@ -221,13 +217,12 @@ function EditorPageInner() {
     const url=new URL(window.location.href);
     const requested=url.searchParams.get('session');
     let id=isSessionId(requested)?requested:newSessionId();
-    if(requested!==id){url.searchParams.set('session',id);window.history.replaceState(window.history.state,'',url);}
     sessionRef.current=id;
     void (async()=>{
       try{
         if(await isSessionActiveElsewhere(id)){
           const copy=await forkSession(id);
-          if(copy){id=copy.id;sessionRef.current=id;url.searchParams.set('session',id);window.history.replaceState(window.history.state,'',url);}
+          if(copy){id=copy.id;sessionRef.current=id;}
         }
         setSessionId(id);
         const saved=await readSession(id);
@@ -236,15 +231,13 @@ function EditorPageInner() {
           setLoading(false);return;
         }
         if(saved){sourceSaved.current=true;
+          setRequireDraftName(saved.revision===0&&!saved.draft&&saved.provenance.kind==='handoff');
           if(saved.source){restoredFile.current=true;const local=URL.createObjectURL(saved.source);try{await processFile(local,saved.filename);}finally{URL.revokeObjectURL(local);}return;}
           if(saved.kind==='pdf' && saved.draft && typeof saved.draft==='object' && 'bytes' in saved.draft){
             const bytes=(saved.draft as {bytes:Uint8Array}).bytes;
             if(bytes instanceof Uint8Array){restoredFile.current=true;const local=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/pdf'}));try{await processFile(local,saved.filename);}finally{URL.revokeObjectURL(local);}return;}
           }
           if(saved.kind==='word'){setFileName(saved.filename);setFileType('docx');setLoading(false);return;}
-        }else if(!fileUrl&&!transferId){
-          const kind=requestedType==='pdf'?'pdf':'word';
-          try{await saveSession(sessionInput(id,kind,kind==='pdf'?'Untitled PDF.pdf':'Untitled document',''));sourceSaved.current=true;}catch{setStorageUnavailable(true);}
         }
         setSessionReady(true);
       }catch{setSessionReady(true);}
@@ -274,8 +267,8 @@ function EditorPageInner() {
   }, [fileUrl, filename, requestedType, transferId, processFile, sessionReady]);
 
   const openNewFile=useCallback((file:File)=>{
-    const id=newSessionId();sessionRef.current=id;sourceSaved.current=false;restoredFile.current=true;setSessionId(id);setStorageUnavailable(false);
-    const url=new URL(window.location.href);['fileUrl','filename','transfer','code'].forEach(key=>url.searchParams.delete(key));url.searchParams.set('session',id);
+    const id=newSessionId();sessionRef.current=id;sourceSaved.current=false;restoredFile.current=true;setSessionId(id);setStorageUnavailable(false);setRequireDraftName(false);
+    const url=new URL(window.location.href);['fileUrl','filename','transfer','code','session'].forEach(key=>url.searchParams.delete(key));
     window.history.replaceState(window.history.state,'',url);
     clearActiveWordRecovery();const local=URL.createObjectURL(file);
     void processFile(local,file.name).finally(()=>URL.revokeObjectURL(local));
@@ -406,6 +399,7 @@ function EditorPageInner() {
         recipientCode={recipientCode}
         documentIdentity={sessionId}
         editingSessionId={sessionId}
+        requireDraftName={requireDraftName}
         storageUnavailable={storageUnavailable}
         onBack={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/"))}
         onFileSelect={(file) => {

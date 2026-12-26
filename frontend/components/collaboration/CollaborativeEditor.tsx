@@ -14,7 +14,7 @@ import EditorShell, { type EditorCollaboration } from "@/components/editor/Edito
 import type { DocumentLayout } from "@/lib/editor/paginated-types";
 import { DOCX_MIME, exportEditorDocx, safeDocumentName, saveExport } from "@/lib/editor/docx/editor-export";
 import { modelText } from "@/lib/editor/docx/export";
-import { newSessionId, saveSession, sessionInput } from "@/lib/editing-sessions";
+import { newSessionId, stageEditingSession, sessionInput } from "@/lib/editing-sessions";
 import { forgetWorkspace } from "@/lib/collaboration/client";
 import { useWorkspace } from "@/lib/collaboration/use-workspace";
 import { collaborationMetadata } from "@/lib/collaboration/document-metadata";
@@ -93,7 +93,7 @@ export default function CollaborativeEditor({ id, created, embedded }: {
     if (!file) { router.push("/editor?type=word"); return; }
     void run(async () => {
       const session = newSessionId();
-      await saveSession(sessionInput(session, "word", file.name, file.type || DOCX_MIME, file, undefined, "handoff"));
+      stageEditingSession(sessionInput(session, "word", file.name, file.type || DOCX_MIME, file, undefined, "handoff"));
       router.push("/editor?session=" + session);
     });
   };
@@ -133,7 +133,7 @@ export default function CollaborativeEditor({ id, created, embedded }: {
       }
     } else if (kind === "private") {
       const session = newSessionId();
-      await saveSession(sessionInput(session, "word", name + ".docx", DOCX_MIME, blob, undefined, "handoff"));
+      stageEditingSession(sessionInput(session, "word", name + ".docx", DOCX_MIME, blob, undefined, "handoff"));
       if (navigate) router.push("/editor?session=" + session);
       return session;
     } else {

@@ -11,6 +11,18 @@ export interface EditingSession<T = unknown> {
   createdAt: number; modifiedAt: number; savedAt: number; schemaVersion: 1;
   importComplete: boolean; status: "saved"; revision: number; source?: Blob; draft?: T;
 }
+// A handoff can be opened without creating a persistent draft.
+const handoffs = typeof window === "undefined" ? new Map<string, EditingSession>() :
+  ((window as Window & {__zipdropDraftHandoffs?:Map<string,EditingSession>}).__zipdropDraftHandoffs ||= new Map());
+export function stageEditingSession(input: ReturnType<typeof sessionInput>) {
+  handoffs.set(input.id, {...input, schemaVersion:1, status:"saved", revision:0, savedAt:Date.now()});
+}
+export function publishDraftUrl(id:string) {
+  const url = new URL(window.location.href);
+  ["fileUrl","filename","transfer","code"].forEach(key=>url.searchParams.delete(key));
+  url.searchParams.set("session",id);
+  window.history.replaceState(window.history.state,"",url);
+}
 export const newSessionId = () => crypto.randomUUID();
 export const isSessionId = (value: string | null | undefined): value is string =>
   !!value && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -89,6 +101,8 @@ async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectSt
 }
 export async function readSession<T = unknown>(id: string): Promise<EditingSession<T> | null> {
   if (!isSessionId(id)) return null;
+  const handoff = handoffs.get(id);
+  if (handoff) return handoff as EditingSession<T>;
   const record = await transaction<EditingSession<T> | null>("readonly", (store, result, _fail, parts) => {
     const req = store.get(id); req.onsuccess = () => {
       const record = req.result as EditingSession<T> | undefined;
@@ -159,11 +173,19 @@ export function saveSession<T>(input: Omit<EditingSession<T>, "schemaVersion" | 
   void work.finally(() => { if (queues.get(input.id) === work) queues.delete(input.id); }).catch(() => undefined);
   return work;
 }
-export function saveSessionDraft<T>(id: string, draft: T): Promise<EditingSession<T>> {
+export function saveSessionDraft<T>(id: string, draft: T, newFilename?:string): Promise<EditingSession<T>> {
   const current = records.get(id);
   if (!current) return Promise.reject(new Error("The local editing session is unavailable."));
   const { kind, filename, mime, provenance, createdAt, importComplete } = current;
-  return saveSession({ id, mode: "private", kind, filename, mime, provenance, createdAt, importComplete, modifiedAt: Date.now(), draft });
+  return saveSession({ id, mode: "private", kind, filename:newFilename || filename, mime, provenance, createdAt, importComplete, modifiedAt: Date.now(), draft });
+}
+export async function saveChangedDraft<T>(input:ReturnType<typeof sessionInput>, draft:T) {
+  const existing = records.get(input.id);
+  const saved = existing
+    ? await saveSessionDraft(input.id,draft,input.filename)
+    : await saveSession({...handoffs.get(input.id), ...input, draft});
+  handoffs.delete(input.id);
+  return saved;
 }
 export async function listSessions(): Promise<EditingSession[]> {
   return transaction("readonly", (store, result) => {
@@ -211,7 +233,14 @@ export async function cleanupSessions(now = Date.now()): Promise<void> {
   await transaction<void>("readwrite", (store, result, _fail, parts) => {
     const req = store.openCursor(); req.onsuccess = () => { const cursor = req.result; if (!cursor) { result(undefined); return; }
       const record = cursor.value as EditingSession;
-      if (!active.has(record.id) && now - record.savedAt > SESSION_RETENTION_MS) { cursor.delete(); parts.delete(partRange(record.id)); }
+      if (!active.has(record.id)) {
+        if (now - record.savedAt > SESSION_RETENTION_MS) { cursor.delete(); parts.delete(partRange(record.id)); }
+        else if (record.provenance?.kind === 'blank' && !record.source && !record.draft) {
+          // Older opening-only sessions have neither a source nor a persisted draft.
+          const count=parts.count(partRange(record.id));
+          count.onsuccess=()=>{if(count.result===0)store.delete(record.id);};
+        }
+      }
       cursor.continue();
     };
   });
@@ -221,8 +250,10 @@ export async function forkSession(id: string): Promise<EditingSession | null> {
   if (!source) return null;
   const {kind, filename, mime, provenance, source: blob, draft, importComplete} = source;
   const now = Date.now();
-  return saveSession({id: newSessionId(), mode: "private", kind, filename, mime, provenance,
-    source: blob, draft, importComplete, createdAt: now, modifiedAt: now});
+  const copy:EditingSession={id:newSessionId(),mode:'private',kind,filename,mime,provenance,
+    source:blob,draft,importComplete,createdAt:now,modifiedAt:now,savedAt:now,schemaVersion:1,status:'saved',revision:0};
+  handoffs.set(copy.id,copy);
+  return copy;
 }
 export async function isSessionActiveElsewhere(id: string): Promise<boolean> {
   try {

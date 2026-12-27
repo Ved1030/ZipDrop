@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { Upload, Send, Download, FileText, RotateCcw, Copy, Settings, Share2, Repeat2, Archive, Save, Link, X } from 'lucide-react';
+import { Upload, Send, Download, FileText, RotateCcw, Copy, Share2, Repeat2, Archive, Save, Link, X } from 'lucide-react';
 import { actionAllowed, conversionLimit, conversionsFor, detectFile, formatSize, MAX_BYTES, safeFilename, validCode, validateSize, type Action, type Operation } from './core';
 import { commitPickerDraft, get, getOperation, put, remove, take } from './store';
 import { PICKER_RESULT, PICKER_SESSION, type PickerSession } from './drivePickerProtocol';
@@ -485,11 +485,10 @@ function Workspace({popup}:{popup:boolean}){
     setCapId(id);setError('');
     if(fromDrop&&!hasSettings(id))void run(id);
   }
-  return <main className={popup?'app popup':'app'}>
-    {popup?<PopupHeader onPanel={panel} panelReady={windowId!==undefined} onSettings={()=>setSettings(!settings)} settingsOpen={settings}/>:
-      <header><img src="/wordmark.png" alt="ZipDrop"/><button className="icon" onClick={()=>setSettings(!settings)} aria-label="Settings"><Settings size={19}/></button></header>}
-    {popup?<PopupNavigation view={view} disabled={running||!!folderStatus} onSelect={v=>{reset();setView(v);}}/>:
-      <nav>{(['share','receive','convert','compress'] as View[]).map(v=><button key={v} className={view===v?'active':''} disabled={running||!!folderStatus} onClick={()=>{reset();setView(v);}}>{v[0]!.toUpperCase()+v.slice(1)}</button>)}</nav>}
+  return <main className={popup?'app popup workspace-shell':'app workspace-shell'}>
+    <PopupHeader onPanel={popup?panel:undefined} panelReady={windowId!==undefined} onSettings={()=>setSettings(!settings)} settingsOpen={settings}/>
+    <PopupNavigation view={view} disabled={running||!!folderStatus} onSelect={v=>{reset();setView(v);}}/>
+    <div className="workspace-content">
     {hoverConfigured===false&&<section><h2>Website hover actions</h2><p>Recommended. Allow website access to show ZipDrop actions beside supported files.</p><button disabled={hoverBusy} onClick={()=>void toggleHover().catch(()=>setError('Could not enable hover actions.'))}>Enable hover actions</button><button disabled={hoverBusy} onClick={()=>void saveHoverPreference(false).catch(()=>setError('Could not save your preference.'))}>Not now</button></section>}
     {hoverDenied&&<p role="status">Website hover actions are disabled because website permission was not granted. You can enable them in Settings.</p>}
     {settings&&<section><label><input type="checkbox" checked={hoverEnabled} disabled={hoverBusy} onChange={()=>void toggleHover().catch(()=>setError('Could not update hover actions.'))}/> Enable website hover actions</label><p>Website access is optional. Browser settings can revoke it.</p></section>}
@@ -540,6 +539,7 @@ function Workspace({popup}:{popup:boolean}){
       <ActionGrid><ResultAction icon={RotateCcw} wide onClick={reset}>{op.action==='convert'?'Convert another file':'Reset'}</ResultAction></ActionGrid></ResultCard>}
     {error&&view!=='receive'&&<p role="alert">{error}</p>}
     <Explore popup={popup}/>
+    </div>
   </main>;
 }
 

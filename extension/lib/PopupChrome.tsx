@@ -8,14 +8,14 @@ const tabs:{id:WorkspaceView;label:string;icon:LucideIcon}[]=[
   {id:'compress',label:'Compress',icon:Minimize2},
 ];
 
-export function PopupHeader({onPanel,panelReady,onSettings,settingsOpen}:{onPanel:()=>void;panelReady:boolean;onSettings:()=>void;settingsOpen:boolean}){
+export function PopupHeader({onPanel,panelReady,onSettings,settingsOpen}:{onPanel?:()=>void;panelReady:boolean;onSettings:()=>void;settingsOpen:boolean}){
   return <header className="popup-header">
     <div className="popup-brand" aria-label="ZipDrop">
       <img className="popup-brand-icon" src="/icons/48.png" alt=""/>
       <img className="popup-wordmark" src="/wordmark.png" alt="ZipDrop"/>
     </div>
     <div className="popup-header-actions">
-      <button type="button" className="popup-icon-button" onClick={onPanel} disabled={!panelReady} aria-label="Open side panel" title="Open side panel"><PanelRightOpen size={18}/><span className="sr-only">Open side panel</span></button>
+      {onPanel&&<button type="button" className="popup-icon-button" onClick={onPanel} disabled={!panelReady} aria-label="Open side panel" title="Open side panel"><PanelRightOpen size={18}/><span className="sr-only">Open side panel</span></button>}
       <button type="button" className="popup-icon-button" onClick={onSettings} aria-label="Settings" title="Settings" aria-expanded={settingsOpen}><Settings size={18}/></button>
     </div>
   </header>;

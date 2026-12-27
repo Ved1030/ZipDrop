@@ -40,18 +40,23 @@ export function useWorkspace(id: string, created?: { id: string; token: string }
       if (presenceTimer) clearTimeout(presenceTimer);
       // Keep a local, permanently disconnected snapshot before access is lost.
       if (local && doc) {
-        const recovery = { ...local, dirty:false, recoveryOnly:true, update:Y.encodeStateAsUpdate(doc) };
+        const recovery = { ...local, token:"", dirty:false, recoveryOnly:true, stopReason:reason, update:Y.encodeStateAsUpdate(doc) };
         dirty = false;
         writes = writes.catch(() => {}).then(() => saveWorkspace(recovery)).then(() => {}).catch(() => {
           if (!disposed) setError("Local recovery could not be saved. Download a copy now.");
         });
       }
-      socket?.close();
+      if(local)local={...local,token:""};
+      pendingUpdates=[];inFlight=undefined;
+      doc?.off("update",onUpdate);
+      awareness?.off("update",onPresence);
+      awareness?.setLocalState(null);
+      socket?.close();socket=undefined;
       if (awareness) removeAwarenessStates(awareness, [...remotes.keys()], REMOTE);
       for (const remote of remotes.values()) { remote.awareness.destroy(); remote.doc.destroy(); }
       remotes.clear();
       if (!disposed) {
-        setLocked(true); setWaiting(false); setMembers([]); setPending([]); setCode(""); setExpiresAt("");
+        setLocked(true); setToken(""); setWaiting(false); setMembers([]); setPending([]); setCode(""); setExpiresAt("");
         setStatus(reason === "ended" ? "Session ended" : reason === "revoked" ? "Access removed" :
           reason === "left" ? "Left collaboration" : reason === "replaced" ? "Session opened elsewhere" : "Synchronization stopped");
         if (reason !== "left") setError(reason === "error" ?
@@ -178,7 +183,7 @@ export function useWorkspace(id: string, created?: { id: string; token: string }
           setFilename(stored.filename || "Recovered document.docx");
           initialize({ id:crypto.randomUUID(), name:"Local copy", role:"editor", status:"local", color:"#008b8b",
             presenceId:Math.floor(Math.random()*2000000000)+1 }, savedUpdate);
-          stop("ended"); return;
+          stop(stored.stopReason||"ended"); return;
         }
         if (dirty && savedUpdate) pendingUpdates.push(savedUpdate);
         const check = async () => {
@@ -239,5 +244,6 @@ export function useWorkspace(id: string, created?: { id: string; token: string }
       throw error;
     }
   }, [id, token]);
-  return { session, status, error, filename, members, pending, code, expiresAt, allowJoin, waiting, locked, action };
+  const disconnect=useCallback(()=>stopRef.current("left"),[]);
+  return { session, status, error, filename, members, pending, code, expiresAt, allowJoin, waiting, locked, action, disconnect };
 }

@@ -129,7 +129,7 @@ async function main() {
     await a.getByRole('button',{name:'Create workspace'}).click();
     try {
       await Promise.race([
-        a.waitForURL('**/collaboration/*', {timeout:120000}),
+        a.waitForURL(url=>url.searchParams.has('live'), {timeout:120000}),
         a.getByRole('dialog').getByRole('alert').waitFor({timeout:120000}).then(async () => {
           throw Error('Workspace creation failed: ' + await a.getByRole('dialog').getByRole('alert').innerText());
         }),
@@ -364,7 +364,7 @@ async function main() {
     await local.getByRole('button',{name:/Create Collaboration/}).click();
 
     await local.getByRole('button',{name:'Create workspace'}).click();
-    await local.waitForURL('**/collaboration/*',{timeout:60000});
+    await local.waitForURL(url=>url.searchParams.has('live'),{timeout:60000});
     await local.getByLabel('Collaboration management').waitFor({timeout:30000});
     let localCode=(await local.locator('[aria-label^="Code "]').getAttribute('aria-label')).match(/\d{6}/)[0];
     const oldCode=localCode;

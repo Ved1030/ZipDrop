@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef,useMemo } from "react";
 import type { Editor } from "@tiptap/react";
-import type { Extensions } from "@tiptap/core";
+import type { Extensions, JSONContent } from "@tiptap/core";
 import type { ReactNode } from "react";
 import type { Doc } from "yjs";
 import dynamic from "next/dynamic";
@@ -28,13 +28,13 @@ import EditorLinkUI from './EditorLinkUI';
 import InsertPickers from './InsertPickers';
 import TableSelectionUI from './TableSelectionUI';
 import {askText,askConfirm,showMessage} from '@/lib/editor/dialogs';
-import type { NativeImport } from "@/lib/editor/docx/types";
-import {readSession, saveChangedDraft, sessionInput, publishDraftUrl} from '@/lib/editing-sessions';
+import type { NativeImport, ImportNode } from "@/lib/editor/docx/types";
+import {readSession, saveChangedDraft, sessionInput, publishDraftUrl, newSessionId} from '@/lib/editing-sessions';
 import SaveDocumentDialog from './SaveDocumentDialog';
 import { exportEditorDocx,legacyExportEnabled,safeDocumentName,saveExport,DOCX_MIME } from "@/lib/editor/docx/editor-export";
 import { modelText } from "@/lib/editor/docx/export";
 import CollaborationDialog from "@/components/collaboration/CollaborationDialog";
-import { collaborationEnabled } from "@/lib/collaboration/client";
+import { collaborationEnabled, readWorkspace } from "@/lib/collaboration/client";
 
 const LiveController = dynamic(() => import("@/components/collaboration/CollaborativeEditor"), { ssr: false, loading: () => null });
 
@@ -46,6 +46,10 @@ export type EditorCollaboration = {
   share: () => void;
   filename?: string;
   rename?: (name:string) => void;
+};
+export type PrivateCollaborationSnapshot = {
+  model:JSONContent; filename:string; layout:DocumentLayout; reason:string;
+  source?:{original:ArrayBuffer|null;baseline:ImportNode|null;session:NativeImport|null};
 };
 
 interface EditorShellProps {
@@ -63,6 +67,7 @@ interface EditorShellProps {
   documentIdentity?: string;
   editingSessionId?: string;
   requireDraftName?: boolean;
+  initialPrivateSnapshot?:PrivateCollaborationSnapshot;
   storageUnavailable?: boolean;
   onBack: () => void;
   onFileSelect: (file: File) => void;
@@ -135,8 +140,8 @@ function readLayout(key: string): DocumentLayout {
 
 export default function EditorShell({
   collaboration: externalCollaboration,
-  fileName,
-  fileType,
+  fileName:sourceFileName,
+  fileType:sourceFileType,
   fileSize,
   initialContent,
   docxBuffer = null,
@@ -144,18 +149,39 @@ export default function EditorShell({
   loadKey = 0,
   hasFileUrl,
   documentIdentity,
-  editingSessionId,
+  editingSessionId:sourceSessionId,
   requireDraftName,
+  initialPrivateSnapshot,
   storageUnavailable,
   onBack,
   onFileSelect,
-  onRename,
+  onRename:originalOnRename,
 }: EditorShellProps) {
+  const [privateSnapshot,setPrivateSnapshot]=useState(initialPrivateSnapshot);
+  const [privatePending,setPrivatePending]=useState(false);
+  const [privateSessionId,setPrivateSessionId]=useState(()=>initialPrivateSnapshot?newSessionId():undefined);
+  const fileName=privateSnapshot?.filename||sourceFileName;
+  const fileType=privateSnapshot?'docx':sourceFileType;
+  const editingSessionId=privateSessionId||sourceSessionId;
+  const onRename=useCallback((name:string)=>{
+    if(privateSnapshot)setPrivateSnapshot(current=>current?{...current,filename:name}:current);
+    else originalOnRename?.(name);
+  },[privateSnapshot,originalOnRename]);
   const [embeddedCollaboration, setEmbeddedCollaboration] = useState<EditorCollaboration>();
   const [createdWorkspace, setCreatedWorkspace] = useState<{id:string; token:string}>();
+  useEffect(()=>{
+    const id=new URLSearchParams(window.location.search).get('live');
+    if(!collaborationEnabled||!id||!/^[0-9a-f-]{36}$/i.test(id))return;
+    let active=true;void readWorkspace(id).then(room=>{if(active&&room?.token&&!room.recoveryOnly)setCreatedWorkspace({id,token:room.token});}).catch(()=>{});
+    return()=>{active=false;};
+  },[]);
+  const collaborationSource=useRef<PrivateCollaborationSnapshot['source']>(undefined);
+  const [transitionNotice,setTransitionNotice]=useState(initialPrivateSnapshot?.reason==='ended'?'Collaboration ended successfully.':initialPrivateSnapshot?'Collaboration stopped. You are now editing a private copy.':'');
   const activatedLive = useRef(false);
   const activateLive = useCallback((value:EditorCollaboration) => {
     if (!activatedLive.current) {
+      const source=(editorRef.current?.storage as unknown as {nativeImportAttributes?:PrivateCollaborationSnapshot['source']}|undefined)?.nativeImportAttributes;
+      if(!collaborationSource.current&&source?.original)collaborationSource.current=source;
       activatedLive.current = true;
       setEditorInstance(null);
     }
@@ -165,6 +191,7 @@ export default function EditorShell({
   const connection = useRef<{resolve:()=>void; reject:(error:Error)=>void; timer:ReturnType<typeof setTimeout>} | null>(null);
   const viewPosition = useRef<{top:number; left:number; windowY:number; windowX:number; from:number; to:number; previous:Editor} | null>(null);
   const connectCreated = useCallback((room:{id:string; token:string}) => {
+    collaborationSource.current=(editorRef.current?.storage as unknown as {nativeImportAttributes?:PrivateCollaborationSnapshot['source']})?.nativeImportAttributes;
     const canvas = document.getElementById("editor-canvas");
     if (editorRef.current) viewPosition.current = {
       top:canvas?.scrollTop || 0, left:canvas?.scrollLeft || 0, windowY:window.scrollY, windowX:window.scrollX,
@@ -183,7 +210,10 @@ export default function EditorShell({
     const pending = connection.current;
     if (!pending) return;
     clearTimeout(pending.timer); connection.current = null;
-    if (createdWorkspace) window.history.replaceState(window.history.state, "", "/collaboration/" + createdWorkspace.id);
+    if(createdWorkspace&&window.location.pathname==='/editor'){
+      const url=new URL(window.location.href);url.searchParams.set('live',createdWorkspace.id);
+      window.history.replaceState(window.history.state,'',url);
+    }
     setCollaborationOpen(false); pending.resolve();
   }, [createdWorkspace]);
   const liveFailed = useCallback((message:string) => {
@@ -209,7 +239,7 @@ export default function EditorShell({
   const [recoveryKey,setRecoveryKey]=useState('');
   const restoredHtml='';
   const [content, setContent] = useState(() => restoredHtml || initialContent);
-  const [layout, setLayout] = useState<DocumentLayout>(() => readLayout(recoveryKey));
+  const [layout, setLayout] = useState<DocumentLayout>(() => initialPrivateSnapshot?.layout||readLayout(recoveryKey));
   const [pages, setPages] = useState<PageInfo[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -241,7 +271,7 @@ export default function EditorShell({
   const [exportMessage,setExportMessage]=useState("");
   const [recoveryOffer,setRecoveryOffer]=useState<RecoveryRecord|null>(null);
   const [conflictReason,setConflictReason]=useState<string|null>(null);
-  const [detachedSource,setDetachedSource]=useState(false);
+  const [detachedSource,setDetachedSource]=useState(!!initialPrivateSnapshot);
   const [resumedType,setResumedType]=useState<string|null>(null);
   const [saveError,setSaveError]=useState(storageUnavailable?'Local storage is unavailable. Download a copy before leaving.':'');
   useEffect(()=>{const notice=(event:Event)=>setImageMessage((event as CustomEvent<string>).detail);window.addEventListener("zipdrop:image-notice",notice);return()=>window.removeEventListener("zipdrop:image-notice",notice);},[]);
@@ -253,7 +283,7 @@ export default function EditorShell({
   const [stage01aPagination,setStage01aPagination]=useState(false);
   useEffect(()=>{setStage01aPagination(localStorage.getItem('zipdrop.pagination.stage01a')==='true');},[]);
   useEffect(()=>{setLegacyPagination(localStorage.getItem('zipdrop.pagination.rollback') === 'true');},[]);
-  const WordCanvas = collaboration ? TipTapDocumentCanvas : legacyPagination ? LegacyTipTapDocumentCanvas : stage01aPagination ? Stage01ADocumentCanvas : TipTapDocumentCanvas;
+  const WordCanvas = collaboration || privateSnapshot ? TipTapDocumentCanvas : legacyPagination ? LegacyTipTapDocumentCanvas : stage01aPagination ? Stage01ADocumentCanvas : TipTapDocumentCanvas;
 
   const canvasHandleRef = useRef<PaginatedEditorHandle>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -270,6 +300,19 @@ export default function EditorShell({
   const saveGeneration=useRef(0);
   const recoveryHold=useRef(true);
   const editorRef=useRef(editorInstance);editorRef.current=editorInstance;
+  const finishLive=useCallback((snapshot:PrivateCollaborationSnapshot)=>{
+    const editor=editorRef.current, canvas=document.getElementById('editor-canvas');
+    if(editor&&!editor.isDestroyed)viewPosition.current={top:canvas?.scrollTop||0,left:canvas?.scrollLeft||0,
+      windowY:window.scrollY,windowX:window.scrollX,from:editor.state.selection.from,to:editor.state.selection.to,previous:editor};
+    const id=newSessionId();
+    setPrivateSnapshot({...snapshot,filename:snapshot.filename.replace(/\.[^.]+$/,'')+'.docx',source:collaborationSource.current||snapshot.source});setPrivateSessionId(id);
+    setDetachedSource(true);setRecoveryKey(autosaveKey(snapshot.filename,'docx',id));setRecoveryReady(false);
+    setLastSaved(null);setEditorInstance(null);setEmbeddedCollaboration(undefined);setCreatedWorkspace(undefined);
+    activatedLive.current=false;handoffPrompted.current=false;collaborationSource.current=undefined;
+    window.history.replaceState(window.history.state,'','/editor?type=word');
+    setTransitionNotice(snapshot.reason==='ended'?'Collaboration ended successfully.':'Collaboration stopped. You are now editing a private copy.');
+  },[]);
+  useEffect(()=>{if(!transitionNotice)return;const timer=setTimeout(()=>setTransitionNotice(''),5000);return()=>clearTimeout(timer);},[transitionNotice]);
   const keyRef=useRef(recoveryKey);keyRef.current=recoveryKey;
   const sourceRef=useRef({fileName,fileType,documentIdentity,docxBuffer,initialContent});sourceRef.current={fileName,fileType,documentIdentity,docxBuffer,initialContent};
   const sourceHash=useRef<string|undefined>(undefined),revision=useRef(0),writer=useRef(crypto.randomUUID()),localEdits=useRef(false);
@@ -286,11 +329,14 @@ export default function EditorShell({
       const original=record.original||sourceRef.current.docxBuffer;
       const source=original?new Blob([original],{type:DOCX_MIME}):undefined;
       await saveChangedDraft(sessionInput(editingSessionId,'word',record.fileName,DOCX_MIME,source),record);
-      publishDraftUrl(editingSessionId);saved=true;
+      if(window.location.pathname.startsWith('/collaboration/'))
+        window.history.replaceState(window.history.state,'','/editor?type=word&session='+editingSessionId);
+      else publishDraftUrl(editingSessionId);
+      saved=true;
     }else saved=await writeEditorRecovery(record);}catch(error){if(error instanceof RecoveryConflict){recoveryHold.current=true;setRecoveryOffer(error.latest);setConflictReason(error.message);setSaveError(error.message);setIsSaving(false);return false;}if(editingSessionId){setSaveError(error instanceof Error?error.message:'Unable to save locally.');setIsSaving(false);return false;}}
     if(!saved){try{localStorage.setItem(record.key,JSON.stringify({...record,original:undefined,baseline:undefined}));saved=!record.original;}catch{/* Keep dirty state and expose failure. */}}
     if(generation!==saveGeneration.current)return saved;
-    if(saved){revision.current=record.timestamp;rememberActiveRecovery(record.key);pendingSaveRef.current=null;setIsSaving(false);setSaveError('');setLastSaved(new Date());}
+    if(saved){revision.current=record.timestamp;rememberActiveRecovery(record.key);pendingSaveRef.current=null;setPrivatePending(false);setIsSaving(false);setSaveError('');setLastSaved(new Date());}
     else{setSaveError('Local recovery could not be saved. Download a copy before leaving.');setIsSaving(true);}
     return saved;
   },[editingSessionId,collaboration]);
@@ -298,7 +344,9 @@ export default function EditorShell({
   const createdAt=(sourceDates.created||openedAt.current).toLocaleString();
 
   const externalIdentity=hasFileUrl?documentIdentity:undefined;
-  useEffect(()=>{let active=true;if(detachedSource||collaboration)return;recoveryHold.current=true;localEdits.current=false;
+  useEffect(()=>{let active=true;
+    if(privateSnapshot&&editingSessionId){setRecoveryKey(autosaveKey(privateSnapshot.filename,'docx',editingSessionId));return;}
+    if(detachedSource||collaboration)return;recoveryHold.current=true;localEdits.current=false;
     const source=sourceRef.current;
     void (async()=>{const fingerprint=source.docxBuffer?await documentFingerprint(source.docxBuffer):source.initialContent?await documentFingerprint(source.initialContent):undefined;if(!active)return;
       sourceHash.current=fingerprint;revision.current=0;
@@ -306,7 +354,7 @@ export default function EditorShell({
       setRecoveryKey(key);
     })().catch(()=>{if(active){setSaveError('Local recovery could not be initialized. Download a copy before leaving.');setIsSaving(false);}});
     return()=>{active=false;};
-  },[docxBuffer,initialContent,loadKey,hasFileUrl,externalIdentity,detachedSource,collaboration]);
+  },[docxBuffer,initialContent,loadKey,hasFileUrl,externalIdentity,detachedSource,collaboration,privateSnapshot,editingSessionId]);
 
   useEffect(() => {
     if(!recoveryKey||collaboration)return;
@@ -363,13 +411,14 @@ export default function EditorShell({
   );
   const handoffPrompted=useRef(false);
   useEffect(()=>{
-    if(!requireDraftName||!recoveryReady||!editorInstance||collaboration||namedDraft.current||handoffPrompted.current)return;
+    if(!(requireDraftName||privateSnapshot)||!recoveryReady||!editorInstance||collaboration||namedDraft.current||handoffPrompted.current)return;
     handoffPrompted.current=true;
     const storage=(editorInstance.storage as unknown as {nativeImportAttributes?:{original:ArrayBuffer|null;baseline:RecoveryRecord['baseline']}}).nativeImportAttributes;
     pendingSaveRef.current={key:recoveryKey,fileName,fileType,content:editorInstance.getHTML(),layout:currentLayoutRef.current,
       timestamp:Date.now(),model:editorInstance.getJSON(),original:storage?.original,baseline:storage?.baseline};
-    setNamingOpen(true);
-  },[requireDraftName,recoveryReady,editorInstance,collaboration,recoveryKey,fileName,fileType]);
+    if(privateSnapshot){namingDismissed.current=true;setPrivatePending(true);setIsSaving(false);}
+    else setNamingOpen(true);
+  },[requireDraftName,privateSnapshot,recoveryReady,editorInstance,collaboration,recoveryKey,fileName,fileType]);
   useEffect(()=>{if(!editorInstance)return;const changed=({transaction}:{transaction:import('@tiptap/pm/state').Transaction})=>{
     if(transaction.docChanged&&transaction.getMeta('addToHistory')!==false&&!transaction.getMeta('preventUpdate')){
       initialDraftState.current ||= {model:JSON.stringify(transaction.before.toJSON()),layout:JSON.stringify(currentLayoutRef.current),name:currentNameRef.current};
@@ -745,7 +794,10 @@ const handleDownload = useCallback(async (format?: string) => {
     input.accept = ".docx,.doc,.txt,.md,.rtf,.odt,.html";
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) onFileSelect(file);
+      if (file) {
+        setPrivateSnapshot(undefined);setPrivateSessionId(undefined);setDetachedSource(false);
+        pendingSaveRef.current=null;handoffPrompted.current=false;onFileSelect(file);
+      }
     };
     input.click();
   }, [onFileSelect,isSaving,saveError,persist,collaboration]);
@@ -776,7 +828,7 @@ const handleDownload = useCallback(async (format?: string) => {
         currentDraftId={editingSessionId}
         isSaving={isSaving}
         hasSaved={!!lastSaved}
-        hasChanges={!!pendingSaveRef.current}
+        hasChanges={!!pendingSaveRef.current||privatePending}
         collaborationStatus={collaboration?.status}
         collaborationControls={collaboration?.controls(editorInstance,layout)}
         saveError={saveError}
@@ -823,7 +875,8 @@ const handleDownload = useCallback(async (format?: string) => {
         onCreated={connectCreated}
         onClose={()=>setCollaborationOpen(false)}/>}
       {createdWorkspace && <LiveController id={createdWorkspace.id} created={createdWorkspace}
-        embedded={{editor:editorInstance,layout,onChange:activateLive,onReady:liveReady,onFailure:liveFailed}}/>}
+        embedded={{editor:editorInstance,layout,onChange:activateLive,onReady:liveReady,onFailure:liveFailed,onStopped:finishLive}}/>}
+      {transitionNotice&&<div role="status" style={{padding:'6px 12px',fontSize:13,background:'var(--teal-light)'}}>{transitionNotice}</div>}
       {exportMessage&&<div role="status" style={{padding:"5px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{exportMessage}<button aria-label="Dismiss export notice" onClick={()=>setExportMessage("")}>×</button></div>}
       {imageMessage&&<div role="alert" style={{padding:"6px 12px",fontSize:12,background:"var(--teal-light)",display:"flex",justifyContent:"space-between"}}>{imageMessage}<button onClick={()=>setImageMessage("")} aria-label="Dismiss image notice">×</button></div>}
 
@@ -838,6 +891,7 @@ const handleDownload = useCallback(async (format?: string) => {
         />
         <WordCanvas
           {...(collaboration?{collaborationExtensions:collaboration.extensions}:{})}
+          {...(privateSnapshot&&!collaboration?{initialModel:privateSnapshot.model,privateSource:privateSnapshot.source}:{})}
           ref={canvasHandleRef}
           initialHtml={detachedSource?'':restoredHtml || initialContent}
           docxBuffer={detachedSource?null:docxBuffer}

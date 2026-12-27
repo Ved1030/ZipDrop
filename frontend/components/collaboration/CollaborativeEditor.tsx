@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Extension } from "@tiptap/core";
+import { Extension, type JSONContent } from "@tiptap/core";
 import { type Editor } from "@tiptap/react";
 import Collaboration from "@tiptap/extension-collaboration";
-import { yCursorPlugin } from "@tiptap/y-tiptap";
+import { yCursorPlugin, yXmlFragmentToProsemirrorJSON } from "@tiptap/y-tiptap";
 import { Users, Settings, X, Copy, Download, LogOut, ShieldAlert } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import EditorShell, { type EditorCollaboration } from "@/components/editor/EditorShell";
+import EditorShell, { type EditorCollaboration, type PrivateCollaborationSnapshot } from "@/components/editor/EditorShell";
 import type { DocumentLayout } from "@/lib/editor/paginated-types";
 import { DOCX_MIME, exportEditorDocx, safeDocumentName, saveExport } from "@/lib/editor/docx/editor-export";
 import { modelText } from "@/lib/editor/docx/export";
@@ -39,6 +39,7 @@ type Embedded = {
   editor: Editor | null; layout: DocumentLayout;
   onChange: (value: EditorCollaboration) => void;
   onReady: () => void; onFailure: (message: string) => void;
+  onStopped: (snapshot:PrivateCollaborationSnapshot) => void;
 };
 
 export default function CollaborativeEditor({ id, created, embedded }: {
@@ -51,6 +52,8 @@ export default function CollaborativeEditor({ id, created, embedded }: {
   const [panel, setPanel] = useState(!!embedded);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [privateSnapshot,setPrivateSnapshot]=useState<PrivateCollaborationSnapshot>();
+  const stoppedHandled=useRef(false);
   const running = useRef(false);
   const [sharedName, setSharedName] = useState("");
   const currentEditor = useRef<Editor | null>(null);
@@ -149,6 +152,21 @@ export default function CollaborativeEditor({ id, created, embedded }: {
   if (embedded) { currentEditor.current = embedded.editor; currentLayout.current = embedded.layout; }
   const embeddedRef = useRef(embedded);
   embeddedRef.current = embedded;
+  useEffect(()=>{
+    const editor=currentEditor.current, layout=currentLayout.current;
+    if(!room.locked||!room.session||!layout||stoppedHandled.current)return;
+    stoppedHandled.current=true;
+    const source=(editor?.storage as unknown as {nativeImportAttributes?:PrivateCollaborationSnapshot['source']}|undefined)?.nativeImportAttributes;
+    const model:JSONContent=editor&&!editor.isDestroyed?editor.getJSON():yXmlFragmentToProsemirrorJSON(room.session.doc.getXmlFragment('default')) as JSONContent;
+    const meta=room.session.doc.getMap('meta');
+    const attributes=Object.fromEntries(['importMetadata','layoutData'].flatMap(key=>meta.has(key)?[[key,meta.get(key)]]:[]));
+    const snapshot:PrivateCollaborationSnapshot={model:{...model,attrs:{...model.attrs,...attributes}},filename:sharedName||room.filename||'Document.docx',
+      layout,reason:room.status==='Session ended'?'ended':room.status,source};
+    if(embeddedRef.current)embeddedRef.current.onStopped(snapshot);
+    else {
+      setPrivateSnapshot(snapshot);
+    }
+  },[room.locked,room.session,room.status,room.filename,sharedName,embedded]);
   const announced = useRef(false);
   const controls = (editor: Editor | null, layout: DocumentLayout) => {
     currentEditor.current = editor; currentLayout.current = layout;
@@ -173,7 +191,7 @@ export default function CollaborativeEditor({ id, created, embedded }: {
   configRef.current = config;
   useEffect(() => {
     const target = embeddedRef.current;
-    if (!target) return;
+    if (!target || room.locked || stoppedHandled.current) return;
     if (configRef.current && (room.status === "Synced" || announced.current)) {
       target.onChange(configRef.current);
       if (!announced.current) { announced.current = true; target.onReady(); }
@@ -181,6 +199,9 @@ export default function CollaborativeEditor({ id, created, embedded }: {
       target.onFailure(room.error || "Could not connect to the workspace.");
     }
   }, [room.session, room.status, room.locked, room.error, room.members, room.pending, extensions, panel, busy, format, sharedName, room.filename]);
+  if(privateSnapshot&&!embedded)return <EditorShell fileName={privateSnapshot.filename} fileType="docx" fileSize=""
+    initialContent="" hasFileUrl={false} initialPrivateSnapshot={privateSnapshot}
+    onBack={()=>router.push('/editor?type=word')} onFileSelect={openIndependent}/>;
   if (!room.session && embedded) return null;
   if (!room.session) return <><Navbar/><main className={styles.entry}>
     <h1>Collaborative Editing</h1><p role="status">{room.status}</p>
@@ -245,10 +266,8 @@ export default function CollaborativeEditor({ id, created, embedded }: {
         <section><h3>Session actions</h3><div className={styles.actionGrid}>
           <button disabled={busy || room.locked} onClick={()=>{if(window.confirm("Leave this collaboration and open an independent private copy?"))void run(async()=>{
             if (!currentLayout.current) throw new Error("The document is not ready yet.");
-            const session = await exportCopy(currentEditor.current,currentLayout.current,"private",undefined,false);
-            if (!session) throw new Error("Could not save a private copy.");
-            if(!isHost) await room.action("leave");
-            router.push("/editor?session=" + session);
+            if(isHost)room.disconnect();
+            else await room.action("leave");
           });}}><LogOut size={15}/> Leave</button>
           {isHost && <button className={styles.danger} disabled={busy || room.locked} onClick={()=>action("end",undefined,"End collaboration for everyone? Ask participants to save or download their latest work first. Synchronization will stop and the code will be invalidated.")}>End Collaboration</button>}
         </div></section>

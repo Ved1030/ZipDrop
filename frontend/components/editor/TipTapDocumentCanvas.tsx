@@ -2,18 +2,21 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState,useMemo, type CSSProperties } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import type { Extensions } from "@tiptap/core";
+import type { Extensions, JSONContent } from "@tiptap/core";
 import type { DocumentLayout, PageInfo, PaginatedEditorHandle, MeasuredPage } from "@/lib/editor/paginated-types";
 import { editorExtensions } from "@/lib/editor/extensions";
 import { measuredPagination, paginationKey, manualPageBreak, paginationSpaceKey } from "@/lib/editor/measured-pagination";
 import { advancedLayout } from "@/lib/editor/advanced-pagination";
 import type { NativeImport } from "@/lib/editor/docx/types";
+import type { ImportNode } from "@/lib/editor/docx/types";
 import PageRegion from './PageRegion';
 import { noteReferences, sectionsFor, regionFor, regionVariant, updateContents } from '@/lib/editor/document-layout';
 import { DOMSerializer } from '@tiptap/pm/model';
 
 interface Props {
   collaborationExtensions?: Extensions;
+  initialModel?: JSONContent;
+  privateSource?: {original:ArrayBuffer|null; baseline:ImportNode|null; session:NativeImport|null};
   initialHtml?: string;
   docxBuffer?: ArrayBuffer | null;
   nativeImport?: NativeImport | null;
@@ -69,7 +72,7 @@ export function sanitizeEditorHtml(raw: string): string {
 }
 
 const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function TipTapDocumentCanvas(
-  { collaborationExtensions, initialHtml = "", docxBuffer = null, nativeImport = null, loadKey = 0, zoom, spellCheck, layout, showPageBreaks, onEditorReady, onPagesChange, onActivePageChange, onContentChange,viewMode='single',onViewModeChange },
+  { collaborationExtensions, initialModel, privateSource, initialHtml = "", docxBuffer = null, nativeImport = null, loadKey = 0, zoom, spellCheck, layout, showPageBreaks, onEditorReady, onPagesChange, onActivePageChange, onContentChange,viewMode='single',onViewModeChange },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -88,6 +91,7 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
   const contentCallbackRef = useRef(onContentChange);
   const latestMeasureRef = useRef<(editor: Editor)=>void>(()=>undefined);
   const layoutGenerationRef=useRef(0);
+  const restoredModelEditor=useRef<Editor|null>(null);
   contentCallbackRef.current = onContentChange;
 
   const editor = useEditor({
@@ -213,6 +217,17 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
     // after the current React commit, and discard work for superseded editors.
     queueMicrotask(() => {
     if (cancelled || editor.isDestroyed) return;
+    if(initialModel){
+      if(restoredModelEditor.current===editor)return;
+      const model=editor.schema.nodeFromJSON(initialModel);model.check();
+      editor.chain().setMeta('addToHistory',false).setContent(model.toJSON(),{emitUpdate:false}).run();
+      let tr=editor.state.tr;
+      for(const [key,value] of Object.entries(model.attrs))tr=tr.setDocAttribute(key,value);
+      editor.view.dispatch(tr.setMeta('addToHistory',false));
+      if(privateSource)Object.assign((editor.storage as unknown as {nativeImportAttributes:object}).nativeImportAttributes,privateSource);
+      restoredModelEditor.current=editor;
+      latestHtmlRef.current=editor.getHTML();scheduleMeasureRef.current(editor);return;
+    }
     if (nativeImport) {
       const model=editor.schema.nodeFromJSON(nativeImport.document);model.check();
       editor.commands.setContent(model.toJSON(),{emitUpdate:false});
@@ -261,7 +276,7 @@ const TipTapDocumentCanvas = forwardRef<PaginatedEditorHandle, Props>(function T
     }
     });
     return () => { cancelled = true; };
-  }, [collaborationExtensions, docxBuffer, editor, initialHtml, loadKey, nativeImport]);
+  }, [collaborationExtensions, docxBuffer, editor, initialHtml, initialModel, privateSource, loadKey, nativeImport]);
 
   useEffect(() => {
     if (!editor) return;

@@ -6,7 +6,7 @@ export const collaborationEnabled = process.env.NEXT_PUBLIC_COLLABORATION_ENABLE
     process.env.NEXT_PUBLIC_COLLABORATION_SERVER_READABLE_ACKNOWLEDGED === "true");
 const api = (process.env.NEXT_PUBLIC_API_URL || "https://api.getzipdrop.com").replace(/\/$/, "").replace(/\/api$/, "");
 export type Member = { id: string; name: string; role: "host" | "editor"; status: string; color: string; presenceId: number; online?: boolean };
-export type LocalWorkspace = { id: string; token: string; filename?: string; update?: Uint8Array; dirty?: boolean; recoveryOnly?: boolean };
+export type LocalWorkspace = { id: string; token: string; filename?: string; update?: Uint8Array; dirty?: boolean; recoveryOnly?: boolean; stopReason?:"ended"|"revoked"|"left"|"error"|"replaced" };
 export function encode(bytes: Uint8Array) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));

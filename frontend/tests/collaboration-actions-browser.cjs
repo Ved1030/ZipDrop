@@ -29,6 +29,12 @@ async function main() {
   const openPanel = async page => { if (!await panel(page).isVisible()) await page.getByRole('button', {name:'Collaboration settings',exact:true}).click(); };
   const canvas = page => page.locator('.tiptap[contenteditable=true]');
   const acceptDialog = page => page.once('dialog', d => d.accept());
+  const savePrivate = async page => {
+    await page.getByRole('button',{name:'Save locally',exact:true}).click();
+    await page.getByLabel('Document name').fill('Private collaboration copy');
+    await page.getByRole('button',{name:'Save & Continue'}).click();
+    await page.getByText('Saved locally',{exact:true}).first().waitFor();
+  };
   const verifyDocx = async download => {
     const zip = await JSZip.loadAsync(fs.readFileSync(await (await download).path()));
     const xml = await zip.file('word/document.xml').async('string');
@@ -53,7 +59,7 @@ async function main() {
     await host.getByRole('button',{name:'Collaborate',exact:true}).click();
     await host.getByRole('button',{name:/Create Collaboration/}).click();
     await host.getByRole('button',{name:'Create workspace'}).click();
-    await host.waitForURL('**/collaboration/*',{timeout:60000});
+    await host.waitForURL(url=>url.searchParams.has('live'),{timeout:60000});
     await panel(host).waitFor();
     const code = (await host.locator('[aria-label^="Code "]').getAttribute('aria-label')).match(/\d{6}/)[0];
     await guest.goto(base + '/editor?type=word');
@@ -69,8 +75,8 @@ async function main() {
     await host.getByRole('status').filter({hasText:'Synced'}).first().waitFor();
     if (process.argv.includes('--reproduce')) {
       acceptDialog(host); await panel(host).getByRole('button',{name:/End Collaboration/}).click();
-      await panel(host).getByText('Session ended',{exact:false}).first().waitFor();
-      assert.equal(await panel(host).getByText(/Expires in/).count(),0,'Ended workspace still shows expiry countdown');
+      await host.getByRole('status').filter({hasText:'Collaboration ended successfully'}).waitFor();
+      assert.equal(await panel(host).count(),0,'Ended workspace still shows management');
       return;
     }
     await host.getByRole('button',{name:'Download',exact:true}).click();
@@ -101,13 +107,16 @@ async function main() {
     const guestUrl=guest.url();
     await openPanel(guest);
     await panel(guest).getByRole('button',{name:'Create Private Copy'}).click();
-    await guest.waitForURL('**/editor?session=*');
+    await guest.getByRole('dialog',{name:'Save your document'}).waitFor();
+    await guest.getByLabel('Document name').fill('Private collaboration copy');
+    await guest.getByRole('button',{name:'Save & Continue'}).click();
+    await guest.waitForURL(url=>url.searchParams.has('session'));
     await canvas(guest).waitFor(); await canvas(guest).click(); await guest.keyboard.press('Control+End');
     await guest.keyboard.insertText(' PrivateIsolationMarker');
     assert(!(await canvas(host).innerText()).includes('PrivateIsolationMarker'));
     await guest.goto(guestUrl); await canvas(guest).waitFor(); await openPanel(guest);
     acceptDialog(guest); await panel(guest).getByRole('button',{name:'Leave',exact:true}).click();
-    await guest.waitForURL('**/editor?session=*');
+    await guest.getByRole('button',{name:'Collaborate',exact:true}).first().waitFor();
     await panel(host).getByText('Participants (1)').waitFor();
     assert(await canvas(host).isVisible());
     console.log('Private copy isolation and guest leave verified.');
@@ -120,9 +129,9 @@ async function main() {
     await panel(host).getByRole('button',{name:'Accept',exact:true}).click();
     await canvas(guest).waitFor();
     acceptDialog(host); await panel(host).getByRole('button',{name:/Remove/}).click();
-    await guest.getByRole('status').filter({hasText:'Synchronization has stopped'}).waitFor({timeout:15000});
+    await guest.getByRole('button',{name:'Collaborate',exact:true}).first().waitFor({timeout:15000});
     await host.getByText('Participants (1)').waitFor();
-    await guest.reload(); await guest.getByRole('status').filter({hasText:'Synchronization has stopped'}).waitFor({timeout:15000});
+    await guest.reload(); await guest.getByRole('button',{name:'Collaborate',exact:true}).first().waitFor({timeout:15000});
     console.log('Removal and rejected reconnect verified.');
     await guest.goto(base+'/editor?type=word');
     await guest.getByRole('button',{name:'Collaborate',exact:true}).click();
@@ -133,10 +142,27 @@ async function main() {
     await panel(host).getByRole('button',{name:'Accept',exact:true}).click();
     await canvas(guest).waitFor(); await openPanel(guest);
     acceptDialog(host); await panel(host).getByRole('button',{name:/End Collaboration/}).click();
-    await panel(host).getByText('Session ended').first().waitFor();
-    await panel(guest).getByText('Session ended').first().waitFor();
-    assert.equal(await panel(host).getByText(/Expires in/).count(),0);
-    assert.equal(await panel(guest).getByText(/Expires in/).count(),0);
+    for(const page of [host,guest]){
+      await page.getByRole('status').filter({hasText:'Collaboration ended successfully'}).waitFor();
+      await page.getByRole('button',{name:'Collaborate',exact:true}).first().waitFor();
+      assert.equal(await panel(page).count(),0);
+      assert((await canvas(page).innerText()).includes('GuestActionMarker'));
+    }
+    await savePrivate(host);
+    await host.getByRole('button',{name:'Collaborate',exact:true}).first().click();
+    await host.getByRole('button',{name:/Create Collaboration/}).click();
+    await host.getByRole('button',{name:'Create workspace'}).click();
+    await panel(host).getByLabel(/^Code /).waitFor();
+    const nextCode=(await panel(host).getByLabel(/^Code /).getAttribute('aria-label')).match(/\d{6}/)[0];
+    assert.notEqual(nextCode,code);
+    await guest.goto(base+'/editor?type=word');
+    await guest.getByRole('button',{name:'Collaborate',exact:true}).first().click();
+    await guest.getByRole('button',{name:/Join Collaboration/}).click();
+    await guest.getByLabel('Code digit 1').fill(nextCode);
+    await guest.getByRole('button',{name:'Join Workspace'}).click();
+    await guest.getByText(/Waiting for host approval/).waitFor();
+    await panel(host).getByRole('button',{name:'Accept',exact:true}).click();
+    await canvas(guest).waitFor();
     const invalid=await contexts[0].request.post(api+'/api/collaboration/join',{
       headers:{Origin:base},data:{code,requestToken:require('node:crypto').randomBytes(32).toString('base64url')}
     });

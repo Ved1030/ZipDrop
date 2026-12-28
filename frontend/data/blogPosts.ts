@@ -33,16 +33,6 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
 export const BLOG_POSTS: BlogPost[] = [
   ...IMAGE_EDITOR_GUIDES.map(article => ({ slug: article.slug, title: article.title, description: article.description, category: "Image Tools" as const, readingTime: article.readingTime ?? 3, published: article.published, modified: article.modified })),
   {
-    slug: "transfer-files-between-any-device",
-    title: "Transfer Files Between Any Device",
-    description: "Share photos, documents and folders between your phone and laptop using a four-character code.",
-    category: "File Sharing",
-    readingTime: 6,
-    published: "2026-12-11",
-    modified: "2026-12-11",
-    featured: true,
-  },
-  {
     slug: "convert-files-without-installing-software",
     title: "Convert Files Without Installing Software",
     description: "Convert PDFs, Word documents and images into the formats you need.",
@@ -111,17 +101,6 @@ export const BLOG_POSTS: BlogPost[] = [
     category: "File Sharing",
     readingTime: 6,
     published: "2026-12-01",
-    modified: "2026-12-01",
-    featured: true,
-  },
-  {
-    slug: "phone-to-pc-file-transfer",
-    title: "How to Transfer Files From Phone to PC",
-    description:
-      "Transfer photos, videos and documents from an Android phone or iPhone to a Windows or Mac computer, with or without a cable.",
-    category: "Tips and Tutorials",
-    readingTime: 7,
-    published: "2026-06-26",
     modified: "2026-12-01",
     featured: true,
   },
@@ -313,14 +292,6 @@ export const BLOG_POSTS: BlogPost[] = [
     readingTime: 3,
   },
   {
-    slug: "file-sharing-websites",
-    title: "Best File Sharing Websites for Quick Transfers",
-    description:
-      "What to compare across file sharing websites, from account requirements to transfer limits.",
-    category: "File Sharing",
-    readingTime: 3,
-  },
-  {
     slug: "file-transfer-website",
     title: "Best File Transfer Website: What to Look For",
     description:
@@ -385,14 +356,6 @@ export const BLOG_POSTS: BlogPost[] = [
     readingTime: 3,
   },
   {
-    slug: "share-files-online",
-    title: "How to Share Files Online",
-    description:
-      "Share files online between any devices with no registration and no software.",
-    category: "File Sharing",
-    readingTime: 3,
-  },
-  {
     slug: "share-large-files-online",
     title: "How to Share Large Files Without Compression",
     description:
@@ -438,22 +401,6 @@ export const BLOG_POSTS: BlogPost[] = [
     description:
       "Transfer iPhone photos and files to a Windows PC using the browser or built-in tools.",
     category: "Tips and Tutorials",
-    readingTime: 3,
-  },
-  {
-    slug: "transfer-files-online",
-    title: "How to Transfer Files Online Fast",
-    description:
-      "A quick browser method for transferring files between devices, with no account required.",
-    category: "File Sharing",
-    readingTime: 3,
-  },
-  {
-    slug: "upload-and-share-files",
-    title: "Upload and Share Files Online",
-    description:
-      "Upload files once and retrieve them on another device with a short code.",
-    category: "File Sharing",
     readingTime: 3,
   },
   {

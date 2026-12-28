@@ -8,33 +8,6 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
   const photoGuide = IMAGE_EDITOR_GUIDE_CONTENT[slug];
   if (photoGuide) return <>{photoGuide.body.map(section => <Fragment key={section.heading}><h2>{section.heading}</h2>{section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}{section.steps && <ol>{section.steps.map(step => <li key={step}>{step}</li>)}</ol>}</Fragment>)}</>;
   switch (slug) {
-    case "transfer-files-between-any-device":
-      return (
-        <>
-          <h2>Choose the right transfer method</h2>
-          <p>
-            Start at the <Link className="zd-blog-link" href="/#share-receive">Share and Receive</Link> section. ZipDrop checks the combined size of your selection before it starts. There is no fixed file-count cap; transfer sizes depend on browser, device and network capabilities. A selection up to and including 1 GB uses temporary encrypted server storage, loses retrieval access after 15 minutes, and scheduled cleanup attempts removal separately. A larger selection uses a direct browser-to-browser WebRTC transfer, so the sender keeps the page open while the receiver connects.
-          </p>
-          <Note>Use a stable connection for large direct transfers. The receiver should keep the page open until every file is downloaded.</Note>
-          <h2>Send files from the Share card</h2>
-          <ol>
-            <li>Choose files, choose a folder, or drag files and folders into the upload area.</li>
-            <li>Review the file count, combined size and folder names. Add another selection if needed.</li>
-            <li>Start sharing and wait for the four-character code to become active.</li>
-            <li>Send the code to the person who will receive the files. Do not post it publicly.</li>
-          </ol>
-          <p>Folders retain their relative paths, so nested project folders stay organized when they are downloaded.</p>
-          <h2>Receive files on another device</h2>
-          <p>Open ZipDrop on the second device, select Receive and enter the code. For server-stored shares, download the files before the 15-minute expiry. For a direct transfer, the sender must remain connected and approve the connection while the transfer is active.</p>
-            <Table head={["Selection", "What to expect"]} rows={[["Up to 1 GB", "Temporary encrypted storage and a 15-minute expiry."], ["Above 1 GB", "Direct browser-to-browser WebRTC while the sender remains connected."], ["Folders", "Relative paths are preserved for the receiver."],]} />
-          <h2>Keep the transfer reliable</h2>
-          <ul>
-            <li>Keep both tabs in the foreground when a large transfer is starting.</li>
-            <li>Avoid switching networks during the transfer, especially on mobile.</li>
-            <li>If a transfer is interrupted, start a fresh share rather than reusing an expired code.</li>
-          </ul>
-        </>
-      );
     case "convert-files-without-installing-software":
       return (
         <>
@@ -369,6 +342,32 @@ export default function GuideArticleBody({ slug }: { slug: string }) {
               <li>If a transfer or download stops, keep the sender available where the workflow requires it and retry from the original.</li>
               <li>If the task is not supported, do not rename the file to bypass validation; choose a tool that explicitly supports the format.</li>
             </ul>
+            {slug === "free-file-transfer-online" && (
+              <>
+                <h2>Choose the right transfer method</h2>
+                <p>
+                  Start at the <Link className="zd-blog-link" href="/#share-receive">Share and Receive</Link> section. ZipDrop checks the combined size of your selection before it starts. There is no fixed file-count cap; transfer sizes depend on browser, device and network capabilities. A selection up to and including 1 GB uses temporary server storage, loses retrieval access after 15 minutes, and scheduled cleanup attempts removal separately. A larger selection uses a direct browser-to-browser WebRTC transfer, so the sender keeps the page open while the receiver connects.
+                </p>
+                <Note>Use a stable connection for large direct transfers. The receiver should keep the page open until every file is downloaded.</Note>
+                <h2>Send files from the Share card</h2>
+                <ol>
+                  <li>Choose files, choose a folder, or drag files and folders into the upload area.</li>
+                  <li>Review the file count, combined size and folder names. Add another selection if needed.</li>
+                  <li>Start sharing and wait for the four-character code to become active.</li>
+                  <li>Send the code to the person who will receive the files. Do not post it publicly.</li>
+                </ol>
+                <p>Folders retain their relative paths, so nested project folders stay organized when they are downloaded.</p>
+                <h2>Receive files on another device</h2>
+                <p>Open ZipDrop on the second device, enter the code in the Receive card and select Receive. For server-stored shares, download the files before the 15-minute expiry. For a direct transfer, the sender must remain connected while the transfer is active.</p>
+                  <Table head={["Selection", "What to expect"]} rows={[["Up to 1 GB", "Temporary server storage and a 15-minute access window."], ["Above 1 GB", "Direct browser-to-browser WebRTC while the sender remains connected."], ["Folders", "Relative paths are preserved for the receiver."],]} />
+                <h2>Keep the transfer reliable</h2>
+                <ul>
+                  <li>Keep both tabs in the foreground when a large transfer is starting.</li>
+                  <li>Avoid switching networks during the transfer, especially on mobile.</li>
+                  <li>If a transfer is interrupted, start a fresh share rather than reusing an expired code.</li>
+                </ul>
+              </>
+            )}
           </>
         );
       }

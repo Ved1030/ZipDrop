@@ -13,30 +13,6 @@ const expansionDate = "2026-12-14";
 export const GUIDE_ARTICLES: GuideArticle[] = [
   ...IMAGE_EDITOR_GUIDES,
   {
-    slug: "transfer-files-between-any-device",
-    title: "Transfer Files Between Any Device | ZipDrop",
-    description: "A practical guide to sharing photos, documents and folders between phones, laptops and other devices with ZipDrop.",
-    published: date,
-    modified: date,
-    category: "File Sharing",
-    icon: "share",
-    readingTime: 6,
-    keywords: ["transfer files between devices", "share files online", "phone to laptop transfer"],
-    cta: { href: "/#share-receive", label: "Open ZipDrop sharing" },
-    intro: "ZipDrop lets you move files between devices without creating an account. Pick the right transfer method for the size of your selection, then share the four-character code with the receiver.",
-    sections: ["Choose the right transfer method", "Send files from the Share card", "Receive files on another device", "Keep the transfer reliable"],
-    faqs: [
-      { q: "Do I need an account to share files?", a: "No. ZipDrop sharing is designed for one-time transfers without an account." },
-      { q: "How long are server-stored files available?", a: "Selections up to 1 GB use temporary encrypted storage and expire after 15 minutes." },
-      { q: "What happens with a larger selection?", a: "Selections above 1 GB use a direct browser-to-browser transfer while the sender keeps the page open." },
-    ],
-    related: [
-      { href: "/blog/share-files-without-email", label: "How to Share Files Without Email" },
-      { href: "/blog/send-large-files-online", label: "How to Send Large Files Without Registration" },
-      { href: "/blog/phone-to-pc-file-transfer", label: "How to Transfer Files From Phone to PC" },
-    ],
-  },
-  {
     slug: "convert-files-without-installing-software",
     title: "Convert Files Without Installing Software | ZipDrop",
     description: "Learn how to choose the right ZipDrop converter for PDFs, Word documents and common image formats.",
@@ -341,19 +317,19 @@ function legacyDetails(slug: string, title: string, category: string) {
     intro: `${name} compares device-transfer choices when AirDrop is unavailable or the devices do not share the same ecosystem. Match the method to the operating systems, network and file size instead of assuming one workflow fits every transfer.`,
     sections: ["Check the devices involved", "Choose a browser or local-network method", "Send and receive the file", "What to do if devices cannot connect"],
     cta: { href: "/#share-receive", label: "Open ZipDrop sharing" },
-    related: [{ href: "/blog/transfer-files-between-any-device", label: "Transfer Files Between Any Device" }, { href: "/blog/web-file-transfer", label: "Share Files Without Installing an App" }],
+    related: [{ href: "/blog/free-file-transfer-online", label: "Transfer Files Between Any Device" }, { href: "/blog/web-file-transfer", label: "Share Files Without Installing an App" }],
   };
   if (slug.includes("android") || slug.includes("iphone") || slug.includes("phone") || slug.includes("mobile")) return {
     intro: `${name} explains a practical phone-to-computer transfer workflow. Start with the browser or connection already available, keep the sender and receiver identifiable, and verify the downloaded file before deleting the source.`,
     sections: ["Prepare the phone and computer", "Choose a transfer method", "Receive the download", "What to do if the transfer stalls"],
     cta: { href: "/#share-receive", label: "Transfer a file with ZipDrop" },
-    related: [{ href: "/blog/transfer-files-between-any-device", label: "Transfer Files Between Any Device" }, { href: "/blog/share-files-without-email", label: "Share Files Without Email" }],
+    related: [{ href: "/blog/free-file-transfer-online", label: "Transfer Files Between Any Device" }, { href: "/blog/share-files-without-email", label: "Share Files Without Email" }],
   };
   if (slug.includes("large") || slug.includes("send-files") || slug.includes("upload")) return {
     intro: `${name} focuses on selecting a transfer method for larger files. Check the combined size, the receiver's available space and whether the sender must remain connected before you start.`,
     sections: ["Check size and connection requirements", "Start the share", "Keep the right device available", "What to do if the transfer is too large"],
     cta: { href: "/#share-receive", label: "Share files with ZipDrop" },
-    related: [{ href: "/blog/transfer-files-between-any-device", label: "Transfer Files Between Any Device" }, { href: "/blog/send-files-via-link", label: "Send Files via Link vs a 4-Character Code" }],
+    related: [{ href: "/blog/free-file-transfer-online", label: "Transfer Files Between Any Device" }, { href: "/blog/send-files-via-link", label: "Send Files via Link vs a 4-Character Code" }],
   };
   if (category === "PDF Tools") return {
     intro: `${name} explains a focused PDF workflow. Keep the original, use the dedicated PDF tool for the page or editing task, and inspect the downloaded document before sharing or submitting it.`,
@@ -389,20 +365,33 @@ function legacyDetails(slug: string, title: string, category: string) {
 const existingGuideSlugs = new Set(GUIDE_ARTICLES.map((article) => article.slug));
 const LEGACY_GUIDE_ARTICLES: GuideArticle[] = BLOG_POSTS.filter((post) => !existingGuideSlugs.has(post.slug)).map((post) => {
   const detail = legacyDetails(post.slug, post.title, post.category);
+  const transferGuide = post.slug === "free-file-transfer-online";
+  const relatedGuides: Record<string, { href: string; label: string }> = {
+    "share-files-without-login": { href: "/blog/share-files-without-email", label: "Share files without email" },
+    "send-large-files-online": { href: "/blog/wetransfer-alternative", label: "Compare a WeTransfer alternative" },
+    "online-clipboard-alternatives": { href: "/blog/online-clipboard", label: "Use an online clipboard" },
+  };
+  const relatedGuide = relatedGuides[post.slug];
   const title = post.title.replace(/\s*\|\s*ZipDrop\s*$/i, "");
   const published = post.published;
   const modified = post.modified;
   return {
     slug: post.slug, title, description: post.description, published, modified, category: post.category,
     icon: legacyIcon(post.category), readingTime: post.readingTime, keywords: [post.title.toLowerCase()],
-    cta: detail.cta, intro: detail.intro, sections: detail.sections,
+    cta: detail.cta, intro: detail.intro,
+    sections: transferGuide ? [...detail.sections, "Choose the right transfer method", "Send files from the Share card", "Receive files on another device", "Keep the transfer reliable"] : detail.sections,
     faqs: [
       { q: `What is the main point of ${title}?`, a: detail.intro },
       { q: "Which ZipDrop workflow is relevant?", a: `Start with the ${post.category.toLowerCase()} workflow described in this guide, then review the tool's current controls before processing a file.` },
       { q: "Should I keep the original file?", a: "Yes. Keep the source until you have opened the result and confirmed that its content, layout and format meet your needs." },
       { q: "What if the result is different?", a: "Review the tool's limitations, try the source again with a suitable option and use the linked related workflow when the task needs another format or editor." },
+      ...(transferGuide ? [
+        { q: "Do I need an account to share files?", a: "No. ZipDrop sharing works without an account." },
+        { q: "How long can I retrieve a server-stored share?", a: "Access normally expires after 15 minutes. Scheduled file cleanup is a separate process." },
+        { q: "What changes when my selection exceeds 1 GB?", a: "Selections above 1 GB use a direct browser-to-browser transfer. Keep both devices connected until it finishes." },
+      ] : []),
     ],
-    related: detail.related,
+    related: relatedGuide && !detail.related.some(link => link.href === relatedGuide.href) ? [...detail.related, relatedGuide] : detail.related,
   };
 });
 

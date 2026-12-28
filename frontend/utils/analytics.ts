@@ -1,5 +1,7 @@
 "use client";
 
+import { sanitizeAnalyticsParams } from "@/lib/analytics";
+
 type EventParams = Record<string, string | number | boolean | undefined>;
 
 const EVENT_NAMES = {
@@ -80,12 +82,12 @@ function sanitizeParams(params: EventParams): EventParams {
   const sanitized: EventParams = {};
   for (const [key, value] of Object.entries(params)) {
     const lowerKey = key.toLowerCase();
-    if (sensitiveKeys.some((s) => lowerKey.includes(s))) {
+    if (sensitiveKeys.some((s) => lowerKey.includes(s.toLowerCase()))) {
       continue;
     }
     sanitized[key] = value;
   }
-  return sanitized;
+  return sanitizeAnalyticsParams(sanitized);
 }
 
 export function getFileSizeBucket(bytes: number): string {

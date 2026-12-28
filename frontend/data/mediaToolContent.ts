@@ -361,7 +361,7 @@ export const MEDIA_TOOL_CONTENT: Record<string, MediaToolContent> = {
       ],
       [
         "Guide to sharing files",
-        "/blog/share-files-online"
+        "/blog/free-file-transfer-online"
       ]
     ],
     "category": "Compression Tools",

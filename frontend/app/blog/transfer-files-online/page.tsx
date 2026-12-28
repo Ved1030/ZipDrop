@@ -1,8 +1,1 @@
-import LegacyBlogArticlePage from "@/components/blog/LegacyBlogArticlePage";
-import { legacyBlogMetadata } from "@/lib/legacyBlogMetadata";
-
-export const metadata = legacyBlogMetadata("transfer-files-online");
-
-export default function Page() {
-  return <LegacyBlogArticlePage slug="transfer-files-online" />;
-}
+export { default, metadata } from "../free-file-transfer-online/page";

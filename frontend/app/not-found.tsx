@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Search, Home, FileText, Image, Archive, RotateCw, Share2, ExternalLink } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { SITE_URL } from "@/lib/site";
+import { trackPageNotFound } from "@/utils/analytics";
 
 const POPULAR_TOOLS = [
   { href: "/compression/pdf", label: "Compress PDF", icon: FileText, description: "Reduce PDF to 100KB, 200KB, 500KB" },
@@ -29,12 +30,7 @@ const HELPFUL_LINKS = [
 
 export default function NotFound() {
   useEffect(() => {
-    if (typeof window !== "undefined" && window.gtag) {
-      window.gtag("event", "page_not_found", {
-        page_path: window.location.pathname,
-        page_referrer: document.referrer || "(direct)",
-      });
-    }
+    trackPageNotFound(window.location.pathname + window.location.search, document.referrer || "(direct)");
   }, []);
 
   return (

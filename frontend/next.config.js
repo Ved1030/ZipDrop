@@ -16,6 +16,18 @@ const nextConfig = {
         { source: "/api/convert-pdf-to-docx", destination: `${backendUrl}/convert-pdf-to-docx`, permanent: false },
         { source: "/api/send", destination: `${backendUrl}/resend`, permanent: false },
       ] : []),
+      ...[
+        ["file-sharing-websites", "best-file-sharing-website"],
+        ["transfer-files-online", "free-file-transfer-online"],
+        ["share-files-online", "free-file-transfer-online"],
+        ["upload-and-share-files", "free-file-transfer-online"],
+        ["transfer-files-between-any-device", "free-file-transfer-online"],
+        ["phone-to-pc-file-transfer", "mobile-to-pc-file-transfer"],
+      ].map(([source, destination]) => ({
+        source: `/blog/${source}`,
+        destination: `/blog/${destination}`,
+        permanent: true,
+      })),
       // Redirect old PDF compression URL to primary URL
       {
         source: "/compression/compress-pdf",

@@ -11,7 +11,7 @@ const HOW_TO_GUIDES = [
     icon: Smartphone,
     iconColor: "var(--primary-teal)",
     iconBg: "var(--teal-light)",
-    href: "/blog/transfer-files-between-any-device",
+    href: "/blog/free-file-transfer-online",
     available: true,
   },
   {

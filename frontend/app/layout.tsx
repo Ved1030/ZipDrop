@@ -8,6 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteSeoAutoContent from "@/components/seo/DeferredSiteSeoAutoContent";
 import AutoProcessedFileShareCta from "@/components/seo/ProcessedFileShareCta";
 import InternalTrafficMarker from "@/components/analytics/InternalTrafficMarker";
+import { googleAnalyticsBootstrap } from "@/lib/analytics";
 import ToolPageHost from "@/components/tool/ToolPageHost";
 import {
   AUTHORS,
@@ -217,15 +218,7 @@ export default function RootLayout({
           strategy="lazyOnload"
         />
         <Script id="google-analytics" strategy="lazyOnload">
-          {`
-        if (window.location.hostname === 'www.getzipdrop.com') {
-          window.dataLayer = window.dataLayer || [];
-          window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-N4017QP0HN');
-        }
-      `}
+          {googleAnalyticsBootstrap()}
         </Script>
 
         {/* Structured Data for Google - Organization */}

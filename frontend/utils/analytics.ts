@@ -82,7 +82,8 @@ function sanitizeParams(params: EventParams): EventParams {
   const sanitized: EventParams = {};
   for (const [key, value] of Object.entries(params)) {
     const lowerKey = key.toLowerCase();
-    if (sensitiveKeys.some((s) => lowerKey.includes(s.toLowerCase()))) {
+    // Public registry labels identify tool metrics; they are not user filenames.
+    if (lowerKey !== "tool_name" && sensitiveKeys.some((s) => lowerKey.includes(s.toLowerCase()))) {
       continue;
     }
     sanitized[key] = value;

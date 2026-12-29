@@ -23,15 +23,15 @@ export function sanitizeAnalyticsUrl(raw: string): string {
   } catch { return ""; }
 }
 
-export function sanitizeAnalyticsParams<T extends Record<string, string | number | boolean | undefined>>(params: T) {
+export function sanitizeAnalyticsParams<T extends Record<string, string | number | boolean | undefined>>(params: T, cleanUrl = sanitizeAnalyticsUrl) {
   const result: Record<string, string | number | boolean | undefined> = {};
   for (const [key, value] of Object.entries(params)) {
     if (/^(?:file_?url|file_?name|share_?code|code|transfer|session|password|secret|token)$/i.test(key)) continue;
     result[key] = typeof value === "string"
-      ? value.replace(/https?:\/\/[^\s<>"']+/gi, url => sanitizeAnalyticsUrl(url))
+      ? value.replace(/https?:\/\/[^\s<>"']+/gi, url => cleanUrl(url))
       : value;
     if (typeof value === "string" && /^(?:page_(?:location|path|referrer)|link_url|video_url|form_destination)$/i.test(key) && /^(?:https?:|\/)/i.test(value)) {
-      result[key] = sanitizeAnalyticsUrl(value);
+      result[key] = cleanUrl(value);
     }
   }
   return result;
@@ -41,33 +41,60 @@ export function googleAnalyticsBootstrap(): string {
   return `if (window.location.hostname === 'www.getzipdrop.com' && !window.__zipdropAnalyticsInitialized) {
     window.__zipdropAnalyticsInitialized = true;
     const cleanUrl = ${sanitizeAnalyticsUrl.toString()};
+    const cleanParams = ${sanitizeAnalyticsParams.toString()};
     window.dataLayer = window.dataLayer || [];
-    const context = () => ({page_location: cleanUrl(location.href), page_path: cleanUrl(location.pathname + location.search), page_referrer: document.referrer ? cleanUrl(document.referrer) : ''});
-    window.gtag = function(...args) {
+    let referrer = document.referrer ? cleanUrl(document.referrer) : '';
+    const context = () => ({page_location: cleanUrl(location.href), page_path: cleanUrl(location.pathname + location.search), page_referrer: referrer});
+    window.gtag = function() {
       if (location.hostname !== 'www.getzipdrop.com') return;
-      if (args[0] === 'config' || args[0] === 'event') {
-        const params = {...context(), ...(args[2] || {})};
-        for (const key of ['page_location', 'page_path', 'page_referrer', 'link_url', 'video_url', 'form_destination']) {
-          if (typeof params[key] === 'string' && (params[key].startsWith('/') || /^https?:/i.test(params[key]))) params[key] = cleanUrl(params[key]);
-        }
-        args[2] = params;
+      if (arguments[0] === 'config' || arguments[0] === 'event') {
+        arguments[2] = cleanParams({...(arguments[0] === 'event' ? context() : {}), ...(arguments[2] || {})}, cleanUrl);
+        if (arguments.length < 3) arguments.length = 3;
+      } else if (arguments[0] === 'set' && typeof arguments[1] === 'object') {
+        arguments[1] = cleanParams(arguments[1], cleanUrl);
       }
-      window.dataLayer.push(args);
+      // Google distinguishes Arguments commands from plain data-layer arrays.
+      window.dataLayer.push(arguments);
     };
     let previous = cleanUrl(location.href);
     const update = () => {
       const current = cleanUrl(location.href);
       if (current === previous) return;
+      referrer = previous;
       previous = current;
-      window.gtag('config', 'G-N4017QP0HN', {...context(), send_page_view: false});
+      window.gtag('set', context());
+      window.gtag('event', 'page_view', context());
+    };
+    let queued = false;
+    const schedule = () => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(() => { queued = false; update(); });
     };
     for (const method of ['pushState', 'replaceState']) {
       const original = history[method];
-      history[method] = function(...args) { const result = original.apply(this, args); update(); return result; };
+      history[method] = function(...args) { const result = original.apply(this, args); schedule(); return result; };
     }
-    window.addEventListener('popstate', update);
+    window.addEventListener('popstate', schedule);
+    // Automatic outbound/download measurement must stay disabled in GA Admin.
+    // Do not collect user document links, link text or destination file paths.
+    document.addEventListener('click', event => {
+      if (event.defaultPrevented || !event.target || !event.target.closest) return;
+      const link = event.target.closest('a[href]');
+      if (!link || link.closest('[contenteditable], .ProseMirror')) return;
+      let url;
+      try { url = new URL(link.href, location.href); } catch { return; }
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+      const outbound = url.hostname !== 'getzipdrop.com' && !url.hostname.endsWith('.getzipdrop.com');
+      if (outbound) window.gtag('event', 'click', {outbound: true, link_domain: url.hostname, link_url: url.origin});
+      const extension = url.pathname.match(/\\.(pdf|xlsx?|docx?|txt|rtf|csv|exe|key|pp[ts]*x?|7z|pkg|rar|gz|zip|avi|mov|mp4|mpe?g|wmv|midi?|mp3|wav|wma)$/i);
+      if (extension) window.gtag('event', 'file_download', {file_extension: extension[1].toLowerCase(), link_domain: url.hostname});
+    });
     window.gtag('js', new Date());
-    window.gtag('config', 'G-N4017QP0HN', context());
+    window.gtag('set', context());
+    // Enhanced Measurement history pageviews must remain disabled in GA Admin.
+    window.gtag('config', 'G-N4017QP0HN', {send_page_view: false});
+    window.gtag('event', 'page_view', context());
   }`;
 }
 

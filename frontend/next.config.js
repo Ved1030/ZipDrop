@@ -103,15 +103,44 @@ const nextConfig = {
     ];
   },
   async headers() {
+    // Conservative, app-level security headers. These are safe defaults that do
+    // not block the external origins the app relies on (api.getzipdrop.com,
+    // Cloudflare Turnstile, Google Drive picker, Vercel analytics, WebSocket
+    // collaboration, Web Workers). A Content-Security-Policy is intentionally NOT
+    // enforced here — it is documented as a report-only recommendation in
+    // docs/seo-performance-report.md to avoid breaking those integrations.
+    const securityHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "geolocation=(), microphone=(), payment=(), browsing-topics=()" },
+      { key: "Strict-Transport-Security", value: "max-age=31536000" },
+    ];
+    // Only content-hashed assets may be immutable: their filename changes on
+    // every content change. Unversioned assets keep stable filenames, so they
+    // stay revalidatable — otherwise a replaced file is served stale for a year.
+    const immutableCache = [
+      { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+    ];
+    const revalidateCache = [
+      { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+    ];
+    const fontCache = [
+      { key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" },
+    ];
     return [
-      {
-        source: "/zipdrop-logo.webp",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-      },
-      {
-        source: "/zipdrop-logo.png",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-      },
+      // Security headers for every page/route the Next server renders.
+      { source: "/:path*", headers: securityHeaders },
+      // Content-hashed build output only — safe to cache immutably. On Cloudflare
+      // static assets are served by Workers Static Assets and are also covered by
+      // public/_headers; these rules apply to Node/Vercel builds.
+      { source: "/_next/static/:path*", headers: immutableCache },
+      // Unversioned static assets — revalidatable, never immutable.
+      { source: "/fonts/:path*", headers: fontCache },
+      { source: "/branding/:path*", headers: revalidateCache },
+      { source: "/images/:path*", headers: revalidateCache },
+      { source: "/zipdrop-logo.webp", headers: revalidateCache },
+      { source: "/zipdrop-logo.png", headers: revalidateCache },
+      { source: "/og-image.png", headers: revalidateCache },
     ];
   },
 

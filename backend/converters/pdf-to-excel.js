@@ -14,6 +14,24 @@ const PDF_SIGNATURES = [
   { offset: 0, bytes: [0x25, 0x50, 0x44, 0x46, 0x2D], format: 'pdf' }, // %PDF-
 ];
 
+function pythonResult(output) {
+  for (const line of String(output || '').trim().split(/\r?\n/).reverse()) {
+    try {
+      const value = JSON.parse(line);
+      if (typeof value.success === 'boolean') return value;
+    } catch { /* Python/library diagnostics are not protocol messages. */ }
+  }
+  return null;
+}
+
+function conversionFailure(result) {
+  const code = result.code || ERROR_CODES.CONVERSION_FAILED;
+  const error = new ConversionError(result.error || 'PDF table extraction failed', code);
+  error.status = [ERROR_CODES.OCR_REQUIRED, 'NO_TABLES_FOUND', 'TABLE_STRUCTURE_UNCLEAR', ERROR_CODES.PASSWORD_PROTECTED].includes(code)
+    ? 422 : code === ERROR_CODES.INVALID_INPUT ? 400 : 500;
+  return error;
+}
+
 class PdfToExcelConverter extends BaseConverter {
   constructor() {
     super();
@@ -41,9 +59,20 @@ class PdfToExcelConverter extends BaseConverter {
       await this.checkPdfExcelTooling();
 
       const pythonBin = this.getPythonBin();
-      await this.runCommand(pythonBin, [PDF_TO_EXCEL_SCRIPT, inputPath, outputPath], {
-        timeout: 300000, // 5 minutes for large PDFs with many tables
-      });
+      let execution;
+      try {
+        execution = await this.runCommand(pythonBin, [PDF_TO_EXCEL_SCRIPT, inputPath, outputPath], {
+          timeout: 300000, // Preserve the existing managed subprocess deadline.
+        });
+      } catch (error) {
+        const result = pythonResult(error.details?.stderr);
+        if (result?.success === false) throw conversionFailure(result);
+        throw error; // Preserve cancellation, timeout and worker errors.
+      }
+      const result = pythonResult(execution.stdout);
+      if (!result || !result.success) {
+        throw conversionFailure(result || { error: 'PDF table extraction returned an invalid response' });
+      }
 
       const outputBuffer = await this.readOutputBuffer(outputPath);
       return outputBuffer;

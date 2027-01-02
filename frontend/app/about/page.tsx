@@ -7,7 +7,7 @@ import GoogleDriveIcon from "@/components/GoogleDriveIcon";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
 const TITLE = "About ZipDrop – Free File Sharing and Online Tools";
-const DESCRIPTION = "Discover ZipDrop, a free online platform for sharing files, editing PDFs and Word documents, converting files, compressing images and importing from Google Drive.";
+const DESCRIPTION = "ZipDrop is a free online platform for sharing files, editing PDFs and Word documents, converting formats, compressing images and importing from Google Drive.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

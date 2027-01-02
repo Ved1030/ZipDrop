@@ -40,7 +40,7 @@ export const EDITOR_PRODUCTS: Record<"pdf" | "word", EditorProduct> = {
     "path": "/pdf-editor",
     "title": "Free Online PDF Editor – Edit PDF Files | ZipDrop",
     "h1": "Free Online PDF Editor",
-    "description": "Edit supported PDF text, add images, highlight passages, annotate documents, insert signatures and organize PDF pages online without converting your PDF to Word.",
+    "description": "Edit supported PDF text, add images, highlight and annotate, insert signatures and organize PDF pages online without converting your PDF to Word.",
     "launch": "/editor?type=pdf",
     "cta": "Open PDF Editor",
     "name": "PDF Editor",

@@ -3156,7 +3156,7 @@ body:has(.homepage-main) {
 .zd-tool-info-block--privacy .zd-tool-info-icon {
   color: var(--text-secondary);
 }
-.zd-tool-info-heading h3 {
+.zd-tool-info-heading :is(h2, h3) {
   margin: 0;
   font-size: 13px;
   font-weight: 650;

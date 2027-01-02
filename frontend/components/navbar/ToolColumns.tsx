@@ -76,9 +76,9 @@ function ToolColumn({ group, activeTool, onNavigate }: { group: ToolGroup; activ
   return (
     <div style={{ flex: 1, minWidth: "180px", maxWidth: "220px" }}>
       <div style={{ marginBottom: "12px", padding: "8px 12px", background: "var(--teal-light)", borderRadius: "8px" }}>
-        <h4 style={{ margin: 0, fontSize: "12px", fontWeight: 600, color: "var(--primary-teal)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+        <div style={{ margin: 0, fontSize: "12px", fontWeight: 600, color: "var(--primary-teal)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
           {group.title}
-        </h4>
+        </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
         {group.tools.filter(isVisibleInToolMenu).map((tool) => (

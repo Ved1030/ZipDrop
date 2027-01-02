@@ -47,7 +47,7 @@
 .comparisonStatus[data-match="true"] { color:var(--primary-teal); background:var(--teal-light); }
 .comparisonStatus[data-match="false"] { color:var(--danger); }
 :global(.zw-page-host):has(.workspace) :global(.zw-information) { border-top:1px solid var(--border); padding-top:16px; }
-:global(.zw-page-host):has(.workspace) :global(.zd-tool-info-heading h3) { font-size:1rem; }
+:global(.zw-page-host):has(.workspace) :global(.zd-tool-info-heading :is(h2, h3)) { font-size:1rem; }
 @container (min-width:600px) { .results { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @container (max-width:360px) {
   .workspace .upload :global(.upload-sources) > button { flex-direction:column; gap:3px; min-height:48px; font-size:.72rem; padding:4px 2px; }

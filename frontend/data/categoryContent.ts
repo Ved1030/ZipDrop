@@ -59,7 +59,7 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
   },
   "pdf-tools": {
     "path": "/pdf-tools",
-    "title": "Free Online PDF Tools – Edit, Merge, Split & Compress",
+    "title": "Free Online PDF Tools – Merge, Split & Compress",
     "h1": "Free Online PDF Tools",
     "description": "Edit, merge, split, organize and compress PDF files online. Extract pages, rotate documents, add watermarks, protect PDFs and convert them into other formats.",
     "meta": "Edit, merge, split, rotate and compress PDFs online. Organize pages, add watermarks, protect documents or choose a supported PDF conversion.",

@@ -3,7 +3,7 @@ import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const TITLE = "Privacy Policy | ZipDrop";
 const DESCRIPTION =
-  "This page explains what information ZipDrop handles when you share files or use a tool, when files are sent to our servers and how access to shared files expires.";
+  "This page explains what information ZipDrop handles when you share files or use a tool, when files are sent to our servers and how shared access expires.";
 const URL = `${SITE_URL}/privacy-policy`;
 
 export const metadata: Metadata = {

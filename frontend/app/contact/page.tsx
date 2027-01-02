@@ -5,7 +5,7 @@ import ContactForm from "@/components/public/ContactForm";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Contact ZipDrop – Support, Feedback and Privacy Requests",
+  title: { absolute: "Contact ZipDrop – Support & Feedback" },
   description: `Contact ZipDrop for support, bug reports, privacy requests and security concerns at ${CONTACT_EMAIL}.`,
   alternates: { canonical: `${SITE_URL}/contact` },
   openGraph: { title: "Contact ZipDrop", description: "Get help with ZipDrop or send feedback to the team.", url: `${SITE_URL}/contact`, siteName: "ZipDrop", type: "website", images: ["/og-image.png"] },

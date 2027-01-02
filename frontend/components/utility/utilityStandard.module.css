@@ -62,7 +62,7 @@
 .fieldGroup { margin:12px 0; }
 .fieldGroup h3 { margin:0 0 6px; font-size:15px; font-weight:650; }
 :global(.zw-page-host):has(.workspace) :global(.zw-information) { border-top:1px solid var(--border); padding-top:16px; }
-:global(.zw-page-host):has(.workspace) :global(.zd-tool-info-heading h3) { font-size:16px; }
+:global(.zw-page-host):has(.workspace) :global(.zd-tool-info-heading :is(h2, h3)) { font-size:16px; }
 @media(min-width:768px) {
   :global(.zw-page-layout):has(:global(.zw-settings)[data-collapsed="false"] .settings) { --zw-settings-width:clamp(280px,25vw,360px); }
   :global(.zw-page-settings):has(.settings) { padding:18px; }

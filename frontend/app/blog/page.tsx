@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/site";
 import { toolMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = toolMetadata({
-  title: "ZipDrop Guides & Resources – File Sharing, PDF & Image Help",
+  title: "File Sharing, PDF & Image Guides",
   description:
     "Practical ZipDrop guides for sharing files, converting documents, editing images, managing PDFs and creating ZIP archives.",
   path: "/blog",

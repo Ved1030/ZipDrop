@@ -268,7 +268,7 @@
 .infoGroup { display:grid; gap:14px; min-width:0; }
 .infoGroup :global(.zd-tool-info-block) { min-width:0; }
 .infoGroup :global(.zd-tool-info-block) + :global(.zd-tool-info-block) { border-top:1px solid var(--border); padding-top:14px; }
-.infoGroup :global(.zd-tool-info-heading h3) { font-size:16px; line-height:1.35; }
+.infoGroup :global(.zd-tool-info-heading :is(h2, h3)) { font-size:16px; line-height:1.35; }
 .infoGroup :global(.zd-tool-info-list) { font-size:14px; line-height:1.55; }
 .index { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:12px 0 20px; }
 .index a { display:block; padding:16px; }

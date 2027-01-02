@@ -23,6 +23,7 @@ import {
   type FaqItem 
 } from "./BlogArticleShared";
 import styles from "./BlogArticle.module.css";
+import { BLOG_POSTS } from "@/data/blogPosts";
 
 export { blogMetadata, Faq, Note, Table, AuthorBox, BLOG_AUTHOR, type BlogMeta, type FaqItem };
 
@@ -83,7 +84,16 @@ type Props = {
 
 export default function BlogArticle({ meta, h1, intro, children, related }: Props) {
   const url = `${SITE_URL}/blog/${meta.slug}`;
-  const cta = meta.cta ?? {
+  // Point each guide's CTA at the most relevant tool hub for its topic, so blog
+  // posts link contextually to tools (not always the homepage). Explicit meta.cta wins.
+  const CATEGORY_CTA: Record<string, { href: string; label: string }> = {
+    "PDF Tools": { href: "/pdf-tools", label: "Open free PDF tools — no account needed" },
+    "Image Tools": { href: "/image-tools", label: "Open free image tools — no account needed" },
+    "File Conversion": { href: "/conversion", label: "Open the free file converter — no account needed" },
+    "Compression": { href: "/compression", label: "Compress files free — no account needed" },
+    "Document Tools": { href: "/document-tools", label: "Open free document tools — no account needed" },
+  };
+  const cta = meta.cta ?? (meta.category ? CATEGORY_CTA[meta.category] : undefined) ?? {
     href: "/#share-receive",
     label: "Try ZipDrop free — no account needed",
   };
@@ -91,6 +101,25 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
   const [readingTime, setReadingTime] = useState<number>(0);
   const [isClient, setIsClient] = useState(false);
   const readingMinutes = meta.readingTime ?? readingTime;
+
+  // Ensure every article links out to a few sibling guides so posts are not
+  // internal-linking islands. Prefer same-category guides, then fill from the rest.
+  const relatedLinks = (() => {
+    const links = [...related];
+    const seen = new Set<string>([`/blog/${meta.slug}`, ...links.map((l) => l.href)]);
+    const add = (post: { slug: string; title: string }) => {
+      const href = `/blog/${post.slug}`;
+      if (seen.has(href)) return;
+      seen.add(href);
+      links.push({ href, label: post.title.replace(/\s*\|\s*ZipDrop\s*$/i, "").trim() });
+    };
+    const sameCategory = meta.category
+      ? BLOG_POSTS.filter((p) => p.category === meta.category)
+      : [];
+    for (const post of sameCategory) { if (links.length >= 4) break; add(post); }
+    for (const post of BLOG_POSTS) { if (links.length >= 4) break; add(post); }
+    return links;
+  })();
 
   // Build TOC items from meta.sections
   const tocItems = meta.sections.map((section) => ({
@@ -275,11 +304,11 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
           {cta.label}
         </Link>
 
-        {related.length > 0 && (
+        {relatedLinks.length > 0 && (
           <>
             <h2 id="related">Related reading</h2>
             <div className={styles.relatedGrid}>
-              {related.map((r) => (
+              {relatedLinks.map((r) => (
                 <a key={r.href} className={styles.relatedCard} href={r.href}>
                   <span className={styles.relatedCardLabel}>Guide</span>
                   <span className="zd-blog-link">
@@ -321,11 +350,11 @@ export default function BlogArticle({ meta, h1, intro, children, related }: Prop
           </Link>
         </div>
 
-        {related.length > 0 && (
+        {relatedLinks.length > 0 && (
           <div className={styles.sidebarRelated}>
             <h3>Related articles</h3>
             <ul>
-              {related.slice(0, 3).map((r) => (
+              {relatedLinks.slice(0, 3).map((r) => (
                 <li key={r.href}>
                   <a href={r.href}>
                     <p className={styles.sidebarRelatedTitle}>{r.label}</p>

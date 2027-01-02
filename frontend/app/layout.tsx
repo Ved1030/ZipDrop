@@ -117,9 +117,6 @@ export const metadata: Metadata = {
   },
 
   category: "technology",
-  alternates: {
-    canonical: `${SITE_URL}/`,
-  },
 };
 
 // Keep the homepage's canonical title explicit while retaining the shared title template.

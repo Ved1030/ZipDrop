@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/editor",
     "/pdf-editor",
     "/word-editor",
+    "/zipdrop-live",
     "/pdf-tools",
     "/document-tools",
     "/image-tools",

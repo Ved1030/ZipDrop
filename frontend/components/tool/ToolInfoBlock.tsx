@@ -32,7 +32,7 @@ export default function ToolInfoBlock({
         <span className="zd-tool-info-icon">
           {icon ?? (isPrivacy ? <Shield size={16} /> : <Lightbulb size={16} />)}
         </span>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
       </div>
       <ul className="zd-tool-info-list">
         {visibleItems.map((item, index) => (

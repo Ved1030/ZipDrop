@@ -15,6 +15,7 @@ const TOOL_LINKS = [
   { href: "/text-tools", label: "Text Tools" },
   { href: "/utility-tools", label: "Utility Tools" },
   { href: "/editor", label: "Online Editor" },
+  { href: "/zipdrop-live", label: "ZipDrop Live" },
   { href: "/image-tools/background-remover", label: "Background Remover" },
 ];
 
